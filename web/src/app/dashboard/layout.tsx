@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   Activity,
+  BookOpen,
   Clapperboard,
   CreditCard,
   Film,
@@ -27,6 +28,7 @@ const NAV = [
   { href: "/dashboard/logs", label: "Logs", icon: Activity },
   { href: "/dashboard/team", label: "Team", icon: Users },
   { href: "/dashboard/billing", label: "Billing", icon: CreditCard },
+  { href: "/dashboard/docs", label: "Docs", icon: BookOpen },
   { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ];
 
