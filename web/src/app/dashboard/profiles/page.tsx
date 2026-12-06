@@ -216,7 +216,7 @@ export default function ProfilesPage() {
 
   return (
     <div>
-      <PageHeader title="Brands & profiles" subtitle="Brand schedules, and the TikTok profiles scraped for each." />
+      <PageHeader kicker="Content" title="Brands & profiles" subtitle="Brand schedules, and the TikTok profiles scraped for each." />
 
       <FadeIn>
         <Card className="mb-6">

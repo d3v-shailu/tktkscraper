@@ -3,7 +3,7 @@
 import { forwardRef, type ButtonHTMLAttributes } from "react";
 
 const VARIANTS = {
-  primary: "btn-glass text-white",
+  primary: "btn-glass",
   ghost:
     "bg-transparent text-muted hover:text-text hover:bg-white/5 border border-transparent hover:border-white/10",
   danger:

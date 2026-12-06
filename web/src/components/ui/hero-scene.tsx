@@ -10,9 +10,9 @@ import { useRef } from "react";
 import { useReducedMotion } from "framer-motion";
 import type { Group, Mesh } from "three";
 
-const ACCENT = "#7c9aff";
-const VIOLET = "#a78bfa";
-const TEAL = "#5eead4";
+const ACCENT = "#a3e635";
+const VIOLET = "#5eead4";
+const TEAL = "#38bdf8";
 
 /** Whole-scene parallax: the group leans toward the pointer. */
 function Rig({ children, animate }: { children: React.ReactNode; animate: boolean }) {

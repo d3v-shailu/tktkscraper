@@ -172,7 +172,7 @@ export default function OnboardingPage() {
             <div
               className={`h-1 rounded-full transition-all duration-300 ${
                 i <= step
-                  ? "bg-gradient-to-r from-accent to-accent-2 shadow-[0_0_12px_rgba(124,154,255,0.5)]"
+                  ? "bg-gradient-to-r from-accent to-accent-2 shadow-[0_0_12px_rgba(163,230,53,0.35)]"
                   : "bg-white/10"
               }`}
             />
@@ -193,7 +193,7 @@ export default function OnboardingPage() {
             {step === 0 ? (
               <div className="space-y-3">
                 <div className="flex items-center gap-2.5">
-                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-2 text-white shadow-lg shadow-accent/30">
+                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-2 text-[#0d0d0f] shadow-lg shadow-accent/30">
                     <Clapperboard size={16} />
                   </span>
                   <h1 className="text-lg font-semibold">Welcome to ReelFlow</h1>
@@ -289,7 +289,7 @@ export default function OnboardingPage() {
                           }
                           className={`rounded-xl border px-3 py-1.5 text-sm backdrop-blur-sm transition-all ${
                             on
-                              ? "border-accent/50 bg-accent/20 text-text shadow-[0_0_16px_rgba(124,154,255,0.2),inset_0_1px_0_rgba(255,255,255,0.15)]"
+                              ? "border-accent/50 bg-accent/15 text-text shadow-[0_0_16px_rgba(163,230,53,0.15),inset_0_1px_0_rgba(255,255,255,0.1)]"
                               : "border-white/10 bg-white/[0.04] text-muted hover:text-text"
                           }`}
                         >

@@ -155,6 +155,7 @@ export default function QueuePage() {
   return (
     <div>
       <PageHeader
+        kicker="Content"
         title="Queue"
         subtitle="Videos in upload order, oldest rank first."
         actions={

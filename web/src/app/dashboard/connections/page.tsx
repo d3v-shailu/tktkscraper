@@ -46,7 +46,7 @@ const STATUS_TONE: Record<string, "ok" | "err" | "warn" | "neutral"> = {
 };
 
 const OAUTH_LINK_CLASS =
-  "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium btn-glass text-white transition-all";
+  "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium btn-glass transition-all";
 
 /** One-click connect buttons, shown only when the server has the OAuth app configured. */
 function oauthButtons(
@@ -165,6 +165,7 @@ export default function ConnectionsPage() {
   return (
     <div>
       <PageHeader
+        kicker="Content"
         title="Connections"
         subtitle="API keys and platform tokens. Secrets are encrypted with AES-256-GCM and never shown again."
       />

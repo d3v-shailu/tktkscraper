@@ -5,6 +5,8 @@ import dynamic from "next/dynamic";
 import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import {
   ArrowRight,
+  ArrowUpRight,
+  CheckCircle2,
   Clapperboard,
   Cloud,
   KeyRound,
@@ -13,7 +15,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { FadeIn } from "@/components/ui/feedback";
-import { GlassCard, GlassBadge, TiltCard } from "@/components/ui/glass";
+import { TiltCard } from "@/components/ui/glass";
 import { FacebookIcon, InstagramIcon, YoutubeIcon } from "@/components/ui/brand-icons";
 
 const HeroScene = dynamic(() => import("@/components/ui/hero-scene"), {
@@ -30,65 +32,102 @@ const rise = {
   }),
 };
 
-function GlowOrb({ className }: { className: string }) {
-  return (
-    <motion.div
-      aria-hidden
-      className={`pointer-events-none absolute rounded-full blur-3xl ${className}`}
-      animate={{ scale: [1, 1.15, 1], opacity: [0.35, 0.55, 0.35] }}
-      transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
-    />
-  );
-}
-
 function ScrollProgress() {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 140, damping: 26, mass: 0.3 });
   return <motion.div aria-hidden className="scroll-progress" style={{ scaleX }} />;
 }
 
-function PipelineCard({
-  step,
-  title,
-  body,
-  icon,
-}: {
-  step: string;
-  title: string;
-  body: string;
-  icon: React.ReactNode;
-}) {
+/* ------------------------------------------------ product mock — fake queue -- */
+
+const MOCK_ROWS = [
+  { t: "morning routine that rewired my focus", s: "uploaded", p: "YT · IG · FB" },
+  { t: "3 camera tricks every creator steals", s: "queued", p: "—", dim: true },
+  { t: "why your edits feel slow (fix in 10s)", s: "queued", p: "—", dim: true },
+  { t: "the posting schedule nobody talks about", s: "uploading", p: "YT", dim: true },
+];
+
+function ProductMock() {
   return (
-    <motion.div variants={rise} initial="hidden" whileInView="show" viewport={{ once: true, margin: "-80px" }} custom={0}>
-      <TiltCard>
-        <GlassCard level="default" hover sheen spotlight className="group h-full rounded-2xl p-6">
-          <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-accent/15 blur-2xl opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
-          <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-xl border border-accent/25 bg-accent/15 text-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] transition-transform duration-300 group-hover:scale-110">
-              {icon}
+    <div className="glass-strong relative overflow-hidden rounded-2xl text-left">
+      <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-2.5">
+        <div className="flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-full bg-err/70" />
+          <span className="h-2.5 w-2.5 rounded-full bg-warn/70" />
+          <span className="h-2.5 w-2.5 rounded-full bg-ok/70" />
+        </div>
+        <span className="font-mono text-[10px] tracking-widest text-muted uppercase">reelflow · queue</span>
+        <span className="font-mono text-[10px] text-accent">live</span>
+      </div>
+      <div className="divide-y divide-white/[0.05]">
+        {MOCK_ROWS.map((r, i) => (
+          <motion.div
+            key={r.t}
+            initial={{ opacity: 0, x: -12 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.5 + i * 0.15, duration: 0.4 }}
+            className="flex items-center gap-3 px-4 py-3"
+          >
+            <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border ${r.dim ? "border-white/10 text-muted" : "border-accent/40 bg-accent/10 text-accent"}`}>
+              <Clapperboard size={12} />
             </span>
-            <GlassBadge>{step}</GlassBadge>
-          </div>
-          <h3 className="mt-4 text-lg font-semibold">{title}</h3>
-          <p className="mt-2 text-sm leading-relaxed text-muted">{body}</p>
-        </GlassCard>
-      </TiltCard>
-    </motion.div>
+            <span className={`min-w-0 flex-1 truncate text-sm ${r.dim ? "text-muted" : "text-text"}`}>{r.t}</span>
+            <span className="hidden font-mono text-[10px] text-muted sm:block">{r.p}</span>
+            <span
+              className={`rounded-full border px-2 py-0.5 font-mono text-[10px] ${
+                r.s === "uploaded"
+                  ? "border-ok/30 bg-ok/10 text-ok"
+                  : r.s === "uploading"
+                    ? "border-accent-3/30 bg-accent-3/10 text-accent-3"
+                    : "border-white/10 text-muted"
+              }`}
+            >
+              {r.s}
+            </span>
+          </motion.div>
+        ))}
+      </div>
+      <div className="flex items-center justify-between border-t border-white/[0.06] px-4 py-2.5 font-mono text-[10px] text-muted">
+        <span>worker · scrape → describe → publish</span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
+          next window 14:00 IST
+        </span>
+      </div>
+    </div>
   );
 }
 
-const FEATURES = [
-  { icon: <KeyRound className="h-5 w-5" />, title: "Bring your own keys", body: "Apify, OpenRouter or NVIDIA, and your own platform tokens. Nothing is shared, nothing is pooled." },
-  { icon: <Lock className="h-5 w-5" />, title: "Encrypted at rest", body: "Every token is sealed with AES-256-GCM, bound to its own row id. Keys rotate without downtime." },
-  { icon: <Cloud className="h-5 w-5" />, title: "Supabase inside", body: "Auth, database with row-level security and storage — one project, no extra servers to run." },
-  { icon: <Sparkles className="h-5 w-5" />, title: "Smart queue", body: "Daily caps, minimum gaps and timezones enforced atomically in SQL — not in someone's cron job." },
-] as const;
+/* ------------------------------------------------------------------ steps -- */
 
-const STEPS = [
-  { label: "Scrape", sub: "Apify actor", icon: Clapperboard },
-  { label: "Describe", sub: "AI titles + text", icon: Sparkles },
-  { label: "Publish", sub: "YT · IG · FB", icon: Play },
+const PIPELINE = [
+  {
+    n: "01",
+    icon: Clapperboard,
+    title: "Scrape on schedule",
+    body: "Each active TikTok profile is scraped via your Apify actor when it comes due. New videos are deduplicated and enqueued by the database.",
+  },
+  {
+    n: "02",
+    icon: Sparkles,
+    title: "Describe with AI",
+    body: "Your chosen model writes a title and description per video, following each profile's theme and your rate limit. Fallback model included.",
+  },
+  {
+    n: "03",
+    icon: Play,
+    title: "Publish everywhere",
+    body: "When the account's window opens — daily cap, minimum gap, right timezone — the video is downloaded once and pushed to every enabled platform.",
+  },
 ];
+
+const FEATURES = [
+  { icon: KeyRound, title: "Bring your own keys", body: "Apify, OpenRouter or NVIDIA, and your own platform tokens. Nothing is shared, nothing is pooled." },
+  { icon: Lock, title: "Encrypted at rest", body: "Every token is sealed with AES-256-GCM, bound to its own row id. Keys rotate without downtime." },
+  { icon: Cloud, title: "Supabase inside", body: "Auth, database with row-level security and storage — one project, no extra servers to run." },
+  { icon: CheckCircle2, title: "Smart queue", body: "Daily caps, minimum gaps and timezones enforced atomically in SQL — not in someone's cron job." },
+] as const;
 
 const MARQUEE = [
   "YouTube", "Instagram", "Facebook", "TikTok", "Apify",
@@ -101,7 +140,7 @@ function Marquee() {
     <div className="marquee mx-auto mt-14 max-w-4xl" aria-hidden>
       <div className="marquee-track items-center gap-3 pr-3">
         {items.map((name, i) => (
-          <span key={`${name}-${i}`} className="glass-chip flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-1.5 text-xs text-muted">
+          <span key={`${name}-${i}`} className="glass-chip flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-1.5 font-mono text-[11px] text-muted">
             <span className="h-1 w-1 rounded-full bg-accent/70" />
             {name}
           </span>
@@ -117,28 +156,27 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
     <main className="relative min-h-screen overflow-hidden">
       <ScrollProgress />
 
-      {/* local accent glow on top of the global aurora */}
       <div aria-hidden className="absolute inset-0 -z-[5]">
-        <GlowOrb className="left-[-10%] top-[-20%] h-[420px] w-[420px] bg-accent/20" />
-        <GlowOrb className="right-[-15%] top-[10%] h-[380px] w-[380px] bg-accent-2/15" />
+        <div className="absolute left-[-10%] top-[-20%] h-[420px] w-[420px] rounded-full bg-accent/[0.07] blur-3xl" />
+        <div className="absolute right-[-15%] top-[10%] h-[380px] w-[380px] rounded-full bg-accent-2/[0.06] blur-3xl" />
       </div>
 
-      {/* glass nav */}
+      {/* nav */}
       <FadeIn className="sticky top-0 z-40">
-        <nav className="glass-strong glass-sheen mx-auto mt-4 flex max-w-6xl items-center justify-between rounded-2xl px-5 py-3">
+        <nav className="glass-strong mx-auto mt-4 flex max-w-6xl items-center justify-between rounded-xl px-5 py-3">
           <Link href="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-accent to-accent-2 text-white shadow-lg shadow-accent/30">
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-accent to-accent-2 text-[#0d0d0f] shadow-lg shadow-accent/25">
               <Clapperboard className="h-4 w-4" />
             </span>
             ReelFlow
           </Link>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-5">
             <a href="#how" className="hidden text-sm text-muted transition-colors hover:text-text sm:block">How it works</a>
             <a href="#features" className="hidden text-sm text-muted transition-colors hover:text-text sm:block">Features</a>
             <Link href="/docs" className="hidden text-sm text-muted transition-colors hover:text-text sm:block">Docs</Link>
             <Link
               href={loggedIn ? "/dashboard" : "/login"}
-              className="btn-glass inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium text-white"
+              className="btn-glass inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm"
             >
               {loggedIn ? "Open dashboard" : "Sign in"}
               <ArrowRight className="h-4 w-4" />
@@ -148,179 +186,192 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
       </FadeIn>
 
       {/* hero */}
-      <section className="relative mx-auto max-w-6xl px-6 pb-24 pt-16 text-center sm:pt-20">
-        {/* three.js scene behind the glass, masked so it fades at the edges */}
+      <section className="relative mx-auto max-w-6xl px-6 pb-16 pt-16 sm:pt-24">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 -top-10 mx-auto h-[560px] max-w-5xl opacity-80 [mask-image:radial-gradient(ellipse_65%_60%_at_50%_40%,black,transparent)]"
+          className="pointer-events-none absolute inset-x-0 -top-10 mx-auto h-[520px] max-w-5xl opacity-60 [mask-image:radial-gradient(ellipse_65%_60%_at_50%_35%,black,transparent)]"
         >
           <HeroScene />
         </div>
 
         <div className="relative">
-          <motion.div variants={rise} initial="hidden" animate="show" custom={0}>
-            <span className="glass-chip inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs text-muted">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ok" />
-              Open source · self-hosted · bring your own keys
+          <motion.div variants={rise} initial="hidden" animate="show" custom={0} className="flex justify-center">
+            <span className="glass-chip inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-mono text-[11px] tracking-wide text-muted">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
+              OPEN SOURCE · SELF-HOSTED · BRING YOUR OWN KEYS
             </span>
           </motion.div>
+
           <motion.h1
             variants={rise}
             initial="hidden"
             animate="show"
             custom={1}
-            className="mx-auto mt-7 max-w-3xl text-4xl font-semibold leading-tight tracking-tight sm:text-6xl"
+            className="mx-auto mt-8 max-w-4xl text-5xl font-semibold leading-[1.05] tracking-tighter sm:text-7xl"
           >
             Turn TikTok profiles into a{" "}
-            <span className="text-gradient">publishing machine</span>
+            <span className="text-gradient">publishing machine.</span>
           </motion.h1>
+
           <motion.p
             variants={rise}
             initial="hidden"
             animate="show"
             custom={2}
-            className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-muted sm:text-lg"
+            className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted sm:text-lg"
           >
             ReelFlow scrapes the profiles you follow, writes titles and descriptions with AI,
             and publishes to YouTube, Instagram and Facebook on a schedule you control.
           </motion.p>
+
           <motion.div
             variants={rise}
             initial="hidden"
             animate="show"
             custom={3}
-            className="mt-10 flex flex-wrap items-center justify-center gap-4"
+            className="mt-10 flex flex-wrap items-center justify-center gap-3"
           >
             <Link
               href={loggedIn ? "/dashboard" : "/login"}
-              className="btn-glass group inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-medium text-white"
+              className="btn-glass group inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm"
             >
               {loggedIn ? "Open dashboard" : "Start free"}
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
             <a
               href="#how"
-              className="btn-glass-soft inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-medium"
+              className="btn-glass-soft inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm font-medium"
             >
-              <Clapperboard className="h-4 w-4" />
               See how it works
+              <ArrowUpRight className="h-4 w-4" />
             </a>
           </motion.div>
 
-          {/* animated pipeline strip */}
+          {/* product mock */}
           <motion.div
-            initial={{ opacity: 0, y: 32 }}
+            initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.45, ease: [0.21, 0.6, 0.35, 1] }}
-            className="mx-auto mt-16 flex max-w-3xl flex-col items-stretch gap-3 sm:flex-row sm:items-center"
+            transition={{ duration: 0.8, delay: 0.5, ease: [0.21, 0.6, 0.35, 1] }}
+            className="relative mx-auto mt-16 max-w-2xl"
           >
-            {STEPS.map((s, i) => {
-              const Icon = s.icon;
-              return (
-                <div key={s.label} className="flex flex-1 items-center gap-3">
-                  <div
-                    className={`glass glass-hover flex flex-1 items-center gap-3 rounded-2xl px-4 py-3 text-left ${reduce ? "" : i % 2 ? "float-slower" : "float-slow"}`}
-                    style={{ animationDelay: `${i * 0.8}s` }}
-                  >
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-accent/25 bg-accent/12 text-accent">
-                      <Icon size={15} />
-                    </span>
-                    <span>
-                      <span className="block text-sm font-medium">{s.label}</span>
-                      <span className="block text-xs text-muted">{s.sub}</span>
-                    </span>
-                  </div>
-                  {i < 2 ? <ArrowRight className="hidden h-4 w-4 shrink-0 text-muted sm:block" /> : null}
-                </div>
-              );
-            })}
+            <div aria-hidden className="absolute -inset-6 rounded-3xl bg-accent/[0.05] blur-2xl" />
+            <ProductMock />
           </motion.div>
 
           <Marquee />
         </div>
       </section>
 
-      {/* how it works */}
-      <section id="how" className="mx-auto max-w-6xl scroll-mt-24 px-6 py-20">
+      {/* how it works — numbered, hairline-connected */}
+      <section id="how" className="mx-auto max-w-6xl scroll-mt-24 px-6 py-24">
         <FadeIn>
-          <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">
+          <p className="kicker text-center">How it works</p>
+          <h2 className="mt-3 text-center text-3xl font-semibold tracking-tight sm:text-4xl">
             Three cycles. <span className="text-gradient">Zero babysitting.</span>
           </h2>
-          <p className="mx-auto mt-3 max-w-xl text-center text-sm text-muted">
+          <p className="mx-auto mt-4 max-w-xl text-center text-sm text-muted">
             The worker runs scrape → describe → upload on a loop. The database owns the queue,
             the caps and the retries.
           </p>
         </FadeIn>
-        <div className="mt-12 grid gap-5 md:grid-cols-3">
-          <PipelineCard step="Step 1" title="Scrape on schedule" icon={<Clapperboard className="h-5 w-5" />}
-            body="Each active TikTok profile is scraped via your Apify actor when it comes due. New videos are deduplicated and enqueued by the database." />
-          <PipelineCard step="Step 2" title="Describe with AI" icon={<Sparkles className="h-5 w-5" />}
-            body="Your chosen model writes a title and description per video, following each profile's theme and your rate limit. Fallback model included." />
-          <PipelineCard step="Step 3" title="Publish everywhere" icon={<Play className="h-5 w-5" />}
-            body="When the account's window opens — daily cap, minimum gap, right timezone — the video is downloaded once and pushed to every enabled platform." />
+        <div className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] md:grid-cols-3">
+          {PIPELINE.map((s, i) => {
+            const Icon = s.icon;
+            return (
+              <motion.div
+                key={s.n}
+                variants={rise}
+                initial="hidden"
+                whileInView="show"
+                viewport={{ once: true, margin: "-80px" }}
+                custom={i}
+                className="group relative bg-bg p-7 transition-colors hover:bg-surface"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-4xl font-semibold text-white/10 transition-colors group-hover:text-accent/40">
+                    {s.n}
+                  </span>
+                  <span className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 text-muted transition-colors group-hover:border-accent/40 group-hover:text-accent">
+                    <Icon size={16} />
+                  </span>
+                </div>
+                <h3 className="mt-5 text-base font-semibold">{s.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted">{s.body}</p>
+              </motion.div>
+            );
+          })}
         </div>
       </section>
 
       {/* features */}
       <section id="features" className="mx-auto max-w-6xl scroll-mt-24 px-6 py-10">
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map((f, i) => (
-            <motion.div
-              key={f.title}
-              variants={rise}
-              initial="hidden"
-              whileInView="show"
-              viewport={{ once: true, margin: "-60px" }}
-              custom={i}
-            >
-              <TiltCard max={5}>
-                <GlassCard hover spotlight className="group h-full rounded-2xl p-5">
-                  <span className="grid h-9 w-9 place-items-center rounded-lg border border-accent/25 bg-accent/12 text-accent transition-transform duration-300 group-hover:scale-110">
-                    {f.icon}
-                  </span>
-                  <h3 className="mt-3 text-sm font-semibold">{f.title}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-muted">{f.body}</p>
-                </GlassCard>
-              </TiltCard>
-            </motion.div>
-          ))}
+        <FadeIn>
+          <p className="kicker text-center">Why ReelFlow</p>
+          <h2 className="mt-3 text-center text-3xl font-semibold tracking-tight sm:text-4xl">
+            Boring where it counts.
+          </h2>
+        </FadeIn>
+        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {FEATURES.map((f, i) => {
+            const Icon = f.icon;
+            return (
+              <motion.div
+                key={f.title}
+                variants={rise}
+                initial="hidden"
+                whileInView="show"
+                viewport={{ once: true, margin: "-60px" }}
+                custom={i}
+              >
+                <TiltCard max={4}>
+                  <div className="glass glass-hover group h-full rounded-xl p-5">
+                    <span className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 text-accent transition-colors group-hover:border-accent/40">
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <h3 className="mt-4 text-sm font-semibold">{f.title}</h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-muted">{f.body}</p>
+                  </div>
+                </TiltCard>
+              </motion.div>
+            );
+          })}
         </div>
       </section>
 
-      {/* platforms + CTA */}
+      {/* CTA */}
       <section className="mx-auto max-w-6xl px-6 pb-24 pt-16">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: 0.6 }}
-          className="glass-strong glass-ring relative overflow-hidden rounded-3xl p-10 text-center sm:p-14"
+          className="glass-strong glass-ring relative overflow-hidden rounded-2xl p-12 text-center sm:p-16"
         >
-          <GlowOrb className="left-1/2 top-[-60px] h-56 w-56 -translate-x-1/2 bg-accent/25" />
           <div className="relative">
-            <div className="flex items-center justify-center gap-6 text-muted">
-              <YoutubeIcon className="h-6 w-6" />
-              <InstagramIcon className="h-6 w-6" />
-              <FacebookIcon className="h-6 w-6" />
-            </div>
-            <h2 className="mt-6 text-2xl font-semibold tracking-tight sm:text-3xl">
+            <p className="kicker">Get started</p>
+            <h2 className="mx-auto mt-4 max-w-xl text-3xl font-semibold tracking-tight sm:text-4xl">
               Your content, on schedule, everywhere.
             </h2>
-            <p className="mx-auto mt-3 max-w-md text-sm text-muted">
+            <p className="mx-auto mt-4 max-w-md text-sm text-muted">
               Set it up once — profiles, themes, posting windows — and let the worker do the rest.
             </p>
             <Link
               href={loggedIn ? "/dashboard" : "/login"}
-              className="btn-glass mt-8 inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-medium text-white"
+              className="btn-glass mt-8 inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm"
             >
               {loggedIn ? "Open dashboard" : "Sign in to get started"}
               <ArrowRight className="h-4 w-4" />
             </Link>
+            <div className="mt-10 flex items-center justify-center gap-6 text-muted">
+              <YoutubeIcon className="h-5 w-5" />
+              <InstagramIcon className="h-5 w-5" />
+              <FacebookIcon className="h-5 w-5" />
+            </div>
           </div>
         </motion.div>
       </section>
 
-      <footer className="border-t border-white/10 py-8 text-center text-xs text-muted">
+      <footer className="border-t border-white/[0.06] py-8 text-center text-xs text-muted">
         ReelFlow · MIT licensed · bring your own keys, keep your data ·{" "}
         <Link href="/docs" className="text-accent hover:underline">API keys &amp; credentials docs</Link>
       </footer>

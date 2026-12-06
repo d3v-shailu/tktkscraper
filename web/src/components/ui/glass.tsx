@@ -140,7 +140,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "btn-glass text-white",
+        primary: "btn-glass",
         soft: "btn-glass-soft text-text",
         ghost: "text-muted transition-colors hover:text-text",
         outline: "border border-accent/30 bg-accent/10 text-accent hover:bg-accent/20",

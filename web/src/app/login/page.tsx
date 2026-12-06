@@ -51,17 +51,17 @@ function LoginForm() {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: [0.21, 0.6, 0.35, 1] }}
-      className="glass-strong glass-sheen w-full max-w-sm rounded-3xl p-7"
+      className="glass-strong w-full max-w-sm rounded-2xl p-7"
     >
       <div className="flex items-center gap-2.5">
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-2 text-white shadow-lg shadow-accent/30">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-2 text-[#0d0d0f] shadow-lg shadow-accent/25">
           <Clapperboard size={16} />
         </span>
         <div>
+          <p className="kicker">ReelFlow</p>
           <h1 className="text-lg font-semibold leading-tight">
             {mode === "signin" ? "Sign in" : "Create account"}
           </h1>
-          <p className="text-[11px] text-muted">ReelFlow</p>
         </div>
       </div>
       <p className="mt-4 text-xs leading-relaxed text-muted">

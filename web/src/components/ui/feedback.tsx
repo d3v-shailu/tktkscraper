@@ -28,16 +28,19 @@ export function FadeIn({
 export function PageHeader({
   title,
   subtitle,
+  kicker,
   actions,
 }: {
   title: string;
   subtitle?: string;
+  kicker?: string;
   actions?: ReactNode;
 }) {
   return (
     <FadeIn className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+        {kicker ? <p className="kicker">{kicker}</p> : null}
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight">{title}</h1>
         {subtitle ? <p className="mt-1 text-sm text-muted">{subtitle}</p> : null}
       </div>
       {actions}
@@ -47,7 +50,7 @@ export function PageHeader({
 
 export function EmptyState({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-white/15 bg-white/[0.03] px-6 py-14 text-center backdrop-blur-sm">
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-14 text-center">
       <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/5 text-muted">
         <Inbox size={18} />
       </span>
