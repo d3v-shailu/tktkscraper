@@ -56,6 +56,9 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v5
+      - name: Compute lowercase image repository
+        # GHCR rejects tags with uppercase characters, so normalize the repo name.
+        run: echo "IMAGE_REPO=${REGISTRY}/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
       - uses: docker/setup-buildx-action@v3
       - name: Log in to GHCR
         if: github.ref == 'refs/heads/main'
@@ -69,7 +72,7 @@ jobs:
         with:
           context: ./web
           push: ${{ github.ref == 'refs/heads/main' }}
-          tags: ${{ env.REGISTRY }}/${{ github.repository }}/web:latest
+          tags: ${{ env.IMAGE_REPO }}/web:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Build worker image
@@ -77,6 +80,6 @@ jobs:
         with:
           context: ./worker
           push: ${{ github.ref == 'refs/heads/main' }}
-          tags: ${{ env.REGISTRY }}/${{ github.repository }}/worker:latest
+          tags: ${{ env.IMAGE_REPO }}/worker:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
