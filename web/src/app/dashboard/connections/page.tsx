@@ -165,7 +165,6 @@ export default function ConnectionsPage() {
   return (
     <div>
       <PageHeader
-        kicker="Content"
         title="Connections"
         subtitle="API keys and platform tokens. Secrets are encrypted with AES-256-GCM and never shown again."
       />

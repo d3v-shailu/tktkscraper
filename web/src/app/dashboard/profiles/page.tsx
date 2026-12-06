@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Pause, Play, Store, Trash2, UserRoundPlus } from "lucide-react";
+import { Pause, Play, Store, Trash2, UserRoundPlus, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardTitle, Field, Input, Select } from "@/components/ui/controls";
 import { EmptyState, ErrorNote, FadeIn, PageHeader, Spinner } from "@/components/ui/feedback";
-import { formatPostingTimes, PLATFORMS, QUEUE_MODES, TIMEZONES, type PlatformValue } from "@/lib/schedule";
+import { autoPostingTimes, formatPostingTimes, PLATFORMS, QUEUE_MODES, TIMEZONES, type PlatformValue } from "@/lib/schedule";
 import { timeAgo } from "@/lib/format";
 import { apiSend, useApi } from "@/lib/use-api";
 
@@ -38,6 +38,9 @@ function BrandEditor({ account, onDone }: { account: Account; onDone: () => void
     account.enabled_platforms as PlatformValue[],
   );
   const [times, setTimes] = useState(account.posting_times.join(", "));
+  const [vpd, setVpd] = useState(String(account.videos_per_day));
+  const [auto, setAuto] = useState(false);
+  const autoTimes = auto ? autoPostingTimes(Number(vpd) || 1) : null;
 
   async function save() {
     setBusy(true);
@@ -47,7 +50,7 @@ function BrandEditor({ account, onDone }: { account: Account; onDone: () => void
         id: account.id,
         timezone: (document.getElementById(`tz-${account.id}`) as HTMLSelectElement)?.value,
         videos_per_day: Number((document.getElementById(`vpd-${account.id}`) as HTMLInputElement)?.value),
-        posting_times: times.split(/[,\s]+/).map((t) => t.trim()).filter(Boolean),
+        posting_times: autoTimes ?? times.split(/[,\s]+/).map((t) => t.trim()).filter(Boolean),
         enabled_platforms: platforms,
         queue_mode: (document.getElementById(`qm-${account.id}`) as HTMLSelectElement)?.value,
       });
@@ -72,11 +75,44 @@ function BrandEditor({ account, onDone }: { account: Account; onDone: () => void
           </Select>
         </Field>
         <Field label="Videos per day" hint="1-6">
-          <Input id={`vpd-${account.id}`} type="number" min={1} max={6} defaultValue={account.videos_per_day} />
+          <Input
+            id={`vpd-${account.id}`}
+            type="number"
+            min={1}
+            max={6}
+            value={vpd}
+            onChange={(e) => setVpd(e.target.value)}
+          />
         </Field>
       </div>
-      <Field label="Posting times" hint="Comma separated, 24h HH:MM.">
-        <Input value={times} onChange={(e) => setTimes(e.target.value)} />
+      <Field label="Posting times">
+        <div className="mb-1.5 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => setAuto((a) => !a)}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition-colors ${
+              auto ? "border-accent/50 bg-accent/15 text-text" : "border-border text-muted hover:text-text"
+            }`}
+          >
+            <Wand2 size={12} className={auto ? "text-accent" : ""} />
+            Auto-spread from 12 AM
+          </button>
+          {autoTimes ? (
+            <span className="font-mono text-[11px] text-accent">{autoTimes.join(", ")}</span>
+          ) : null}
+        </div>
+        {auto ? (
+          <p className="rounded-lg border border-accent/25 bg-accent/[0.06] px-3 py-2 text-[11px] leading-relaxed text-muted">
+            Posting times are generated automatically: {Number(vpd) || 1} video(s) per day, evenly
+            spaced starting at 12 AM. Change “Videos per day” and they re-spread.
+          </p>
+        ) : (
+          <Input
+            value={times}
+            onChange={(e) => setTimes(e.target.value)}
+            placeholder="09:00, 18:00"
+          />
+        )}
       </Field>
       <Field label="Publish to">
         <div className="flex gap-2">
@@ -216,7 +252,7 @@ export default function ProfilesPage() {
 
   return (
     <div>
-      <PageHeader kicker="Content" title="Brands & profiles" subtitle="Brand schedules, and the TikTok profiles scraped for each." />
+      <PageHeader title="Brands & profiles" subtitle="Brand schedules, and the TikTok profiles scraped for each." />
 
       <FadeIn>
         <Card className="mb-6">

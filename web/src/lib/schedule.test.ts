@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  autoPostingTimes,
   formatPostingTimes,
   isPlatform,
   isValidPostingTime,
@@ -33,5 +34,25 @@ describe("platforms", () => {
     expect(isPlatform("youtube")).toBe(true);
     expect(isPlatform("tiktok")).toBe(true);
     expect(isPlatform("twitter")).toBe(false);
+  });
+});
+
+describe("autoPostingTimes", () => {
+  it("spreads the day evenly starting at 00:00", () => {
+    expect(autoPostingTimes(1)).toEqual(["00:00"]);
+    expect(autoPostingTimes(2)).toEqual(["00:00", "12:00"]);
+    expect(autoPostingTimes(3)).toEqual(["00:00", "08:00", "16:00"]);
+    expect(autoPostingTimes(4)).toEqual(["00:00", "06:00", "12:00", "18:00"]);
+    expect(autoPostingTimes(6)).toEqual(["00:00", "04:00", "08:00", "12:00", "16:00", "20:00"]);
+  });
+
+  it("handles non-divisible days with minute precision", () => {
+    expect(autoPostingTimes(5)).toEqual(["00:00", "04:48", "09:36", "14:24", "19:12"]);
+  });
+
+  it("clamps to the 1-6 daily cap", () => {
+    expect(autoPostingTimes(0)).toEqual(["00:00"]);
+    expect(autoPostingTimes(99)).toHaveLength(6);
+    expect(autoPostingTimes(2.4)).toEqual(["00:00", "12:00"]);
   });
 });

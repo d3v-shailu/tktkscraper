@@ -56,7 +56,7 @@ function ProductMock() {
           <span className="h-2.5 w-2.5 rounded-full bg-warn/70" />
           <span className="h-2.5 w-2.5 rounded-full bg-ok/70" />
         </div>
-        <span className="font-mono text-[10px] tracking-widest text-muted uppercase">reelflow · queue</span>
+        <span className="font-mono text-[10px] uppercase tracking-widest text-muted">reelflow · queue</span>
         <span className="font-mono text-[10px] text-accent">live</span>
       </div>
       <div className="divide-y divide-white/[0.05]">
@@ -99,7 +99,7 @@ function ProductMock() {
   );
 }
 
-/* ------------------------------------------------------------------ steps -- */
+/* ----------------------------------------------------------------- content -- */
 
 const PIPELINE = [
   {
@@ -137,7 +137,7 @@ const MARQUEE = [
 function Marquee() {
   const items = [...MARQUEE, ...MARQUEE];
   return (
-    <div className="marquee mx-auto mt-14 max-w-4xl" aria-hidden>
+    <div className="marquee mx-auto max-w-5xl" aria-hidden>
       <div className="marquee-track items-center gap-3 pr-3">
         {items.map((name, i) => (
           <span key={`${name}-${i}`} className="glass-chip flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-1.5 font-mono text-[11px] text-muted">
@@ -157,8 +157,8 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
       <ScrollProgress />
 
       <div aria-hidden className="absolute inset-0 -z-[5]">
-        <div className="absolute left-[-10%] top-[-20%] h-[420px] w-[420px] rounded-full bg-accent/[0.07] blur-3xl" />
-        <div className="absolute right-[-15%] top-[10%] h-[380px] w-[380px] rounded-full bg-accent-2/[0.06] blur-3xl" />
+        <div className="absolute left-[-10%] top-[-20%] h-[420px] w-[420px] rounded-full bg-accent/[0.06] blur-3xl" />
+        <div className="absolute right-[-15%] top-[30%] h-[380px] w-[380px] rounded-full bg-accent-2/[0.05] blur-3xl" />
       </div>
 
       {/* nav */}
@@ -185,96 +185,110 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
         </nav>
       </FadeIn>
 
-      {/* hero */}
+      {/* ------------------------------------------------------------- hero -- */}
       <section className="relative mx-auto max-w-6xl px-6 pb-16 pt-16 sm:pt-24">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 -top-10 mx-auto h-[520px] max-w-5xl opacity-60 [mask-image:radial-gradient(ellipse_65%_60%_at_50%_35%,black,transparent)]"
+          className="pointer-events-none absolute inset-0 -z-[1] opacity-50 [mask-image:radial-gradient(ellipse_70%_60%_at_60%_30%,black,transparent)]"
         >
           <HeroScene />
         </div>
 
-        <div className="relative">
-          <motion.div variants={rise} initial="hidden" animate="show" custom={0} className="flex justify-center">
-            <span className="glass-chip inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-mono text-[11px] tracking-wide text-muted">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
-              OPEN SOURCE · SELF-HOSTED · BRING YOUR OWN KEYS
-            </span>
-          </motion.div>
-
-          <motion.h1
-            variants={rise}
-            initial="hidden"
-            animate="show"
-            custom={1}
-            className="mx-auto mt-8 max-w-4xl text-5xl font-semibold leading-[1.05] tracking-tighter sm:text-7xl"
-          >
-            Turn TikTok profiles into a{" "}
-            <span className="text-gradient">publishing machine.</span>
-          </motion.h1>
-
-          <motion.p
-            variants={rise}
-            initial="hidden"
-            animate="show"
-            custom={2}
-            className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted sm:text-lg"
-          >
-            ReelFlow scrapes the profiles you follow, writes titles and descriptions with AI,
-            and publishes to YouTube, Instagram and Facebook on a schedule you control.
-          </motion.p>
-
-          <motion.div
-            variants={rise}
-            initial="hidden"
-            animate="show"
-            custom={3}
-            className="mt-10 flex flex-wrap items-center justify-center gap-3"
-          >
-            <Link
-              href={loggedIn ? "/dashboard" : "/login"}
-              className="btn-glass group inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm"
+        <div className="grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr]">
+          {/* left: copy */}
+          <div>
+            <motion.div variants={rise} initial="hidden" animate="show" custom={0}>
+              <span className="glass-chip inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-mono text-[11px] tracking-wide text-muted">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
+                OPEN SOURCE · SELF-HOSTED · BYO KEYS
+              </span>
+            </motion.div>
+            <motion.h1
+              variants={rise}
+              initial="hidden"
+              animate="show"
+              custom={1}
+              className="mt-7 text-5xl font-semibold leading-[1.02] tracking-tighter sm:text-6xl"
             >
-              {loggedIn ? "Open dashboard" : "Start free"}
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-            <a
-              href="#how"
-              className="btn-glass-soft inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm font-medium"
+              TikTok profiles in.
+              <br />
+              <span className="text-gradient">Scheduled posts out.</span>
+            </motion.h1>
+            <motion.p
+              variants={rise}
+              initial="hidden"
+              animate="show"
+              custom={2}
+              className="mt-6 max-w-lg text-base leading-relaxed text-muted sm:text-lg"
             >
-              See how it works
-              <ArrowUpRight className="h-4 w-4" />
-            </a>
-          </motion.div>
+              ReelFlow scrapes the profiles you follow, writes titles and descriptions with AI,
+              and publishes to YouTube, Instagram and Facebook on a schedule you control.
+            </motion.p>
+            <motion.div
+              variants={rise}
+              initial="hidden"
+              animate="show"
+              custom={3}
+              className="mt-9 flex flex-wrap items-center gap-3"
+            >
+              <Link
+                href={loggedIn ? "/dashboard" : "/login"}
+                className="btn-glass group inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm"
+              >
+                {loggedIn ? "Open dashboard" : "Start free"}
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+              <a
+                href="#how"
+                className="btn-glass-soft inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm font-medium"
+              >
+                See how it works
+                <ArrowUpRight className="h-4 w-4" />
+              </a>
+            </motion.div>
+            <motion.p
+              variants={rise}
+              initial="hidden"
+              animate="show"
+              custom={4}
+              className="mt-8 font-mono text-[11px] tracking-widest text-muted uppercase"
+            >
+              SQL-owned queue · AES-256-GCM · your own Supabase
+            </motion.p>
+          </div>
 
-          {/* product mock */}
+          {/* right: product mock */}
           <motion.div
             initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.5, ease: [0.21, 0.6, 0.35, 1] }}
-            className="relative mx-auto mt-16 max-w-2xl"
+            transition={{ duration: 0.8, delay: 0.4, ease: [0.21, 0.6, 0.35, 1] }}
+            className="relative"
           >
-            <div aria-hidden className="absolute -inset-6 rounded-3xl bg-accent/[0.05] blur-2xl" />
-            <ProductMock />
+            <div aria-hidden className="absolute -inset-6 rounded-3xl bg-accent/[0.06] blur-2xl" />
+            <div className={reduce ? "" : "float-slow"}>
+              <ProductMock />
+            </div>
           </motion.div>
+        </div>
 
+        <div className="mt-20">
           <Marquee />
         </div>
       </section>
 
-      {/* how it works — numbered, hairline-connected */}
+      {/* --------------------------------------------------- how: editorial rows -- */}
       <section id="how" className="mx-auto max-w-6xl scroll-mt-24 px-6 py-24">
         <FadeIn>
-          <p className="kicker text-center">How it works</p>
-          <h2 className="mt-3 text-center text-3xl font-semibold tracking-tight sm:text-4xl">
+          <p className="kicker">How it works</p>
+          <h2 className="mt-3 max-w-lg text-3xl font-semibold tracking-tight sm:text-4xl">
             Three cycles. <span className="text-gradient">Zero babysitting.</span>
           </h2>
-          <p className="mx-auto mt-4 max-w-xl text-center text-sm text-muted">
+          <p className="mt-4 max-w-xl text-sm text-muted">
             The worker runs scrape → describe → upload on a loop. The database owns the queue,
             the caps and the retries.
           </p>
         </FadeIn>
-        <div className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] md:grid-cols-3">
+        <div className="mt-12 border-t border-white/10">
           {PIPELINE.map((s, i) => {
             const Icon = s.icon;
             return (
@@ -285,33 +299,33 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
                 whileInView="show"
                 viewport={{ once: true, margin: "-80px" }}
                 custom={i}
-                className="group relative bg-bg p-7 transition-colors hover:bg-surface"
+                className="group grid gap-4 border-b border-white/10 py-8 transition-colors sm:grid-cols-[90px_1fr_2fr] sm:items-start"
               >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-4xl font-semibold text-white/10 transition-colors group-hover:text-accent/40">
-                    {s.n}
+                <span className="font-mono text-3xl font-semibold text-white/10 transition-colors group-hover:text-accent/60">
+                  {s.n}
+                </span>
+                <span className="flex items-center gap-3 text-lg font-semibold">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/10 text-muted transition-colors group-hover:border-accent/40 group-hover:text-accent">
+                    <Icon size={15} />
                   </span>
-                  <span className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 text-muted transition-colors group-hover:border-accent/40 group-hover:text-accent">
-                    <Icon size={16} />
-                  </span>
-                </div>
-                <h3 className="mt-5 text-base font-semibold">{s.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted">{s.body}</p>
+                  {s.title}
+                </span>
+                <p className="text-sm leading-relaxed text-muted">{s.body}</p>
               </motion.div>
             );
           })}
         </div>
       </section>
 
-      {/* features */}
+      {/* -------------------------------------------------- features: hairlines -- */}
       <section id="features" className="mx-auto max-w-6xl scroll-mt-24 px-6 py-10">
         <FadeIn>
-          <p className="kicker text-center">Why ReelFlow</p>
-          <h2 className="mt-3 text-center text-3xl font-semibold tracking-tight sm:text-4xl">
+          <p className="kicker">Why ReelFlow</p>
+          <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
             Boring where it counts.
           </h2>
         </FadeIn>
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/[0.05] sm:grid-cols-2">
           {FEATURES.map((f, i) => {
             const Icon = f.icon;
             return (
@@ -322,23 +336,20 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
                 whileInView="show"
                 viewport={{ once: true, margin: "-60px" }}
                 custom={i}
+                className="group bg-bg p-6 transition-colors hover:bg-surface"
               >
-                <TiltCard max={4}>
-                  <div className="glass glass-hover group h-full rounded-xl p-5">
-                    <span className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 text-accent transition-colors group-hover:border-accent/40">
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <h3 className="mt-4 text-sm font-semibold">{f.title}</h3>
-                    <p className="mt-1.5 text-xs leading-relaxed text-muted">{f.body}</p>
-                  </div>
-                </TiltCard>
+                <span className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 text-accent transition-colors group-hover:border-accent/40">
+                  <Icon className="h-4 w-4" />
+                </span>
+                <h3 className="mt-4 text-sm font-semibold">{f.title}</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted">{f.body}</p>
               </motion.div>
             );
           })}
         </div>
       </section>
 
-      {/* CTA */}
+      {/* ------------------------------------------------------------- CTA -- */}
       <section className="mx-auto max-w-6xl px-6 pb-24 pt-16">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
@@ -371,9 +382,40 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
         </motion.div>
       </section>
 
-      <footer className="border-t border-white/[0.06] py-8 text-center text-xs text-muted">
-        ReelFlow · MIT licensed · bring your own keys, keep your data ·{" "}
-        <Link href="/docs" className="text-accent hover:underline">API keys &amp; credentials docs</Link>
+      {/* ---------------------------------------------------------- footer -- */}
+      <footer className="border-t border-white/[0.06]">
+        <div className="mx-auto grid max-w-6xl gap-8 px-6 py-10 sm:grid-cols-3">
+          <div>
+            <span className="flex items-center gap-2 text-sm font-semibold tracking-tight">
+              <span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-accent to-accent-2 text-[#0d0d0f]">
+                <Clapperboard className="h-3.5 w-3.5" />
+              </span>
+              ReelFlow
+            </span>
+            <p className="mt-3 max-w-xs text-xs leading-relaxed text-muted">
+              Open-source short-video publishing automation. MIT licensed — bring your own keys, keep your data.
+            </p>
+          </div>
+          <div className="text-sm">
+            <p className="kicker">Product</p>
+            <div className="mt-3 flex flex-col gap-2">
+              <a href="#how" className="text-muted transition-colors hover:text-text">How it works</a>
+              <a href="#features" className="text-muted transition-colors hover:text-text">Features</a>
+              <Link href="/status" className="text-muted transition-colors hover:text-text">System status</Link>
+            </div>
+          </div>
+          <div className="text-sm">
+            <p className="kicker">Resources</p>
+            <div className="mt-3 flex flex-col gap-2">
+              <Link href="/docs" className="text-accent transition-colors hover:underline">API keys &amp; credentials</Link>
+              <Link href="/legal/privacy" className="text-muted transition-colors hover:text-text">Privacy policy</Link>
+              <Link href="/legal/terms" className="text-muted transition-colors hover:text-text">Terms of service</Link>
+            </div>
+          </div>
+        </div>
+        <div className="border-t border-white/[0.06] py-5 text-center text-[11px] text-muted">
+          © {new Date().getFullYear()} ReelFlow · bring your own keys, keep your data
+        </div>
       </footer>
     </main>
   );

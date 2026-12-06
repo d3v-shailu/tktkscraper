@@ -38,7 +38,6 @@ export default function LogsPage() {
   return (
     <div>
       <PageHeader
-        kicker="Content"
         title="Activity logs"
         subtitle="Written by the worker. Newest first."
         actions={

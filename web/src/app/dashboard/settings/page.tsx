@@ -83,7 +83,7 @@ export default function SettingsPage() {
 
   return (
     <div>
-      <PageHeader kicker="Account" title="Settings" subtitle="Worker-wide defaults. Per-brand schedules live on each brand." />
+      <PageHeader title="Settings" subtitle="Worker-wide defaults. Per-brand schedules live on each brand." />
       <FadeIn>
         <Card className="glass-strong max-w-xl">
           <form onSubmit={save} className="space-y-4">

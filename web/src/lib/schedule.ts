@@ -20,6 +20,21 @@ export function isValidPostingTime(value: string): boolean {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(value.trim());
 }
 
+/**
+ * Auto schedule: evenly spread `perDay` posting times across 24h starting at
+ * 00:00 — 2/day → 00:00, 12:00; 3/day → 00:00, 08:00, 16:00; 6/day → every 4h.
+ * Clamped to the 1-6 daily cap the database enforces.
+ */
+export function autoPostingTimes(perDay: number): string[] {
+  const n = Math.max(1, Math.min(6, Math.round(perDay) || 1));
+  return Array.from({ length: n }, (_, i) => {
+    const minutes = Math.round((i * 24 * 60) / n);
+    const h = Math.floor(minutes / 60) % 24;
+    const m = minutes % 60;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  });
+}
+
 export function normalizePostingTimes(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();

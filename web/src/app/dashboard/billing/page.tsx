@@ -90,7 +90,6 @@ export default function BillingPage() {
   return (
     <div>
       <PageHeader
-        kicker="Account"
         title="Billing"
         subtitle="Your plan, your usage this month, and where to upgrade."
       />

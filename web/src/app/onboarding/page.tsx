@@ -3,13 +3,13 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Check, Clapperboard, PartyPopper } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clapperboard, PartyPopper, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, Field, Input, Select } from "@/components/ui/controls";
 import { ErrorNote } from "@/components/ui/feedback";
 import { CONNECTION_KINDS, kindSpec, type ConnectionKind } from "@/lib/connections";
-import { PLATFORMS, QUEUE_MODES, TIMEZONES, isValidPostingTime, type PlatformValue } from "@/lib/schedule";
+import { PLATFORMS, QUEUE_MODES, TIMEZONES, autoPostingTimes, isValidPostingTime, type PlatformValue } from "@/lib/schedule";
 import { apiSend } from "@/lib/use-api";
 
 const STEP_TITLES = ["Welcome", "API keys", "Brand", "TikTok profiles", "Platform tokens", "Done"];
@@ -45,6 +45,7 @@ export default function OnboardingPage() {
   const [videosPerDay, setVideosPerDay] = useState("2");
   const [times, setTimes] = useState("09:00, 18:00");
   const [platforms, setPlatforms] = useState<PlatformValue[]>(["youtube"]);
+  const [autoTimes, setAutoTimes] = useState(true);
   const [queueMode, setQueueMode] = useState<"newest_first" | "oldest_first">("newest_first");
 
   // step 3: profiles
@@ -63,6 +64,10 @@ export default function OnboardingPage() {
     .map((t) => t.trim())
     .filter(Boolean);
   const timesValid = parsedTimes.length > 0 && parsedTimes.every(isValidPostingTime);
+  // Auto mode (default): evenly spread the day's videos starting at 00:00.
+  const effectiveTimes = autoTimes
+    ? autoPostingTimes(Number(videosPerDay) || 1)
+    : parsedTimes;
 
   async function connect(kind: ConnectionKind, values: Record<string, string>, brandId?: string) {
     await apiSend("/api/connections", "POST", {
@@ -80,7 +85,7 @@ export default function OnboardingPage() {
         name,
         timezone,
         videos_per_day: Number(videosPerDay),
-        posting_times: parsedTimes,
+        posting_times: effectiveTimes,
         enabled_platforms: platforms,
         queue_mode: queueMode,
       });
@@ -149,12 +154,15 @@ export default function OnboardingPage() {
   const canNext =
     step === 0 ||
     (step === 1 && apifyToken.trim() && aiToken.trim()) ||
-    (step === 2 && name.trim() && timesValid && platforms.length > 0) ||
+    (step === 2 && name.trim() && (autoTimes || timesValid) && platforms.length > 0) ||
     step === 3 ||
     step === 4 ||
     step === 5;
 
-  const stepError = step === 2 && !timesValid ? "Posting times must be HH:MM, 24h (e.g. 09:00, 18:00)." : "";
+  const stepError =
+    step === 2 && !autoTimes && !timesValid
+      ? "Posting times must be HH:MM, 24h (e.g. 09:00, 18:00)."
+      : "";
 
   async function next() {
     if (step === 2) return finishStep2();
@@ -271,8 +279,36 @@ export default function OnboardingPage() {
                     />
                   </Field>
                 </div>
-                <Field label="Posting times" hint="Comma separated, 24h HH:MM.">
-                  <Input value={times} onChange={(e) => setTimes(e.target.value)} placeholder="09:00, 18:00" />
+                <Field label="Posting times">
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => setAutoTimes((a) => !a)}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition-colors ${
+                        autoTimes ? "border-accent/50 bg-accent/15 text-text" : "border-border text-muted hover:text-text"
+                      }`}
+                    >
+                      <Wand2 size={12} className={autoTimes ? "text-accent" : ""} />
+                      Auto-spread from 12 AM
+                    </button>
+                    {autoTimes ? (
+                      <span className="font-mono text-[11px] text-accent">
+                        {autoPostingTimes(Number(videosPerDay) || 1).join(", ")}
+                      </span>
+                    ) : null}
+                  </div>
+                  {autoTimes ? (
+                    <p className="rounded-lg border border-accent/25 bg-accent/[0.06] px-3 py-2 text-[11px] leading-relaxed text-muted">
+                      {Number(videosPerDay) || 1} video(s) per day, evenly spaced starting at 12 AM —
+                      e.g. 2/day posts at 12 AM and 12 PM, 3/day at 12 AM, 8 AM and 4 PM.
+                    </p>
+                  ) : (
+                    <Input
+                      value={times}
+                      onChange={(e) => setTimes(e.target.value)}
+                      placeholder="09:00, 18:00"
+                    />
+                  )}
                 </Field>
                 <Field label="Publish to">
                   <div className="flex gap-2">
@@ -389,7 +425,7 @@ export default function OnboardingPage() {
                 <p className="max-w-sm text-sm leading-relaxed text-muted">
                   The worker will scrape on its interval, write descriptions with{" "}
                   {CONNECTION_KINDS.find((k) => k.kind === aiProvider)?.title}, and upload to{" "}
-                  {platforms.join(", ")} at {parsedTimes.join(", ")} ({timezone}).
+                  {platforms.join(", ")} at {effectiveTimes.join(", ")} ({timezone}).
                 </p>
                 <Button onClick={() => router.push("/dashboard")}>Open dashboard</Button>
               </div>

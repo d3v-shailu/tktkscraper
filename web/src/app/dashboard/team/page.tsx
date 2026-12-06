@@ -66,7 +66,6 @@ export default function TeamPage() {
   return (
     <div>
       <PageHeader
-        kicker="Account"
         title="Team"
         subtitle="Everyone here can see and manage the brands, queue and connections of this workspace."
       />
