@@ -17,7 +17,7 @@ const cardVariants = cva(
       level: {
         default: "glass",
         strong: "glass-strong",
-        plain: "border border-white/10 bg-white/[0.03]",
+        plain: "border border-border bg-muted/[0.08]",
       },
       hover: {
         true: "glass-hover",

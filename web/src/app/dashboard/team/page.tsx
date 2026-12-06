@@ -89,7 +89,7 @@ export default function TeamPage() {
                   </Field>
                   <ErrorNote>{error}</ErrorNote>
                   {notice ? (
-                    <p className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-[12px] text-ok">
+                    <p className="rounded-xl border border-border bg-muted/10 px-3 py-2 text-[12px] text-ok">
                       {notice}
                     </p>
                   ) : null}

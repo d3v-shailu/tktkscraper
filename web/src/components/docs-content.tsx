@@ -283,7 +283,7 @@ function Guide({ guide }: { guide: Guide }) {
                 ))}
               </ul>
               {step.code && (
-                <pre className="mt-2 overflow-x-auto rounded-lg border border-white/10 bg-black/40 p-3 text-xs text-text">
+                <pre className="mt-2 overflow-x-auto rounded-lg border border-border bg-surface-2 p-3 text-xs text-text">
                   <code>{step.code}</code>
                 </pre>
               )}

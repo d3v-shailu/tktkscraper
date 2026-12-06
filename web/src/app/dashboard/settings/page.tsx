@@ -169,7 +169,7 @@ export default function SettingsPage() {
               </p>
               <a
                 href="/api/gdpr/export"
-                className="mt-2 inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs transition-colors hover:bg-white/10"
+                className="mt-2 inline-flex items-center gap-2 rounded-xl border border-border bg-muted/10 px-3 py-2 text-xs transition-colors hover:bg-muted/15"
               >
                 <Download size={13} /> Export my data
               </a>

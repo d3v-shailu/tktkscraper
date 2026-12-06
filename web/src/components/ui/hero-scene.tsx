@@ -10,9 +10,7 @@ import { useRef } from "react";
 import { useReducedMotion } from "framer-motion";
 import type { Group, Mesh } from "three";
 
-const ACCENT = "#a3e635";
-const VIOLET = "#5eead4";
-const TEAL = "#38bdf8";
+export type SceneColors = { accent: string; accent2: string; accent3: string };
 
 /** Whole-scene parallax: the group leans toward the pointer. */
 function Rig({ children, animate }: { children: React.ReactNode; animate: boolean }) {
@@ -28,7 +26,7 @@ function Rig({ children, animate }: { children: React.ReactNode; animate: boolea
 }
 
 /** The hero blob: distorted sphere with a glassy, semi-transparent material. */
-function Blob({ animate }: { animate: boolean }) {
+function Blob({ animate, c }: { animate: boolean; c: SceneColors }) {
   const ref = useRef<Mesh>(null);
   useFrame((_, delta) => {
     if (ref.current && animate) ref.current.rotation.y += delta * 0.12;
@@ -37,14 +35,14 @@ function Blob({ animate }: { animate: boolean }) {
     <mesh ref={ref}>
       <icosahedronGeometry args={[1.6, 24]} />
       <MeshDistortMaterial
-        color={ACCENT}
+        color={c.accent}
         distort={0.42}
         speed={1.6}
         transparent
         opacity={0.32}
         roughness={0.12}
         metalness={0.1}
-        emissive={VIOLET}
+        emissive={c.accent2}
         emissiveIntensity={0.12}
       />
     </mesh>
@@ -52,7 +50,7 @@ function Blob({ animate }: { animate: boolean }) {
 }
 
 /** Wireframe shell slightly larger than the blob, counter-rotating. */
-function Shell({ animate }: { animate: boolean }) {
+function Shell({ animate, c }: { animate: boolean; c: SceneColors }) {
   const ref = useRef<Mesh>(null);
   useFrame((_, delta) => {
     if (!ref.current) return;
@@ -64,13 +62,13 @@ function Shell({ animate }: { animate: boolean }) {
   return (
     <mesh ref={ref}>
       <icosahedronGeometry args={[2.15, 1]} />
-      <meshBasicMaterial color={VIOLET} wireframe transparent opacity={0.22} />
+      <meshBasicMaterial color={c.accent2} wireframe transparent opacity={0.22} />
     </mesh>
   );
 }
 
 /** Thin teal orbit ring, tilted. */
-function Orbit({ animate }: { animate: boolean }) {
+function Orbit({ animate, c }: { animate: boolean; c: SceneColors }) {
   const ref = useRef<Mesh>(null);
   useFrame((_, delta) => {
     if (ref.current && animate) ref.current.rotation.z += delta * 0.2;
@@ -78,7 +76,7 @@ function Orbit({ animate }: { animate: boolean }) {
   return (
     <mesh ref={ref} rotation={[Math.PI / 2.4, 0.3, 0]}>
       <torusGeometry args={[3.1, 0.012, 8, 128]} />
-      <meshBasicMaterial color={TEAL} transparent opacity={0.5} />
+      <meshBasicMaterial color={c.accent3} transparent opacity={0.5} />
     </mesh>
   );
 }
@@ -111,9 +109,13 @@ function Shard({
   );
 }
 
-export default function HeroScene() {
+export default function HeroScene({ colors }: { colors?: SceneColors }) {
   const reduce = useReducedMotion();
   const animate = !reduce;
+  const ACCENT = colors?.accent ?? "#9b8cff";
+  const VIOLET = colors?.accent2 ?? "#2dd4bf";
+  const TEAL = colors?.accent3 ?? "#5fa8ff";
+  const C: SceneColors = { accent: ACCENT, accent2: VIOLET, accent3: TEAL };
 
   return (
     <Canvas
@@ -123,19 +125,19 @@ export default function HeroScene() {
       style={{ background: "transparent" }}
     >
       <ambientLight intensity={0.5} />
-      <pointLight position={[6, 4, 6]} intensity={40} color={ACCENT} />
-      <pointLight position={[-6, -3, 4]} intensity={26} color={VIOLET} />
-      <pointLight position={[0, 5, -6]} intensity={18} color={TEAL} />
+      <pointLight position={[6, 4, 6]} intensity={40} color={C.accent} />
+      <pointLight position={[-6, -3, 4]} intensity={26} color={C.accent2} />
+      <pointLight position={[0, 5, -6]} intensity={18} color={C.accent3} />
 
       <Rig animate={animate}>
-        <Blob animate={animate} />
-        <Shell animate={animate} />
-        <Orbit animate={animate} />
-        <Shard position={[3.2, 1.1, -1]} color={ACCENT} speed={1.6} />
-        <Shard position={[-3.4, -0.8, 0.5]} color={VIOLET} speed={1.2} />
-        <Shard position={[2.6, -1.8, 1]} color={TEAL} speed={2} scale={0.7} />
-        <Shard position={[-2.4, 1.9, -1.5]} color={ACCENT} speed={1.4} scale={0.8} />
-        <Shard position={[0.4, 2.6, -2]} color={VIOLET} speed={1.8} scale={0.6} />
+        <Blob animate={animate} c={C} />
+        <Shell animate={animate} c={C} />
+        <Orbit animate={animate} c={C} />
+        <Shard position={[3.2, 1.1, -1]} color={C.accent} speed={1.6} />
+        <Shard position={[-3.4, -0.8, 0.5]} color={C.accent2} speed={1.2} />
+        <Shard position={[2.6, -1.8, 1]} color={C.accent3} speed={2} scale={0.7} />
+        <Shard position={[-2.4, 1.9, -1.5]} color={C.accent} speed={1.4} scale={0.8} />
+        <Shard position={[0.4, 2.6, -2]} color={C.accent2} speed={1.8} scale={0.6} />
       </Rig>
 
       <Stars radius={42} depth={28} count={900} factor={2.2} saturation={0.4} fade speed={animate ? 0.6 : 0} />

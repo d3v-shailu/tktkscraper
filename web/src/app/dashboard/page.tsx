@@ -171,14 +171,14 @@ export default function OverviewPage() {
               </CardTitle>
               <div className="mt-4 space-y-2">
                 {data.recent_runs.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-white/10 px-3 py-6 text-center text-xs text-muted">
+                  <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-xs text-muted">
                     No runs yet. The worker creates these on each scrape/describe/upload pass.
                   </p>
                 ) : (
                   data.recent_runs.map((r, i) => (
                     <div
                       key={i}
-                      className="flex items-center gap-3 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2.5 transition-colors hover:border-white/[0.12]"
+                      className="flex items-center gap-3 rounded-lg border border-border/60 bg-muted/[0.06] px-3 py-2.5 transition-colors hover:border-border"
                     >
                       <Badge tone={r.status === "success" ? "ok" : r.status === "failed" ? "err" : "neutral"}>
                         {r.status}
@@ -232,7 +232,7 @@ export default function OverviewPage() {
                   <p className="text-xs text-muted">Nothing logged yet.</p>
                 ) : (
                   data.logs.map((l) => (
-                    <div key={l.id} className="flex items-baseline gap-2 border-b border-white/[0.04] pb-1.5 last:border-0">
+                    <div key={l.id} className="flex items-baseline gap-2 border-b border-border/60 pb-1.5 last:border-0">
                       <Badge tone={l.level === "error" ? "err" : l.level === "warn" ? "warn" : "neutral"}>
                         {l.level}
                       </Badge>
@@ -273,7 +273,7 @@ export default function OverviewPage() {
                   data.connections.map((c) => (
                     <div
                       key={c.id}
-                      className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-sm"
+                      className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/[0.06] px-3 py-2 text-sm"
                     >
                       <span className="min-w-0 truncate">
                         <span className="font-medium">{c.kind}</span>
@@ -291,17 +291,17 @@ export default function OverviewPage() {
             <Card>
               <CardTitle>Worker health</CardTitle>
               <div className="mt-3 space-y-2 text-sm">
-                <div className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2">
+                <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/[0.06] px-3 py-2">
                   <span className="text-xs text-muted">last heartbeat</span>
                   <span className={`font-mono text-xs ${workerStale ? "text-warn" : "text-ok"}`}>
                     {workerMinutes === null ? "never" : `${workerMinutes}m ago`}
                   </span>
                 </div>
-                <div className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2">
+                <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/[0.06] px-3 py-2">
                   <span className="text-xs text-muted">failed uploads</span>
                   <span className={`font-mono text-xs ${s.failed > 0 ? "text-err" : "text-ok"}`}>{s.failed}</span>
                 </div>
-                <div className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2">
+                <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/[0.06] px-3 py-2">
                   <span className="text-xs text-muted">connections</span>
                   <span className="font-mono text-xs">{data.connections.length}</span>
                 </div>

@@ -15,6 +15,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { FadeIn } from "@/components/ui/feedback";
+import { ThemeToggle, useTheme } from "@/components/theme-provider";
 import { TiltCard } from "@/components/ui/glass";
 import { FacebookIcon, InstagramIcon, YoutubeIcon } from "@/components/ui/brand-icons";
 
@@ -22,6 +23,14 @@ const HeroScene = dynamic(() => import("@/components/ui/hero-scene"), {
   ssr: false,
   loading: () => null,
 });
+
+/** Scene colors per theme. */
+import type { SceneColors } from "@/components/ui/hero-scene";
+
+const SCENE_COLORS: Record<"lunar" | "solar", SceneColors> = {
+  lunar: { accent: "#9b8cff", accent2: "#2dd4bf", accent3: "#5fa8ff" },
+  solar: { accent: "#6d4aff", accent2: "#0fa3a0", accent3: "#2e7cf6" },
+};
 
 const rise = {
   hidden: { opacity: 0, y: 24 },
@@ -50,7 +59,7 @@ const MOCK_ROWS = [
 function ProductMock() {
   return (
     <div className="glass-strong relative overflow-hidden rounded-2xl text-left">
-      <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-2.5">
+      <div className="flex items-center justify-between border-b border-border/60 px-4 py-2.5">
         <div className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-full bg-err/70" />
           <span className="h-2.5 w-2.5 rounded-full bg-warn/70" />
@@ -59,7 +68,7 @@ function ProductMock() {
         <span className="font-mono text-[10px] uppercase tracking-widest text-muted">reelflow · queue</span>
         <span className="font-mono text-[10px] text-accent">live</span>
       </div>
-      <div className="divide-y divide-white/[0.05]">
+      <div className="divide-y divide-border/60">
         {MOCK_ROWS.map((r, i) => (
           <motion.div
             key={r.t}
@@ -69,7 +78,7 @@ function ProductMock() {
             transition={{ delay: 0.5 + i * 0.15, duration: 0.4 }}
             className="flex items-center gap-3 px-4 py-3"
           >
-            <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border ${r.dim ? "border-white/10 text-muted" : "border-accent/40 bg-accent/10 text-accent"}`}>
+            <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border ${r.dim ? "border-border text-muted" : "border-accent/40 bg-accent/10 text-accent"}`}>
               <Clapperboard size={12} />
             </span>
             <span className={`min-w-0 flex-1 truncate text-sm ${r.dim ? "text-muted" : "text-text"}`}>{r.t}</span>
@@ -80,7 +89,7 @@ function ProductMock() {
                   ? "border-ok/30 bg-ok/10 text-ok"
                   : r.s === "uploading"
                     ? "border-accent-3/30 bg-accent-3/10 text-accent-3"
-                    : "border-white/10 text-muted"
+                    : "border-border text-muted"
               }`}
             >
               {r.s}
@@ -88,7 +97,7 @@ function ProductMock() {
           </motion.div>
         ))}
       </div>
-      <div className="flex items-center justify-between border-t border-white/[0.06] px-4 py-2.5 font-mono text-[10px] text-muted">
+      <div className="flex items-center justify-between border-t border-border/60 px-4 py-2.5 font-mono text-[10px] text-muted">
         <span>worker · scrape → describe → publish</span>
         <span className="flex items-center gap-1.5">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
@@ -152,6 +161,7 @@ function Marquee() {
 
 export default function Landing({ loggedIn }: { loggedIn: boolean }) {
   const reduce = useReducedMotion();
+  const { mode } = useTheme();
   return (
     <main className="relative min-h-screen overflow-hidden">
       <ScrollProgress />
@@ -174,6 +184,7 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
             <a href="#how" className="hidden text-sm text-muted transition-colors hover:text-text sm:block">How it works</a>
             <a href="#features" className="hidden text-sm text-muted transition-colors hover:text-text sm:block">Features</a>
             <Link href="/docs" className="hidden text-sm text-muted transition-colors hover:text-text sm:block">Docs</Link>
+            <ThemeToggle />
             <Link
               href={loggedIn ? "/dashboard" : "/login"}
               className="btn-glass inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm"
@@ -191,7 +202,7 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
           aria-hidden
           className="pointer-events-none absolute inset-0 -z-[1] opacity-50 [mask-image:radial-gradient(ellipse_70%_60%_at_60%_30%,black,transparent)]"
         >
-          <HeroScene />
+          <HeroScene colors={SCENE_COLORS[mode]} />
         </div>
 
         <div className="grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr]">
@@ -288,7 +299,7 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
             the caps and the retries.
           </p>
         </FadeIn>
-        <div className="mt-12 border-t border-white/10">
+        <div className="mt-12 border-t border-border">
           {PIPELINE.map((s, i) => {
             const Icon = s.icon;
             return (
@@ -299,13 +310,13 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
                 whileInView="show"
                 viewport={{ once: true, margin: "-80px" }}
                 custom={i}
-                className="group grid gap-4 border-b border-white/10 py-8 transition-colors sm:grid-cols-[90px_1fr_2fr] sm:items-start"
+                className="group grid gap-4 border-b border-border py-8 transition-colors sm:grid-cols-[90px_1fr_2fr] sm:items-start"
               >
-                <span className="font-mono text-3xl font-semibold text-white/10 transition-colors group-hover:text-accent/60">
+                <span className="font-mono text-3xl font-semibold text-faint transition-colors group-hover:text-accent/60">
                   {s.n}
                 </span>
                 <span className="flex items-center gap-3 text-lg font-semibold">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/10 text-muted transition-colors group-hover:border-accent/40 group-hover:text-accent">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border text-muted transition-colors group-hover:border-accent/40 group-hover:text-accent">
                     <Icon size={15} />
                   </span>
                   {s.title}
@@ -325,7 +336,7 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
             Boring where it counts.
           </h2>
         </FadeIn>
-        <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/[0.05] sm:grid-cols-2">
+        <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-border bg-muted/10 sm:grid-cols-2">
           {FEATURES.map((f, i) => {
             const Icon = f.icon;
             return (
@@ -338,7 +349,7 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
                 custom={i}
                 className="group bg-bg p-6 transition-colors hover:bg-surface"
               >
-                <span className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 text-accent transition-colors group-hover:border-accent/40">
+                <span className="grid h-9 w-9 place-items-center rounded-lg border border-border text-accent transition-colors group-hover:border-accent/40">
                   <Icon className="h-4 w-4" />
                 </span>
                 <h3 className="mt-4 text-sm font-semibold">{f.title}</h3>
@@ -383,7 +394,7 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
       </section>
 
       {/* ---------------------------------------------------------- footer -- */}
-      <footer className="border-t border-white/[0.06]">
+      <footer className="border-t border-border/60">
         <div className="mx-auto grid max-w-6xl gap-8 px-6 py-10 sm:grid-cols-3">
           <div>
             <span className="flex items-center gap-2 text-sm font-semibold tracking-tight">
@@ -413,7 +424,7 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
             </div>
           </div>
         </div>
-        <div className="border-t border-white/[0.06] py-5 text-center text-[11px] text-muted">
+        <div className="border-t border-border/60 py-5 text-center text-[11px] text-muted">
           © {new Date().getFullYear()} ReelFlow · bring your own keys, keep your data
         </div>
       </footer>

@@ -203,7 +203,7 @@ export default function QueuePage() {
                   ref={fileInput}
                   type="file"
                   accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm"
-                  className="text-xs text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-xs file:text-text"
+                  className="text-xs text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-muted/15 file:px-3 file:py-1.5 file:text-xs file:text-text"
                 />
                 <Button type="submit" disabled={uploading || accountList.length === 0}>
                   {uploading ? "Uploading…" : "Add to queue"}
@@ -211,7 +211,7 @@ export default function QueuePage() {
               </div>
               <ErrorNote>{uploadError}</ErrorNote>
               {uploadNotice ? (
-                <p className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-[12px] text-ok">{uploadNotice}</p>
+                <p className="rounded-xl border border-border bg-muted/10 px-3 py-2 text-[12px] text-ok">{uploadNotice}</p>
               ) : null}
             </form>
           </Card>

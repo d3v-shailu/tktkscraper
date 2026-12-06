@@ -181,7 +181,7 @@ export default function OnboardingPage() {
               className={`h-1 rounded-full transition-all duration-300 ${
                 i <= step
                   ? "bg-gradient-to-r from-accent to-accent-2 shadow-[0_0_12px_rgba(163,230,53,0.35)]"
-                  : "bg-white/10"
+                  : "bg-muted/15"
               }`}
             />
             <span className={`text-[10px] ${i === step ? "text-text" : "text-muted"}`}>{t}</span>
@@ -326,7 +326,7 @@ export default function OnboardingPage() {
                           className={`rounded-xl border px-3 py-1.5 text-sm backdrop-blur-sm transition-all ${
                             on
                               ? "border-accent/50 bg-accent/15 text-text shadow-[0_0_16px_rgba(163,230,53,0.15),inset_0_1px_0_rgba(255,255,255,0.1)]"
-                              : "border-white/10 bg-white/[0.04] text-muted hover:text-text"
+                              : "border-border bg-muted/[0.08] text-muted hover:text-text"
                           }`}
                         >
                           {p.label}

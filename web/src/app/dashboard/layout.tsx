@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { ThemeToggle } from "@/components/theme-provider";
 import { useState, type ReactNode } from "react";
 
 const NAV_GROUPS: {
@@ -91,7 +92,7 @@ function RailIcon({
         className={`relative z-10 transition-colors ${active ? "text-accent" : "text-muted group-hover:text-text"}`}
       />
       {/* tooltip */}
-      <span className="pointer-events-none absolute left-full z-50 ml-2 whitespace-nowrap rounded-lg border border-white/10 bg-surface-2 px-2.5 py-1.5 text-xs text-text opacity-0 shadow-xl transition-opacity group-hover:opacity-100">
+      <span className="pointer-events-none absolute left-full z-50 ml-2 whitespace-nowrap rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-text opacity-0 shadow-xl transition-opacity group-hover:opacity-100">
         {item.label}
       </span>
       {active ? (
@@ -117,13 +118,13 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen">
       {/* -------------------------------------------------- desktop icon rail -- */}
-      <aside className="sticky top-0 flex h-screen w-14 shrink-0 flex-col items-center gap-1 border-r border-white/[0.06] bg-surface/60 py-4 max-md:hidden">
+      <aside className="sticky top-0 flex h-screen w-14 shrink-0 flex-col items-center gap-1 border-r border-border/60 bg-surface/60 py-4 max-md:hidden">
         <Link href="/" className="mb-4 grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-2 text-[#0d0d0f] shadow-lg shadow-accent/25" aria-label="ReelFlow home">
           <Clapperboard size={16} />
         </Link>
         {NAV_GROUPS.map((group, gi) => (
           <div key={group.label} className="flex flex-col items-center gap-1">
-            {gi > 0 ? <div className="my-2 h-px w-6 bg-white/[0.08]" /> : null}
+            {gi > 0 ? <div className="my-2 h-px w-6 bg-muted/15" /> : null}
             {group.items.map((item) => (
               <RailIcon key={item.href} item={item} active={isActive(pathname, item.href)} />
             ))}
@@ -136,7 +137,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             aria-label="Run onboarding again"
           >
             <RotateCcw size={16} />
-            <span className="pointer-events-none absolute left-full z-50 ml-2 whitespace-nowrap rounded-lg border border-white/10 bg-surface-2 px-2.5 py-1.5 text-xs opacity-0 transition-opacity group-hover:opacity-100">
+            <span className="pointer-events-none absolute left-full z-50 ml-2 whitespace-nowrap rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs opacity-0 transition-opacity group-hover:opacity-100">
               Onboarding
             </span>
           </Link>
@@ -147,7 +148,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             aria-label="Sign out"
           >
             <LogOut size={16} />
-            <span className="pointer-events-none absolute left-full z-50 ml-2 whitespace-nowrap rounded-lg border border-white/10 bg-surface-2 px-2.5 py-1.5 text-xs opacity-0 transition-opacity group-hover:opacity-100">
+            <span className="pointer-events-none absolute left-full z-50 ml-2 whitespace-nowrap rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs opacity-0 transition-opacity group-hover:opacity-100">
               Sign out
             </span>
           </button>
@@ -156,20 +157,20 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* ------------------------------------------------- breadcrumb topbar -- */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-white/[0.06] bg-bg/80 px-4 backdrop-blur-md md:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-border/60 bg-bg/80 px-4 backdrop-blur-md md:px-6">
           <div className="flex items-center gap-2 font-mono text-[11px] tracking-widest text-muted uppercase">
             <Link href="/" className="md:hidden">
               <Clapperboard size={15} className="text-accent" />
             </Link>
             {group ? <span>{group.label}</span> : null}
-            <span className="text-white/25">/</span>
+            <span className="text-faint">/</span>
             <span className="text-text">{page.label}</span>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setMenuOpen((o) => !o)}
-              className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 text-muted transition-colors hover:text-text md:hidden"
+              className="grid h-8 w-8 place-items-center rounded-lg border border-border text-muted transition-colors hover:text-text md:hidden"
               aria-label="Menu"
               aria-expanded={menuOpen}
             >
@@ -177,7 +178,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             </button>
             <Link
               href="/dashboard/docs"
-              className="hidden items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-muted transition-colors hover:border-accent/40 hover:text-text sm:flex"
+              className="hidden items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs text-muted transition-colors hover:border-accent/40 hover:text-text sm:flex"
             >
               <BookOpen size={12} />
               Docs
@@ -185,7 +186,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={signOut}
-              className="flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-muted transition-colors hover:border-err/40 hover:text-err md:hidden"
+              className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs text-muted transition-colors hover:border-err/40 hover:text-err md:hidden"
             >
               <LogOut size={12} />
               Exit

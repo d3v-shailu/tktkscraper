@@ -67,7 +67,7 @@ function oauthButtons(
   }
   if (links.length === 0) return null;
   return (
-    <div className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-3">
+    <div className="space-y-2 rounded-xl border border-border bg-muted/10 p-3">
       <p className="text-[11px] text-muted">
         One-click connect (recommended — no need to paste tokens):
       </p>
@@ -230,7 +230,7 @@ export default function ConnectionsPage() {
               </Field>
               <ErrorNote>{error}</ErrorNote>
               {notice ? (
-                <p className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-[12px] text-ok">{notice}</p>
+                <p className="rounded-xl border border-border bg-muted/10 px-3 py-2 text-[12px] text-ok">{notice}</p>
               ) : null}
               <Button
                 type="submit"

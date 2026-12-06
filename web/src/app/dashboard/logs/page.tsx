@@ -68,7 +68,7 @@ export default function LogsPage() {
                 </div>
                 <p className="mt-1 break-words text-sm">{l.message}</p>
                 {l.context && Object.keys(l.context).length > 0 ? (
-                  <pre className="mt-2 overflow-x-auto rounded-lg border border-white/[0.06] bg-black/30 p-2 font-mono text-[11px] text-muted backdrop-blur-sm">
+                  <pre className="mt-2 overflow-x-auto rounded-lg border border-border/60 bg-surface-2 p-2 font-mono text-[11px] text-muted backdrop-blur-sm">
                     {JSON.stringify(l.context, null, 2)}
                   </pre>
                 ) : null}

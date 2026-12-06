@@ -50,8 +50,8 @@ export function PageHeader({
 
 export function EmptyState({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-14 text-center">
-      <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/5 text-muted">
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border/60 bg-muted/[0.06] px-6 py-14 text-center">
+      <span className="grid h-11 w-11 place-items-center rounded-xl bg-muted/10 text-muted">
         <Inbox size={18} />
       </span>
       <p className="text-sm font-medium text-text">{title}</p>

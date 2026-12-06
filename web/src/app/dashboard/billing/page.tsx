@@ -33,7 +33,7 @@ function UsageBar({ label, value, max }: { label: string; value: number; max: nu
           {value} / {max}
         </span>
       </div>
-      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted/15">
         <div
           className={`h-full rounded-full ${pctValue >= 100 ? "bg-err" : "bg-gradient-to-r from-accent to-accent-2"}`}
           style={{ width: `${pctValue}%` }}
@@ -94,7 +94,7 @@ export default function BillingPage() {
         subtitle="Your plan, your usage this month, and where to upgrade."
       />
       {notice ? (
-        <p className="mb-4 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-[12px] text-ok">{notice}</p>
+        <p className="mb-4 rounded-xl border border-border bg-muted/10 px-3 py-2 text-[12px] text-ok">{notice}</p>
       ) : null}
       <div className="grid gap-4 md:grid-cols-2">
         <FadeIn>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -7,15 +8,23 @@ export const metadata: Metadata = {
   description: "Open-source short-video publishing automation",
 };
 
+/** Sets the saved theme before first paint to avoid a flash of the wrong mode. */
+const themeBootstrap = `(function(){try{var t=localStorage.getItem("reelflow-theme");if(t==="solar"||t==="lunar")document.documentElement.dataset.theme=t;else document.documentElement.dataset.theme="lunar";}catch(e){document.documentElement.dataset.theme="lunar"}})();`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" data-theme="lunar" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
+      </head>
       <body className="min-h-screen font-sans antialiased">
-        <div aria-hidden className="aurora">
-          <div className="aurora-grid" />
-          <div className="aurora-blob" />
-        </div>
-        {children}
+        <ThemeProvider>
+          <div aria-hidden className="aurora">
+            <div className="aurora-grid" />
+            <div className="aurora-blob" />
+          </div>
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );
