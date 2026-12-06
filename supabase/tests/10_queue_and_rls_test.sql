@@ -20,14 +20,14 @@ insert into public.tiktok_profiles (id, user_id, account_id, username) values
 
 -- ------------------------------------------------- new user gets settings ----
 do $$ begin
-  assert (select count(*) from public.user_settings) = 2, 'handle_new_user should create settings rows';
+  assert (select count(*) from public.user_settings) = 3, 'handle_new_user should create settings rows';
   assert (select scrape_interval_hours from public.user_settings limit 1) = 24, 'default interval is 24h';
 end $$;
 
 -- ------------------------------------- new user gets a personal organization --
 do $$ begin
-  assert (select count(*) from public.organizations) = 2, 'each user gets one organization';
-  assert (select count(*) from public.memberships where role = 'owner') = 2, 'owners are members of their org';
+  assert (select count(*) from public.organizations) = 3, 'each user gets one organization';
+  assert (select count(*) from public.memberships where role = 'owner') = 3, 'owners are members of their org';
   assert (select count(*) from public.memberships where email = 'a@example.com') = 1, 'membership carries the email';
   assert (select subscription_status from public.organizations limit 1) = 'trialing', 'new orgs start on a trial';
   assert (select public.effective_plan_for_user('a0000000-0000-0000-0000-00000000000a')) = 'pro', 'trial means pro';
@@ -301,6 +301,8 @@ begin;
   end $$;
 
   -- billing: trialing org is on pro; expired trial falls back to free
+  -- (billing updates are dashboard/service-role writes, so leave the authenticated role)
+  reset role;
   select set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-00000000000a', true);
   do $$ begin
     assert (select plan from public.plan_limits_for_user('a0000000-0000-0000-0000-00000000000a')) = 'pro',
@@ -330,7 +332,7 @@ do $$ begin
   assert (select count(*) from public.video_platform_status s where not exists (select 1 from public.videos v where v.id = s.video_id)) = 0;
   delete from public.tiktok_profiles where id = 'ca000000-0000-0000-0000-000000000001';
   assert (select count(*) from public.videos where tiktok_video_id = 'tt-9' and tiktok_profile_id is null) = 1, 'deleting a profile keeps its videos';
-  assert (select value from public.app_meta where key = 'schema_version') = '2';
+  assert (select value from public.app_meta where key = 'schema_version') = '7';
 end $$;
 
 select 'ALL DB TESTS PASSED' as result;

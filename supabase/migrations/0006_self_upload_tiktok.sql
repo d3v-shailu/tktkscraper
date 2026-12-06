@@ -14,7 +14,10 @@ alter table public.connections
   add constraint connections_scope
   check ((kind in ('youtube', 'facebook', 'instagram', 'tiktok')) = (account_id is not null));
 
-create or replace view public.queue_view with (security_invoker = true) as
+-- create or replace cannot rename existing view columns, so recreate the view
+-- instead of altering it in place.
+drop view public.queue_view;
+create view public.queue_view with (security_invoker = true) as
 select v.id, v.user_id, v.account_id, v.tiktok_profile_id, v.video_url, v.title, v.description,
        v.queue_rank, v.created_at,
        (array_agg(s.status) filter (where s.platform = 'youtube'))[1]   as youtube,
@@ -25,5 +28,7 @@ select v.id, v.user_id, v.account_id, v.tiktok_profile_id, v.video_url, v.title,
   from public.videos v
   left join public.video_platform_status s on s.video_id = v.id
  group by v.id;
+
+grant select on public.queue_view to authenticated;
 
 update public.app_meta set value = '5' where key = 'schema_version';
