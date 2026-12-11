@@ -40,7 +40,7 @@ export function PageHeader({
     <FadeIn className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
         {kicker ? <p className="kicker">{kicker}</p> : null}
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-balance">{title}</h1>
         {subtitle ? <p className="mt-1 text-sm text-muted">{subtitle}</p> : null}
       </div>
       {actions}

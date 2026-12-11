@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Pause, Play, Store, Trash2, UserRoundPlus, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardTitle, Field, Input, Select } from "@/components/ui/controls";
 import { EmptyState, ErrorNote, FadeIn, PageHeader, Spinner } from "@/components/ui/feedback";
@@ -166,6 +167,7 @@ export default function ProfilesPage() {
   const [accountId, setAccountId] = useState("");
   const [brandName, setBrandName] = useState("");
   const [brandBusy, setBrandBusy] = useState(false);
+  const [brandError, setBrandError] = useState("");
 
   const accountList = accounts.data?.accounts ?? [];
   const profileList = profiles.data?.profiles ?? [];
@@ -175,7 +177,7 @@ export default function ProfilesPage() {
     const name = brandName.trim();
     if (!name) return;
     setBrandBusy(true);
-    setError("");
+    setBrandError("");
     try {
       await apiSend("/api/accounts", "POST", {
         name,
@@ -188,7 +190,7 @@ export default function ProfilesPage() {
       setBrandName("");
       await accounts.refetch();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setBrandError(err instanceof Error ? err.message : String(err));
     } finally {
       setBrandBusy(false);
     }
@@ -305,7 +307,7 @@ export default function ProfilesPage() {
                   placeholder="My brand"
                 />
               </Field>
-              <ErrorNote>{error}</ErrorNote>
+              <ErrorNote>{brandError}</ErrorNote>
               <Button type="submit" disabled={brandBusy} className="w-full">
                 {brandBusy ? "Creating…" : "Create brand"}
               </Button>
@@ -369,10 +371,15 @@ export default function ProfilesPage() {
                       {p.active ? <Pause size={13} /> : <Play size={13} />}
                       {p.active ? "Pause" : "Resume"}
                     </Button>
-                    <Button size="sm" variant="danger" onClick={() => void removeProfile(p)}>
+                    <ConfirmButton
+                      size="sm"
+                      variant="danger"
+                      confirmLabel="Delete?"
+                      onConfirm={() => void removeProfile(p)}
+                    >
                       <Trash2 size={13} />
                       Delete
-                    </Button>
+                    </ConfirmButton>
                   </div>
                 </Card>
               </motion.div>

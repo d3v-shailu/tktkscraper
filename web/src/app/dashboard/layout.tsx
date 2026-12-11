@@ -116,9 +116,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-dvh">
       {/* -------------------------------------------------- desktop icon rail -- */}
-      <aside className="sticky top-0 flex h-screen w-14 shrink-0 flex-col items-center gap-1 border-r border-border/60 bg-surface/60 py-4 max-md:hidden">
+      <aside className="sticky top-0 flex h-dvh w-14 shrink-0 flex-col items-center gap-1 border-r border-border/60 bg-surface/60 py-4 max-md:hidden">
         <Link href="/" className="mb-4 grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-2 text-[#0d0d0f] shadow-lg shadow-accent/25" aria-label="ReelFlow home">
           <Clapperboard size={16} />
         </Link>

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Film, Pencil, RotateCcw, Trash2, TriangleAlert, TrendingUp, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Badge, StatusChip } from "@/components/ui/badge";
 import { Card, Field, Input, Select } from "@/components/ui/controls";
 import { EmptyState, ErrorNote, FadeIn, PageHeader, Spinner } from "@/components/ui/feedback";
@@ -81,7 +82,6 @@ export default function QueuePage() {
   }
 
   async function removeVideo(id: string) {
-    if (!window.confirm("Remove this video from the queue?")) return;
     setError("");
     try {
       await apiSend(`/api/queue?id=${id}`, "DELETE");
@@ -266,9 +266,14 @@ export default function QueuePage() {
                           <Button size="sm" variant="ghost" onClick={() => startEdit(v)} aria-label="Edit video">
                             <Pencil size={13} />
                           </Button>
-                          <Button size="sm" variant="danger" onClick={() => void removeVideo(v.id)} aria-label="Remove video">
+                          <ConfirmButton
+                            size="sm"
+                            confirmLabel="Remove?"
+                            onConfirm={() => void removeVideo(v.id)}
+                            aria-label="Remove video"
+                          >
                             <Trash2 size={13} />
-                          </Button>
+                          </ConfirmButton>
                         </div>
                       </div>
                     </>

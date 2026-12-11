@@ -108,7 +108,7 @@ function Stat({
         </div>
         <div>
           <p className="font-mono text-[10px] tracking-widest text-muted uppercase">{label}</p>
-          <p className={`mt-1 text-3xl font-semibold tracking-tight ${tone ?? ""}`}>{value}</p>
+          <p className={`mt-1 text-3xl font-semibold tracking-tight tabular-nums ${tone ?? ""}`}>{value}</p>
           <p className="mt-0.5 text-[11px] text-muted">{hint}</p>
         </div>
       </Card>
@@ -316,7 +316,7 @@ export default function OverviewPage() {
                 </Chip>
                 <div>
                   <p className="font-mono text-[10px] tracking-widest text-muted uppercase">views earned</p>
-                  <p className="text-2xl font-semibold tracking-tight text-accent-3">
+                  <p className="text-2xl font-semibold tracking-tight tabular-nums text-accent-3">
                     {data.metrics ? compactNumber(data.metrics.views) : "—"}
                   </p>
                 </div>

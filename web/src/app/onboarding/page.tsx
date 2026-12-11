@@ -171,7 +171,7 @@ export default function OnboardingPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-4 py-10">
+    <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center px-4 py-10">
       <div className="mb-6 flex items-center gap-2">
         {STEP_TITLES.map((t, i) => (
           <div key={t} className="flex flex-1 flex-col gap-1.5">

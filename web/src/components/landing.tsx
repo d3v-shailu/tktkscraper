@@ -163,7 +163,7 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
   const reduce = useReducedMotion();
   const { mode } = useTheme();
   return (
-    <main className="relative min-h-screen overflow-hidden">
+    <main className="relative min-h-dvh overflow-hidden">
       <ScrollProgress />
 
       <div aria-hidden className="absolute inset-0 -z-[5]">
