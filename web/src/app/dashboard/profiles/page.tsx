@@ -163,7 +163,6 @@ export default function ProfilesPage() {
   const [editing, setEditing] = useState<string | null>(null);
   const [username, setUsername] = useState("");
   const [theme, setTheme] = useState("");
-  const [limit, setLimit] = useState("50");
   const [accountId, setAccountId] = useState("");
   const [brandName, setBrandName] = useState("");
   const [brandBusy, setBrandBusy] = useState(false);
@@ -204,7 +203,6 @@ export default function ProfilesPage() {
         account_id: accountId || accountList[0]?.id,
         username,
         theme,
-        video_limit: Number(limit),
       });
       setUsername("");
       setTheme("");
@@ -340,9 +338,6 @@ export default function ProfilesPage() {
               <Field label="Theme (optional)" hint="Context for the AI when it writes descriptions.">
                 <Input value={theme} onChange={(e) => setTheme(e.target.value)} placeholder="e.g. motivation, cooking" />
               </Field>
-              <Field label="Video limit per scrape">
-                <Input type="number" min={1} max={5000} value={limit} onChange={(e) => setLimit(e.target.value)} />
-              </Field>
               <ErrorNote>{error}</ErrorNote>
               <Button type="submit" disabled={busy} className="w-full">
                 {busy ? "Adding…" : "Add profile"}
@@ -362,7 +357,7 @@ export default function ProfilesPage() {
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">@{p.username}</p>
                     <p className="mt-0.5 text-xs text-muted">
-                      {accountList.find((a) => a.id === p.account_id)?.name ?? "?"} · limit {p.video_limit}
+                      {accountList.find((a) => a.id === p.account_id)?.name ?? "?"}
                       {p.theme ? ` · ${p.theme}` : ""}
                     </p>
                     <p className="mt-0.5 text-[11px] text-muted">last scraped: {timeAgo(p.last_scraped_at)}</p>

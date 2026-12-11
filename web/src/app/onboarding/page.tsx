@@ -51,7 +51,6 @@ export default function OnboardingPage() {
   // step 3: profiles
   const [usernames, setUsernames] = useState("");
   const [theme, setTheme] = useState("");
-  const [videoLimit, setVideoLimit] = useState("50");
 
   // step 4: platform tokens
   const [accountId, setAccountId] = useState<string | null>(null);
@@ -121,7 +120,6 @@ export default function OnboardingPage() {
           account_id: accountId,
           username,
           theme,
-          video_limit: Number(videoLimit),
         });
       }
       setStep(4);
@@ -355,15 +353,6 @@ export default function OnboardingPage() {
                 </Field>
                 <Field label="Theme (optional)" hint="Context for the AI when it writes descriptions.">
                   <Input value={theme} onChange={(e) => setTheme(e.target.value)} placeholder="e.g. street food" />
-                </Field>
-                <Field label="Video limit per scrape">
-                  <Input
-                    type="number"
-                    min={1}
-                    max={5000}
-                    value={videoLimit}
-                    onChange={(e) => setVideoLimit(e.target.value)}
-                  />
                 </Field>
               </div>
             ) : null}
