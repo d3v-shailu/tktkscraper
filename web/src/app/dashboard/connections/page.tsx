@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Link2, Plug, Trash2, Webhook, BrainCircuit, Send, Music2 } from "lucide-react";
+import { Link2, Play, Plug, Trash2, Webhook, BrainCircuit, Send, Music2 } from "lucide-react";
 import { FacebookIcon, InstagramIcon, YoutubeIcon } from "@/components/ui/brand-icons";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -99,6 +99,8 @@ export default function ConnectionsPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [runBusy, setRunBusy] = useState(false);
+  const [runNote, setRunNote] = useState("");
 
   // OAuth callbacks land back on this page with a query flag.
   useEffect(() => {
@@ -125,6 +127,21 @@ export default function ConnectionsPage() {
 
   function set(name: string, value: string) {
     setValues((prev) => ({ ...prev, [name]: value }));
+  }
+
+  async function runPipeline() {
+    setRunBusy(true);
+    setRunNote("");
+    try {
+      await apiSend("/api/runs", "POST", {});
+      setRunNote(
+        "Run requested - the worker claims it within seconds and scrapes every due profile.",
+      );
+    } catch (err) {
+      setRunNote(err instanceof Error ? err.message : String(err));
+    } finally {
+      setRunBusy(false);
+    }
   }
 
   async function add(e: React.FormEvent) {
@@ -168,6 +185,21 @@ export default function ConnectionsPage() {
         title="Connections"
         subtitle="API keys and platform tokens. Secrets are encrypted with AES-256-GCM and never shown again."
       />
+      <FadeIn>
+        <Card className="glass-strong mb-4 flex items-center justify-between gap-3 p-4">
+          <div className="min-w-0">
+            <p className="text-sm font-medium">Pipeline</p>
+            <p className="text-[11px] text-muted">
+              Scrape due TikTok profiles, describe with AI, publish to the connected platforms.
+            </p>
+            {runNote ? <p className="mt-1 text-[11px] text-ok">{runNote}</p> : null}
+          </div>
+          <Button type="button" disabled={runBusy} onClick={() => void runPipeline()}>
+            <Play size={13} className="mr-1.5 inline" />
+            {runBusy ? "Requesting…" : "Run now"}
+          </Button>
+        </Card>
+      </FadeIn>
       <div className="grid gap-4 md:grid-cols-2">
         <FadeIn>
           <Card className="glass-strong">

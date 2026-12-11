@@ -1,23 +1,27 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import {
   Activity,
+  ArrowUpRight,
+  BookOpen,
   CheckCircle2,
   Film,
   Heart,
   Link2,
+  Play,
   Send,
   ShieldAlert,
+  Sparkles,
   Store,
   TrendingUp,
-  XCircle,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardTitle } from "@/components/ui/controls";
-import { ErrorNote, FadeIn, PageHeader, Spinner } from "@/components/ui/feedback";
+import { ErrorNote, FadeIn, Spinner } from "@/components/ui/feedback";
 import { pct, timeAgo } from "@/lib/format";
-import { useApi } from "@/lib/use-api";
+import { apiSend, useApi } from "@/lib/use-api";
 
 interface OverviewData {
   stats: {
@@ -49,41 +53,103 @@ function compactNumber(value: number): string {
   return String(value);
 }
 
-/* ------------------------------------------------------------- stat tiles -- */
+/* ------------------------------------------------------------ tiny parts -- */
+
+function Chip({ children, tint }: { children: React.ReactNode; tint?: "accent" | "accent-2" | "accent-3" }) {
+  const cls =
+    tint === "accent-2"
+      ? "bg-accent-2/10 text-accent-2 ring-accent-2/25"
+      : tint === "accent-3"
+        ? "bg-accent-3/10 text-accent-3 ring-accent-3/25"
+        : "bg-accent/10 text-accent ring-accent/25";
+  return (
+    <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ring-1 ${cls}`}>{children}</span>
+  );
+}
+
+function LiveDot({ stale }: { stale: boolean }) {
+  return (
+    <span className="relative flex h-2.5 w-2.5">
+      <span className={`absolute inline-flex h-full w-full animate-ping rounded-full ${stale ? "bg-warn/60" : "bg-ok/60"}`} />
+      <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${stale ? "bg-warn" : "bg-ok"}`} />
+    </span>
+  );
+}
 
 function Stat({
   label,
   value,
-  tone,
   icon,
   hint,
+  href,
+  tone,
+  tint,
   delay = 0,
 }: {
   label: string;
   value: string;
-  tone?: string;
   icon: React.ReactNode;
-  hint?: string;
+  hint: string;
+  href?: string;
+  tone?: string;
+  tint?: "accent" | "accent-2" | "accent-3";
   delay?: number;
 }) {
   return (
     <FadeIn delay={delay} className="h-full">
-      <Card className="glass-hover flex h-full flex-col justify-between gap-3 p-4">
-        <div className="flex items-center justify-between">
-          <span className="font-mono text-[10px] tracking-widest text-muted uppercase">{label}</span>
-          <span className="text-muted [&>svg]:h-4 [&>svg]:w-4">{icon}</span>
+      <Card className="glass-sheen glass-hover flex h-full flex-col gap-3 p-5">
+        <div className="flex items-start justify-between">
+          <Chip tint={tint}>{icon}</Chip>
+          {href ? (
+            <Link href={href} className="text-faint transition-colors hover:text-accent" aria-label={label}>
+              <ArrowUpRight size={15} />
+            </Link>
+          ) : null}
         </div>
         <div>
-          <p className={`text-3xl font-semibold tracking-tight ${tone ?? ""}`}>{value}</p>
-          {hint ? <p className="mt-0.5 text-[11px] text-muted">{hint}</p> : null}
+          <p className="font-mono text-[10px] tracking-widest text-muted uppercase">{label}</p>
+          <p className={`mt-1 text-3xl font-semibold tracking-tight ${tone ?? ""}`}>{value}</p>
+          <p className="mt-0.5 text-[11px] text-muted">{hint}</p>
         </div>
       </Card>
     </FadeIn>
   );
 }
 
+function WorkerPanel({ minutes, stale, queued }: { minutes: number | null; stale: boolean; queued: number }) {
+  return (
+    <div className="glass w-full max-w-[250px] shrink-0 rounded-2xl p-4">
+      <div className="flex items-center gap-2">
+        <LiveDot stale={stale} />
+        <p className="text-xs font-medium">{stale ? "Worker idle" : "Automation live"}</p>
+      </div>
+      <p className="mt-3 font-mono text-[10px] tracking-widest text-muted uppercase">last heartbeat</p>
+      <p className="text-sm">{minutes === null ? "never reported" : `${minutes} min ago`}</p>
+      <div className="mt-3 border-t border-border/60 pt-3">
+        <p className="font-mono text-[10px] tracking-widest text-muted uppercase">queued now</p>
+        <p className="text-lg font-semibold tracking-tight">{queued}</p>
+      </div>
+    </div>
+  );
+}
+
 export default function OverviewPage() {
   const { data, error, loading } = useApi<OverviewData>("/api/overview");
+  const [runBusy, setRunBusy] = useState(false);
+  const [runNote, setRunNote] = useState("");
+
+  async function runNow() {
+    setRunBusy(true);
+    setRunNote("");
+    try {
+      await apiSend("/api/runs", "POST", {});
+      setRunNote("Run requested — the worker claims it within seconds.");
+    } catch (err) {
+      setRunNote(err instanceof Error ? err.message : String(err));
+    } finally {
+      setRunBusy(false);
+    }
+  }
 
   if (loading) return <Spinner />;
   if (error) return <ErrorNote>{error}</ErrorNote>;
@@ -97,98 +163,146 @@ export default function OverviewPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Command center"
-        subtitle="Everything at a glance."
-        actions={
-          <div className="flex items-center gap-2">
-            <Badge tone={workerStale ? "warn" : "ok"}>
-              worker {workerStale ? `stale · ${workerMinutes ?? "?"}m` : "live"}
-            </Badge>
-            <Link
-              href="/dashboard/queue"
-              className="btn-glass inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm"
-            >
-              <Film size={14} />
-              Queue
-            </Link>
+      {/* ------------------------------------------------------------- hero -- */}
+      <FadeIn>
+        <section className="glass-strong glass-sheen relative mb-5 overflow-hidden rounded-2xl p-6 md:p-8">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-25 blur-3xl"
+            style={{ backgroundImage: "var(--grad-text)" }}
+          />
+          <div className="relative flex flex-wrap items-start justify-between gap-6">
+            <div className="max-w-2xl">
+              <p className="kicker">ReelFlow · command center</p>
+              <h1 className="mt-2 text-3xl font-semibold tracking-tight md:text-4xl">
+                Your short-video <span className="text-gradient">autopilot</span>
+              </h1>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
+                Scrapes the TikTok profiles you follow, writes titles & descriptions with your AI
+                provider, then publishes to YouTube, Instagram and Facebook on the schedule you set —
+                while you do literally anything else.
+              </p>
+              <div className="mt-5 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void runNow()}
+                  disabled={runBusy}
+                  className="btn-glass inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium"
+                >
+                  <Play size={14} className={runBusy ? "animate-pulse" : ""} />
+                  {runBusy ? "Requesting…" : "Run pipeline now"}
+                </button>
+                <Link
+                  href="/dashboard/queue"
+                  className="btn-glass-soft inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-medium"
+                >
+                  <Film size={14} />
+                  Open queue
+                </Link>
+                <Link
+                  href="/dashboard/docs"
+                  className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm text-muted transition-colors hover:text-text"
+                >
+                  <BookOpen size={14} />
+                  Setup guide
+                </Link>
+              </div>
+              {runNote ? <p className="mt-3 text-xs text-ok">{runNote}</p> : null}
+            </div>
+            <WorkerPanel minutes={workerMinutes} stale={workerStale} queued={s.queued} />
           </div>
-        }
-      />
+        </section>
+      </FadeIn>
 
       {workerStale ? (
-        <div className="mb-4 rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-xs text-warn">
+        <div className="mb-4 flex items-center gap-2 rounded-xl border border-warn/30 bg-warn/10 px-3.5 py-2.5 text-xs text-warn">
+          <ShieldAlert size={14} className="shrink-0" />
           {workerMinutes === null
-            ? "No worker has reported in yet — is the worker container running?"
+            ? "No worker has reported in yet — start the worker container to begin automating."
             : `The worker has not reported for ${workerMinutes} minute(s) — publishing is likely stalled.`}
         </div>
       ) : null}
 
-      {/* ------------------------------------------------------- stat band -- */}
+      {/* -------------------------------------------------------- stat band -- */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
-          label="Queued"
+          label="In queue"
           value={String(s.queued)}
-          icon={<Film size={15} />}
-          hint="waiting to publish"
+          icon={<Film size={16} />}
+          hint="videos waiting to publish"
+          href="/dashboard/queue"
           delay={0.02}
         />
         <Stat
           label="Last 24h"
           value={String(s.uploaded_today)}
           tone="text-accent"
-          icon={<CheckCircle2 size={15} />}
-          hint="uploads completed"
+          icon={<CheckCircle2 size={16} />}
+          hint={`${s.uploaded} all-time uploads`}
           delay={0.06}
         />
         <Stat
           label="Success rate"
           value={s.success_rate === null ? "—" : pct(Math.round(s.success_rate * 100), 100)}
-          icon={<Activity size={15} />}
-          hint={`${s.uploaded} all-time uploads`}
+          icon={<Activity size={16} />}
+          hint={`${s.failed} failed uploads all-time`}
           delay={0.1}
         />
         <Stat
           label="Brands"
           value={String(s.accounts)}
-          icon={<Store size={15} />}
-          hint={s.paused ? `${s.paused} paused` : "all active"}
+          icon={<Store size={16} />}
+          hint={s.paused ? `${s.paused} paused — all others active` : "all brands active"}
+          href="/dashboard/profiles"
           delay={0.14}
         />
       </div>
 
-      {/* ------------------------------------------------------- bento grid -- */}
+      {/* ------------------------------------------------------ bento grid -- */}
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        {/* left 2/3: runs + failures */}
+        {/* left 2/3: runs + engagement + activity */}
         <div className="space-y-4 lg:col-span-2">
           <FadeIn delay={0.18}>
             <Card className="h-full">
               <CardTitle className="flex items-center justify-between">
                 <span className="flex items-center gap-2">
-                  <Send size={14} className="text-accent" /> Recent upload runs
+                  <Send size={14} className="text-accent" /> Recent publish runs
                 </span>
                 <span className="font-mono text-[10px] tracking-widest text-muted uppercase">worker cycles</span>
               </CardTitle>
               <div className="mt-4 space-y-2">
                 {data.recent_runs.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-xs text-muted">
-                    No runs yet. The worker creates these on each scrape/describe/upload pass.
-                  </p>
+                  <div className="rounded-xl border border-dashed border-border/60 px-4 py-8 text-center">
+                    <p className="text-xs font-medium">No runs yet</p>
+                    <p className="mt-1 text-[11px] text-muted">
+                      Hit “Run pipeline now” above — every scrape/describe/publish pass lands here.
+                    </p>
+                  </div>
                 ) : (
-                  data.recent_runs.map((r, i) => (
-                    <div
-                      key={i}
-                      className="flex items-center gap-3 rounded-lg border border-border/60 bg-muted/[0.06] px-3 py-2.5 transition-colors hover:border-border"
-                    >
-                      <Badge tone={r.status === "success" ? "ok" : r.status === "failed" ? "err" : "neutral"}>
-                        {r.status}
-                      </Badge>
-                      <span className="font-mono text-[11px] text-muted">
-                        {r.uploaded}✓ {r.failed}✗ {r.skipped}→
-                      </span>
-                      <span className="ml-auto text-xs text-muted">{timeAgo(r.started_at)}</span>
-                    </div>
-                  ))
+                  data.recent_runs.map((r, i) => {
+                    const total = r.uploaded + r.failed + r.skipped;
+                    const okPct = total ? Math.round((r.uploaded / total) * 100) : 0;
+                    return (
+                      <div
+                        key={i}
+                        className="flex items-center gap-3 rounded-xl border border-border/60 bg-muted/[0.06] px-3 py-2.5 transition-colors hover:border-accent/30"
+                      >
+                        <Badge tone={r.status === "success" ? "ok" : r.status === "failed" ? "err" : "neutral"}>
+                          {r.status}
+                        </Badge>
+                        <span className="font-mono text-[11px] text-muted">
+                          {r.uploaded}✓ {r.failed}✗ {r.skipped}→
+                        </span>
+                        <div className="h-1 w-16 overflow-hidden rounded-full bg-muted/20">
+                          <div
+                            className="h-full rounded-full"
+                            style={{ width: `${okPct}%`, backgroundImage: "var(--progress-grad)" }}
+                          />
+                        </div>
+                        <span className="ml-auto text-xs text-muted">{timeAgo(r.started_at)}</span>
+                      </div>
+                    );
+                  })
                 )}
               </div>
             </Card>
@@ -196,23 +310,29 @@ export default function OverviewPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <FadeIn delay={0.22}>
-              <Card className="glass-hover flex flex-col gap-1 p-4">
-                <span className="flex items-center gap-1.5 font-mono text-[10px] tracking-widest text-muted uppercase">
-                  <TrendingUp size={12} className="text-accent-3" /> views
-                </span>
-                <p className="text-2xl font-semibold tracking-tight text-accent-3">
-                  {data.metrics ? compactNumber(data.metrics.views) : "—"}
-                </p>
+              <Card className="glass-sheen glass-hover flex items-center gap-3 p-4">
+                <Chip tint="accent-3">
+                  <TrendingUp size={15} />
+                </Chip>
+                <div>
+                  <p className="font-mono text-[10px] tracking-widest text-muted uppercase">views earned</p>
+                  <p className="text-2xl font-semibold tracking-tight text-accent-3">
+                    {data.metrics ? compactNumber(data.metrics.views) : "—"}
+                  </p>
+                </div>
               </Card>
             </FadeIn>
             <FadeIn delay={0.26}>
-              <Card className="glass-hover flex flex-col gap-1 p-4">
-                <span className="flex items-center gap-1.5 font-mono text-[10px] tracking-widest text-muted uppercase">
-                  <Heart size={12} className="text-accent-2" /> likes
-                </span>
-                <p className="text-2xl font-semibold tracking-tight text-accent-2">
-                  {data.metrics ? compactNumber(data.metrics.likes) : "—"}
-                </p>
+              <Card className="glass-sheen glass-hover flex items-center gap-3 p-4">
+                <Chip tint="accent-2">
+                  <Heart size={15} />
+                </Chip>
+                <div>
+                  <p className="font-mono text-[10px] tracking-widest text-muted uppercase">likes earned</p>
+                  <p className="text-2xl font-semibold tracking-tight text-accent-2">
+                    {data.metrics ? compactNumber(data.metrics.likes) : "—"}
+                  </p>
+                </div>
               </Card>
             </FadeIn>
           </div>
@@ -248,7 +368,7 @@ export default function OverviewPage() {
           </FadeIn>
         </div>
 
-        {/* right 1/3: rail of smaller panels */}
+        {/* right 1/3: connections + automation + how it works */}
         <div className="space-y-4">
           <FadeIn delay={0.2}>
             <Card>
@@ -262,18 +382,20 @@ export default function OverviewPage() {
               </CardTitle>
               <div className="mt-3 space-y-2">
                 {data.connections.length === 0 ? (
-                  <p className="text-xs text-muted">
-                    No connections yet — run{" "}
-                    <Link href="/onboarding" className="text-accent hover:underline">
-                      onboarding
+                  <div className="rounded-xl border border-dashed border-border/60 px-3 py-5 text-center">
+                    <p className="text-xs text-muted">Nothing connected yet.</p>
+                    <Link
+                      href="/onboarding"
+                      className="btn-glass mt-3 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium"
+                    >
+                      <Sparkles size={12} /> Start onboarding
                     </Link>
-                    .
-                  </p>
+                  </div>
                 ) : (
                   data.connections.map((c) => (
                     <div
                       key={c.id}
-                      className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/[0.06] px-3 py-2 text-sm"
+                      className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/[0.06] px-3 py-2 text-sm transition-colors hover:border-accent/30"
                     >
                       <span className="min-w-0 truncate">
                         <span className="font-medium">{c.kind}</span>
@@ -289,7 +411,9 @@ export default function OverviewPage() {
 
           <FadeIn delay={0.26}>
             <Card>
-              <CardTitle>Worker health</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <LiveDot stale={workerStale} /> Automation status
+              </CardTitle>
               <div className="mt-3 space-y-2 text-sm">
                 <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/[0.06] px-3 py-2">
                   <span className="text-xs text-muted">last heartbeat</span>
@@ -302,7 +426,7 @@ export default function OverviewPage() {
                   <span className={`font-mono text-xs ${s.failed > 0 ? "text-err" : "text-ok"}`}>{s.failed}</span>
                 </div>
                 <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/[0.06] px-3 py-2">
-                  <span className="text-xs text-muted">connections</span>
+                  <span className="text-xs text-muted">connected services</span>
                   <span className="font-mono text-xs">{data.connections.length}</span>
                 </div>
               </div>
@@ -310,16 +434,30 @@ export default function OverviewPage() {
           </FadeIn>
 
           <FadeIn delay={0.32}>
-            <Card className="glass-hover">
-              <p className="font-mono text-[10px] tracking-widest text-muted uppercase">Need a key?</p>
-              <p className="mt-2 text-sm leading-relaxed text-muted">
-                Every credential and where to get it is documented step by step.
-              </p>
+            <Card className="glass-sheen">
+              <p className="font-mono text-[10px] tracking-widest text-muted uppercase">How it works</p>
+              <ol className="mt-3 space-y-2.5">
+                {[
+                  ["Scrape", "Fresh TikTok videos pulled from every profile you follow"],
+                  ["Describe", "Titles & descriptions written by your AI provider"],
+                  ["Publish", "Auto-posted to your connected platforms on schedule"],
+                ].map(([title, desc], i) => (
+                  <li key={title} className="flex gap-2.5">
+                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent/15 font-mono text-[10px] text-accent">
+                      {i + 1}
+                    </span>
+                    <p className="text-xs leading-relaxed text-muted">
+                      <span className="font-medium text-text">{title}</span> — {desc}
+                    </p>
+                  </li>
+                ))}
+              </ol>
               <Link
                 href="/dashboard/docs"
-                className="btn-glass-soft mt-3 inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium"
+                className="btn-glass-soft mt-4 inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium"
               >
-                Open docs →
+                <BookOpen size={12} />
+                Full setup guide →
               </Link>
             </Card>
           </FadeIn>

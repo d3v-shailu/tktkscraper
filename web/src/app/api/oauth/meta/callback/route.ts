@@ -18,6 +18,7 @@ const MAX_PAGES = 5;
 interface PageRow {
   id: string;
   name?: string;
+  username?: string;
   access_token?: string;
   instagram_business_account?: { id: string; username?: string };
 }
@@ -79,7 +80,7 @@ export async function GET(request: Request) {
 
   // 2) list the pages (with page tokens) and their linked Instagram accounts
   const pages = await graphGet<{ data?: PageRow[] }>("/me/accounts", {
-    fields: "id,name,access_token,instagram_business_account{id,username}",
+    fields: "id,name,username,access_token,instagram_business_account{id,username}",
     access_token: userToken,
     limit: "20",
   }).catch(() => null);
@@ -102,7 +103,9 @@ export async function GET(request: Request) {
       kind: "facebook",
       label,
       secret: JSON.stringify({ access_token: page.access_token! }),
-      metadata: { page_id: page.id },
+      metadata: page.username
+        ? { page_id: page.id, page_username: page.username }
+        : { page_id: page.id },
       expiresAt,
     });
     if (facebook.ok) stored += 1;
@@ -114,7 +117,7 @@ export async function GET(request: Request) {
         userId: auth.userId,
         accountId: state.a,
         kind: "instagram",
-        label,
+        label: ig.username ? `@${ig.username}` : label,
         secret: JSON.stringify({ access_token: page.access_token! }),
         metadata: ig.username
           ? { ig_user_id: ig.id, ig_username: ig.username }

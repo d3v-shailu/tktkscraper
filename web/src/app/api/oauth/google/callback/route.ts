@@ -74,6 +74,7 @@ export async function GET(request: Request) {
   }
 
   let channelTitle = "";
+  let channelHandle = "";
   try {
     const response = await fetch(CHANNELS_URL, {
       headers: { Authorization: `Bearer ${token.access_token}` },
@@ -81,12 +82,13 @@ export async function GET(request: Request) {
     });
     if (response.ok) {
       const data = (await response.json()) as {
-        items?: { snippet?: { title?: string } }[];
+        items?: { snippet?: { title?: string; customUrl?: string } }[];
       };
       channelTitle = data.items?.[0]?.snippet?.title ?? "";
+      channelHandle = data.items?.[0]?.snippet?.customUrl ?? "";
     }
   } catch {
-    // the title is cosmetic; never fail the connection over it
+    // title/handle are cosmetic; never fail the connection over them
   }
 
   const result = await upsertOAuthConnection(
@@ -95,13 +97,19 @@ export async function GET(request: Request) {
       userId: auth.userId,
       accountId: state.a,
       kind: "youtube",
-      label: "oauth",
+      label: channelTitle || channelHandle || "oauth",
       secret: JSON.stringify({
         refresh_token: token.refresh_token,
         client_id: app.clientId,
         client_secret: app.clientSecret,
       }),
-      metadata: channelTitle ? { channel_title: channelTitle } : {},
+      metadata:
+        channelTitle || channelHandle
+          ? {
+              ...(channelTitle ? { channel_title: channelTitle } : {}),
+              ...(channelHandle ? { channel_handle: channelHandle } : {}),
+            }
+          : {},
       expiresAt: null, // refresh tokens do not expire unless revoked
     },
   );

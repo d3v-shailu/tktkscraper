@@ -56,6 +56,12 @@ def _run_job(settings: Settings, kind: str) -> None:
             from .hygiene import storage_cleanup_cycle
 
             summary = storage_cleanup_cycle(settings, db)
+        elif kind == "runnow":
+            from .run_requests import consume_pending_run_request
+
+            summary = consume_pending_run_request(settings, db)
+            if summary is None:
+                log.info("no pending run requests - nothing to run now")
         else:
             summary = upload_cycle(settings, db)
         log.info("cycle %s finished in %.1fs: %s", kind, _time.monotonic() - started, summary)
@@ -100,6 +106,15 @@ def build_scheduler(settings: Settings) -> Any:
         lambda: _run_job(settings, "hygiene"),
         "interval", seconds=settings.hygiene_poll_seconds, id="hygiene",
         max_instances=1, coalesce=True, misfire_grace_time=600,
+    )
+    # Fast tick: claims dashboard "run now" requests so a button press starts a
+    # full pipeline pass (scrape -> describe -> publish) without waiting for the
+    # scheduled intervals. Cheap when nothing is pending; the heartbeat in
+    # _run_job also keeps worker_status fresh for the /api/status probe.
+    scheduler.add_job(
+        lambda: _run_job(settings, "runnow"),
+        "interval", seconds=20, id="runnow",
+        max_instances=1, coalesce=True, misfire_grace_time=10,
     )
     return scheduler
 
