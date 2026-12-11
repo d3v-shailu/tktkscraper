@@ -16,7 +16,7 @@
 -- ---------- enums -------------------------------------------------------------
 create type public.platform          as enum ('youtube', 'instagram', 'facebook');
 create type public.upload_status     as enum ('pending', 'uploading', 'uploaded', 'failed', 'skipped');
-create type public.connection_kind   as enum ('apify', 'openrouter', 'nvidia', 'telegram', 'youtube', 'facebook', 'instagram');
+create type public.connection_kind   as enum ('apify', 'openrouter', 'nvidia', 'groq', 'telegram', 'youtube', 'facebook', 'instagram');
 create type public.connection_status as enum ('connected', 'error', 'expired', 'revoked');
 create type public.queue_mode        as enum ('newest_first', 'oldest_first');
 create type public.run_status        as enum ('running', 'succeeded', 'partial', 'failed');

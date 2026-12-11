@@ -48,3 +48,7 @@ class DownloadError(ReelflowError):
 
 class PublishError(ReelflowError):
     """Uploading to a platform (YouTube / Instagram / Facebook) failed."""
+
+
+class TranscribeError(ReelflowError):
+    """Transcribing the video's spoken audio (Whisper API) failed."""

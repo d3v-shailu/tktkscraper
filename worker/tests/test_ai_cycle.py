@@ -149,7 +149,7 @@ def test_describe_cycle_updates_video(make_settings) -> None:
     class FakeProvider:
         name = "openrouter"
 
-        def generate(self, caption: str, *, theme: str | None):
+        def generate(self, caption: str, *, theme: str | None, transcript: str | None = None):
             calls.append((caption, theme))
             from reelflow_worker.models import GeneratedMeta
 
@@ -179,7 +179,7 @@ def test_describe_cycle_counts_provider_failures(make_settings) -> None:
     class Broken:
         name = "openrouter"
 
-        def generate(self, caption: str, *, theme: str | None):
+        def generate(self, caption: str, *, theme: str | None, transcript: str | None = None):
             raise AIError("quota exhausted")
 
     totals = describe_cycle(
@@ -199,7 +199,7 @@ def test_describe_cycle_uses_nvidia_model_when_chosen(make_settings) -> None:
         class P:
             name = "nvidia"
 
-            def generate(self, caption: str, *, theme: str | None):
+            def generate(self, caption: str, *, theme: str | None, transcript: str | None = None):
                 return GeneratedMeta(title="t", description="d")
 
         return P()
@@ -207,3 +207,257 @@ def test_describe_cycle_uses_nvidia_model_when_chosen(make_settings) -> None:
     describe_cycle(settings, db, provider_factory=factory, sleep=lambda s: None)
     assert seen["kind"] == "nvidia"
     assert seen["model"] == "my-model"  # per-user override wins over the default
+
+
+# ------------------------------------------------------- transcription ------
+def _add_groq_row(db, settings) -> None:
+    """Give the fake connections route both the AI key and a groq STT key."""
+    db.routes["select:connections"] = lambda kw: [
+        {
+            "id": CONNECTION, "user_id": USER, "account_id": None, "kind": "openrouter",
+            "label": "default", "priority": 0,
+            "secret_ciphertext": encrypt_for(settings, CONNECTION, "ai-key"),
+            "metadata": {}, "status": "connected",
+        },
+        {
+            "id": CONNECTION, "user_id": USER, "account_id": None, "kind": "groq",
+            "label": "stt", "priority": 0,
+            "secret_ciphertext": encrypt_for(settings, CONNECTION, "groq-key"),
+            "metadata": {}, "status": "connected",
+        },
+    ]
+
+
+def test_transcribe_client_parses_text(tmp_path) -> None:
+    from reelflow_worker.transcribe import TranscribeClient
+
+    captured: dict = {}
+    audio = tmp_path / "v-audio.m4a"
+    audio.write_bytes(b"audio")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["auth"] = request.headers.get("Authorization")
+        assert b"whisper-large-v3" in request.read()  # multipart carries the model
+        return httpx.Response(200, json={"text": " hello world "})
+
+    client = TranscribeClient(
+        base_url="https://api.groq.com/openai/v1", api_key="gsk", model="whisper-large-v3",
+        transport=httpx.MockTransport(handler),
+    )
+    assert client.transcribe(audio) == "hello world"
+    assert captured["auth"] == "Bearer gsk"
+
+
+def test_transcribe_client_http_error_raises(tmp_path) -> None:
+    from reelflow_worker.errors import TranscribeError
+    from reelflow_worker.transcribe import TranscribeClient
+
+    audio = tmp_path / "v-audio.m4a"
+    audio.write_bytes(b"audio")
+    client = TranscribeClient(
+        base_url="https://api.groq.com/openai/v1", api_key="gsk", model="whisper-large-v3",
+        transport=httpx.MockTransport(
+            lambda r: httpx.Response(401, json={"error": {"message": "bad key"}})
+        ),
+    )
+    with pytest.raises(TranscribeError, match="HTTP 401 bad key"):
+        client.transcribe(audio)
+
+
+def test_describe_cycle_transcribes_audio_and_passes_transcript(
+    make_settings, monkeypatch, tmp_path
+) -> None:
+    """Injected transcriber: transcript reaches the AI, audio file is deleted."""
+    import reelflow_worker.scheduler as sched
+    from reelflow_worker.models import DownloadedAudio, GeneratedMeta
+
+    db, settings = make_db(make_settings)
+    audio_file = tmp_path / "v-audio.m4a"
+    audio_file.write_bytes(b"audio")
+    monkeypatch.setattr(
+        sched, "download_audio",
+        lambda *a, **k: DownloadedAudio(path=str(audio_file), size_bytes=4),
+    )
+    removed: list[str] = []
+    monkeypatch.setattr(sched, "remove_file", lambda p: removed.append(str(p)))
+
+    seen: dict = {}
+
+    class StubTranscriber:
+        def transcribe(self, path: str) -> str:
+            seen["path"] = path
+            return "spoken words"
+
+    captured: dict = {}
+
+    class P:
+        name = "openrouter"
+
+        def generate(self, caption: str, *, theme: str | None, transcript: str | None = None):
+            captured.update(caption=caption, theme=theme, transcript=transcript)
+            return GeneratedMeta(title="t", description="d")
+
+    totals = sched.describe_cycle(
+        settings, db,
+        provider_factory=lambda *a: P(),
+        transcriber_factory=lambda *a: StubTranscriber(),
+        sleep=lambda s: None,
+    )
+    assert totals == {"accounts": 1, "described": 1, "failed": 0}
+    assert captured == {"caption": "raw caption", "theme": None, "transcript": "spoken words"}
+    assert seen["path"] == str(audio_file)
+    assert removed == [str(audio_file)]  # audio deleted after transcription
+
+
+def test_describe_cycle_falls_back_when_transcription_fails(
+    make_settings, monkeypatch, tmp_path
+) -> None:
+    import reelflow_worker.scheduler as sched
+    from reelflow_worker.errors import DownloadError, TranscribeError
+    from reelflow_worker.models import GeneratedMeta
+
+    db, settings = make_db(make_settings)
+
+    def boom(*a, **k):
+        raise DownloadError("no audio track")
+
+    monkeypatch.setattr(sched, "download_audio", boom)
+
+    class Failing:
+        def transcribe(self, path: str) -> str:
+            raise TranscribeError("no speech detected")
+
+    captured: dict = {}
+
+    class P:
+        name = "openrouter"
+
+        def generate(self, caption: str, *, theme: str | None, transcript: str | None = None):
+            captured["transcript"] = transcript
+            return GeneratedMeta(title="t", description="d")
+
+    totals = sched.describe_cycle(
+        settings, db,
+        provider_factory=lambda *a: P(),
+        transcriber_factory=lambda *a: Failing(),
+        sleep=lambda s: None,
+    )
+    assert totals == {"accounts": 1, "described": 1, "failed": 0}
+    assert captured["transcript"] is None  # caption-only fallback
+    warns = [c for c in db.calls if c[0] == "insert" and c[1] == "activity_logs"]
+    assert any("transcription skipped" in c[2]["message"] for c in warns)
+
+
+def test_local_stt_unavailable_logs_and_falls_back_to_caption_only(
+    make_settings, monkeypatch
+) -> None:
+    """No faster-whisper installed: nothing is downloaded, caption-only + clear log."""
+    import reelflow_worker.scheduler as sched
+    from reelflow_worker.models import GeneratedMeta
+
+    db, settings = make_db(make_settings)
+    downloaded: list[str] = []
+    monkeypatch.setattr(sched, "download_audio", lambda *a, **k: downloaded.append("x"))
+
+    captured: dict = {}
+
+    class P:
+        name = "openrouter"
+
+        def generate(self, caption: str, *, theme: str | None, transcript: str | None = None):
+            captured["transcript"] = transcript
+            return GeneratedMeta(title="t", description="d")
+
+    totals = sched.describe_cycle(
+        settings, db, provider_factory=lambda *a: P(), sleep=lambda s: None
+    )
+    assert totals == {"accounts": 1, "described": 1, "failed": 0}
+    assert captured["transcript"] is None
+    assert downloaded == []  # nothing downloaded when local STT is unavailable
+    warns = [c for c in db.calls if c[0] == "insert" and c[1] == "activity_logs"]
+    assert any("local transcription unavailable" in c[2]["message"] for c in warns)
+
+
+def test_describe_cycle_uses_groq_when_configured(
+    make_settings, monkeypatch, tmp_path
+) -> None:
+    import reelflow_worker.scheduler as sched
+    from reelflow_worker.models import DownloadedAudio, GeneratedMeta
+
+    db, settings = make_db(make_settings)
+    _add_groq_row(db, settings)
+    settings = settings.model_copy(update={"transcribe_provider": "groq"})
+    audio_file = tmp_path / "v-audio.m4a"
+    audio_file.write_bytes(b"audio")
+    monkeypatch.setattr(
+        sched, "download_audio",
+        lambda *a, **k: DownloadedAudio(path=str(audio_file), size_bytes=4),
+    )
+    monkeypatch.setattr(sched, "remove_file", lambda p: None)
+
+    client_kwargs: dict = {}
+
+    class StubClient:
+        def __init__(self, **kwargs) -> None:
+            client_kwargs.update(kwargs)
+
+        def transcribe(self, path: str) -> str:
+            return "cloud words"
+
+    monkeypatch.setattr(sched, "TranscribeClient", StubClient)
+
+    captured: dict = {}
+
+    class P:
+        name = "openrouter"
+
+        def generate(self, caption: str, *, theme: str | None, transcript: str | None = None):
+            captured["transcript"] = transcript
+            return GeneratedMeta(title="t", description="d")
+
+    sched.describe_cycle(
+        settings, db, provider_factory=lambda *a: P(), sleep=lambda s: None
+    )
+    assert captured["transcript"] == "cloud words"
+    assert client_kwargs["api_key"] == "groq-key"
+    assert client_kwargs["model"] == settings.transcribe_model
+
+
+def test_describe_cycle_groq_without_key_falls_back(make_settings) -> None:
+    import reelflow_worker.scheduler as sched
+    from reelflow_worker.models import GeneratedMeta
+
+    db, settings = make_db(make_settings)
+    settings = settings.model_copy(update={"transcribe_provider": "groq"})
+
+    captured: dict = {}
+
+    class P:
+        name = "openrouter"
+
+        def generate(self, caption: str, *, theme: str | None, transcript: str | None = None):
+            captured["transcript"] = transcript
+            return GeneratedMeta(title="t", description="d")
+
+    totals = sched.describe_cycle(
+        settings, db, provider_factory=lambda *a: P(), sleep=lambda s: None
+    )
+    assert totals == {"accounts": 1, "described": 1, "failed": 0}
+    assert captured["transcript"] is None
+    infos = [c for c in db.calls if c[0] == "insert" and c[1] == "activity_logs"]
+    assert any("no groq API key" in c[2]["message"] for c in infos)
+
+
+def test_local_transcriber_missing_dependency_is_a_clean_error(
+    monkeypatch, tmp_path
+) -> None:
+    import sys
+
+    from reelflow_worker.errors import TranscribeError
+    from reelflow_worker.local_transcribe import LocalTranscriber
+
+    monkeypatch.setitem(sys.modules, "faster_whisper", None)
+    audio = tmp_path / "a.m4a"
+    audio.write_bytes(b"x")
+    with pytest.raises(TranscribeError, match="faster-whisper is not installed"):
+        LocalTranscriber("tiny-no-dep").transcribe(str(audio))

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sys
+
 import pytest
 from reelflow_worker.config import Settings, load_settings
 
@@ -29,8 +31,15 @@ def _clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         "SCHEDULER_ENABLED",
         "DOWNLOAD_DIR",
         "STORAGE_BUCKET",
+        "TRANSCRIBE_PROVIDER",
+        "TRANSCRIBE_MODEL",
+        "TRANSCRIBE_BASE_URL",
+        "TRANSCRIBE_LOCAL_MODEL",
     ):
         monkeypatch.delenv(name, raising=False)
+    # Local STT stays offline in tests: importing faster_whisper raises, so the
+    # describe cycle falls back to caption-only instead of loading real weights.
+    monkeypatch.setitem(sys.modules, "faster_whisper", None)
 
 
 @pytest.fixture

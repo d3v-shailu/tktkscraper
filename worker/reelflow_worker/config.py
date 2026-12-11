@@ -68,6 +68,20 @@ class Settings(BaseSettings):
     ig_poll_seconds: float = 10.0
     ig_max_wait_seconds: float = 600.0
 
+    # --- transcription (video audio -> text, feeds the AI describe pass) -------
+    # "local" (default) uses the built-in open-source faster-whisper model:
+    # free, offline, no keys. "groq" uses the hosted Whisper API and needs a
+    # connections row of kind 'groq'.
+    transcribe_provider: Literal["local", "groq"] = "local"
+    # tiny | base | small | medium — larger is more accurate but slower; the
+    # weights download once from HuggingFace and are cached afterwards.
+    transcribe_local_model: str = "base"
+    transcribe_base_url: str = "https://api.groq.com/openai/v1"
+    transcribe_model: str = "whisper-large-v3"
+    transcribe_timeout_seconds: float = 120.0
+    # The Whisper APIs cap uploads at 25 MB; the audio pass never exceeds it.
+    audio_max_bytes: int = 25 * 1024 * 1024
+
     @field_validator("supabase_url")
     @classmethod
     def _check_url(cls, value: str) -> str:
@@ -136,6 +150,21 @@ class Settings(BaseSettings):
         if not url.startswith(("http://", "https://")) or len(url) < 10:
             raise ValueError("must be a full URL such as https://openrouter.ai/api/v1")
         return url
+
+    @field_validator("transcribe_base_url")
+    @classmethod
+    def _check_transcribe_base_url(cls, value: str) -> str:
+        url = value.strip().rstrip("/")
+        if not url.startswith(("http://", "https://")) or len(url) < 10:
+            raise ValueError("must be a full URL such as https://api.groq.com/openai/v1")
+        return url
+
+    @field_validator("transcribe_model")
+    @classmethod
+    def _check_transcribe_model(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("must not be empty")
+        return value.strip()
 
     @field_validator("scrape_poll_seconds", "describe_poll_seconds", "upload_poll_seconds")
     @classmethod

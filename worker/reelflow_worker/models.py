@@ -12,7 +12,8 @@ from pydantic import BaseModel, SecretStr
 Platform = Literal["youtube", "instagram", "facebook", "tiktok"]
 UploadResult = Literal["uploaded", "failed", "skipped", "pending"]
 ConnectionKind = Literal[
-    "apify", "openrouter", "nvidia", "telegram", "youtube", "facebook", "instagram", "tiktok"
+    "apify", "openrouter", "nvidia", "groq",
+    "telegram", "youtube", "facebook", "instagram", "tiktok",
 ]
 LogLevel = Literal["debug", "info", "warn", "error"]
 LogSource = Literal["scraper", "uploader", "ai", "notifier", "system", "web"]
@@ -120,6 +121,12 @@ class GeneratedMeta:
 
 @dataclass(frozen=True)
 class DownloadedVideo:
+    path: str
+    size_bytes: int
+
+
+@dataclass(frozen=True)
+class DownloadedAudio:
     path: str
     size_bytes: int
 

@@ -292,6 +292,24 @@ export default function ProfilesPage() {
                 </div>
               ))
             )}
+            <form onSubmit={addBrand} className="space-y-3 border-t border-border pt-3">
+              <p className="text-[11px] leading-relaxed text-muted">
+                A TikTok profile belongs to a brand. Create one here (schedule can be changed
+                later) or run the onboarding wizard.
+              </p>
+              <Field label="Brand name">
+                <Input
+                  required
+                  value={brandName}
+                  onChange={(e) => setBrandName(e.target.value)}
+                  placeholder="My brand"
+                />
+              </Field>
+              <ErrorNote>{error}</ErrorNote>
+              <Button type="submit" disabled={brandBusy} className="w-full">
+                {brandBusy ? "Creating…" : "Create brand"}
+              </Button>
+            </form>
           </div>
         </Card>
       </FadeIn>
@@ -303,24 +321,7 @@ export default function ProfilesPage() {
             <UserRoundPlus size={14} className="text-accent" /> Add TikTok profile
           </CardTitle>
             {accountList.length === 0 ? (
-              <form onSubmit={addBrand} className="mt-3 space-y-3">
-                <p className="text-[11px] leading-relaxed text-muted">
-                  A TikTok profile belongs to a brand, and there are no brands yet. Create one here
-                  (schedule can be changed later) or run the onboarding wizard.
-                </p>
-                <Field label="Brand name">
-                  <Input
-                    required
-                    value={brandName}
-                    onChange={(e) => setBrandName(e.target.value)}
-                    placeholder="My brand"
-                  />
-                </Field>
-                <ErrorNote>{error}</ErrorNote>
-                <Button type="submit" disabled={brandBusy} className="w-full">
-                  {brandBusy ? "Creating…" : "Create brand"}
-                </Button>
-              </form>
+              <p className="text-xs text-muted">No brands yet — create one in the Brands card above.</p>
             ) : (
               <form onSubmit={add} className="mt-3 space-y-3">
               <Field label="Brand">

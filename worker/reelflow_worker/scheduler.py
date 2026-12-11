@@ -17,10 +17,17 @@ from uuid import UUID
 from .ai import AIError, DescriptionProvider, OpenAICompatibleProvider
 from .apify import ApifyError, ApifyScraper
 from .config import Settings
-from .downloads import download_direct, download_video, is_direct_media, remove_file
-from .errors import DownloadError, PublishError, ReelflowError
+from .downloads import (
+    download_audio,
+    download_direct,
+    download_video,
+    is_direct_media,
+    remove_file,
+)
+from .errors import DownloadError, PublishError, ReelflowError, TranscribeError
 from .health import Checker, connections_cycle
 from .leases import acquire_lease, release_lease
+from .local_transcribe import LocalTranscriber, ensure_local_stt_available
 from .models import (
     Account,
     ClaimedUpload,
@@ -50,6 +57,7 @@ from .repositories.runs import (
 )
 from .storage import StorageError, SupabaseStorage
 from .supabase_rest import SupabaseRest
+from .transcribe import TranscribeClient
 
 log = logging.getLogger(__name__)
 
@@ -195,17 +203,98 @@ def _scrape_profile(
 
 
 # ---------------------------------------------------------------- describe---
+def transcribe_best_effort(
+    logs: ActivityLog,
+    account: Any,
+    video: dict[str, Any],
+    *,
+    transcriber: TranscribeClient | LocalTranscriber | None,
+    settings: Settings,
+) -> str | None:
+    """Best-effort transcription of the video's spoken audio: download only the
+    audio track, transcribe it, then delete the file. Any failure is logged and
+    returns None so generation falls back to caption-only."""
+    if transcriber is None:
+        return None
+    audio = None
+    try:
+        audio = download_audio(
+            str(video.get("video_url") or ""),
+            dest_dir=settings.download_dir,
+            video_id=str(video.get("id")),
+            timeout_seconds=settings.upload_poll_seconds,
+        )
+        return transcriber.transcribe(audio.path)
+    except (DownloadError, TranscribeError) as exc:
+        logs.write(
+            account.user_id, "warn", "ai",
+            f"transcription skipped for video {video.get('id')}: {exc}",
+            account_id=account.id,
+        )
+        return None
+    finally:
+        if audio is not None:
+            remove_file(audio.path)
+
+
+TranscriberFactory = Callable[
+    [Settings, ConnectionRepository, Any, ActivityLog],
+    TranscribeClient | LocalTranscriber | None,
+]
+
+
+def build_transcriber(
+    settings: Settings,
+    connections: ConnectionRepository,
+    account: Any,
+    logs: ActivityLog,
+) -> TranscribeClient | LocalTranscriber | None:
+    """Choose the STT backend: the built-in open-source faster-whisper model
+    (free, offline, no keys) by default, or the hosted Groq Whisper API when
+    TRANSCRIBE_PROVIDER=groq and a groq key is connected."""
+    if settings.transcribe_provider == "groq":
+        stt_key = connections.first_secret(account.user_id, "groq")
+        if stt_key is None:
+            logs.write(
+                account.user_id, "info", "ai",
+                "transcribe_provider is groq but no groq API key is connected "
+                "- titles/descriptions use the caption only",
+                account_id=account.id,
+            )
+            return None
+        return TranscribeClient(
+            base_url=settings.transcribe_base_url,
+            api_key=stt_key.reveal(),
+            model=settings.transcribe_model,
+            timeout=settings.transcribe_timeout_seconds,
+        )
+    try:
+        ensure_local_stt_available(settings.transcribe_local_model)
+    except TranscribeError as exc:
+        logs.write(
+            account.user_id, "warn", "ai",
+            f"local transcription unavailable - titles/descriptions use the "
+            f"caption only: {exc}",
+            account_id=account.id,
+        )
+        return None
+    return LocalTranscriber(settings.transcribe_local_model)
+
+
 def describe_cycle(
     settings: Settings,
     db: SupabaseRest,
     *,
     provider_factory: ProviderFactory | None = None,
+    transcriber_factory: TranscriberFactory | None = None,
     sleep: Sleep = time.sleep,
 ) -> dict[str, int]:
-    """Generate title/description for queued videos that have none yet."""
+    """Generate title/description (caption + local-audio transcript) for queued
+    videos that have none yet."""
     connections = ConnectionRepository(db, settings.build_cipher())
     logs = ActivityLog(db)
     make_provider: ProviderFactory = provider_factory or _default_provider_factory
+    make_transcriber = transcriber_factory or build_transcriber
 
     totals = {"accounts": 0, "described": 0, "failed": 0}
     for account in list_accounts(db):
@@ -232,13 +321,18 @@ def describe_cycle(
         )
         themes = {p.id: p.theme for p in all_profiles(db, account.user_id)}
         provider = make_provider(kind, key.reveal(), model, settings)
+        transcriber = make_transcriber(settings, connections, account, logs)
         pace = 60.0 / max(1, user_settings.ai_requests_per_minute)
         for video in pending:
             profile_id = video.get("tiktok_profile_id")
+            transcript = transcribe_best_effort(
+                logs, account, video, transcriber=transcriber, settings=settings
+            )
             try:
                 meta = provider.generate(
                     str(video.get("title") or video.get("video_url") or ""),
                     theme=themes.get(UUID(str(profile_id))) if profile_id else None,
+                    transcript=transcript,
                 )
             except AIError as exc:
                 totals["failed"] += 1

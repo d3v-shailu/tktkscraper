@@ -12,6 +12,8 @@ dependencies = [
     "uvicorn>=0.30",
     "apscheduler>=3.10,<4",
     "yt-dlp>=2024.8.6",
+    # built-in open-source local STT (faster-whisper = CTranslate2 Whisper port)
+    "faster-whisper>=1.0,<2",
 ]
 
 [project.optional-dependencies]
@@ -39,7 +41,7 @@ strict = true
 python_version = "3.12"
 
 [[tool.mypy.overrides]]
-module = ["uvicorn", "apscheduler.*"]
+module = ["uvicorn", "apscheduler.*", "faster_whisper.*"]
 ignore_missing_imports = true
 
 [tool.ruff]

@@ -14,7 +14,7 @@ from pathlib import Path
 import httpx
 
 from .errors import DownloadError
-from .models import DownloadedVideo
+from .models import DownloadedAudio, DownloadedVideo
 
 log = logging.getLogger(__name__)
 
@@ -103,6 +103,60 @@ def download_video(
     if not target.exists() or target.stat().st_size == 0:
         raise DownloadError("yt-dlp produced no file")
     return DownloadedVideo(path=str(target), size_bytes=target.stat().st_size)
+
+
+def download_audio(
+    video_url: str,
+    *,
+    dest_dir: str | Path,
+    video_id: str,
+    timeout_seconds: int = 300,
+    max_bytes: int = 25 * 1024 * 1024,
+    runner: Runner = _default_runner,
+) -> DownloadedAudio:
+    """Download only the audio track with yt-dlp for transcription.
+
+    The Whisper APIs accept m4a/webm directly, so no ffmpeg conversion is
+    needed; `-f bestaudio/best` keeps the pass light (audio only, 25 MB cap).
+    """
+    dest = Path(dest_dir)
+    dest.mkdir(parents=True, exist_ok=True)
+    stem = f"{video_id}-audio"
+    for old in dest.glob(f"{stem}.*"):  # clear leftovers from a failed pass
+        remove_file(old)
+    cmd = [
+        "python",
+        "-m",
+        "yt_dlp",
+        "--quiet",
+        "--no-warnings",
+        "--no-playlist",
+        "-f",
+        "bestaudio/best",
+        "--max-filesize",
+        str(max_bytes),
+        "-o",
+        str(dest / f"{stem}.%(ext)s"),
+        video_url,
+    ]
+    try:
+        result = runner(cmd, timeout=timeout_seconds)
+    except subprocess.TimeoutExpired as exc:
+        raise DownloadError(f"audio download timed out after {timeout_seconds}s") from exc
+    except OSError as exc:
+        raise DownloadError(f"could not run yt-dlp: {exc}") from exc
+    if result.returncode != 0:
+        stderr = result.stderr.decode("utf-8", "replace")[-400:] if result.stderr else ""
+        raise DownloadError(
+            f"yt-dlp audio download failed (exit {result.returncode}) {stderr}".strip()
+        )
+    candidates = [p for p in dest.glob(f"{stem}.*") if p.is_file()]
+    if not candidates:
+        raise DownloadError("yt-dlp produced no audio file")
+    target = max(candidates, key=lambda p: p.stat().st_size)
+    if target.stat().st_size == 0:
+        raise DownloadError("audio file is empty")
+    return DownloadedAudio(path=str(target), size_bytes=target.stat().st_size)
 
 
 def remove_file(path: str | Path) -> None:

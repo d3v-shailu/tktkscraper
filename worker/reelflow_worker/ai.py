@@ -26,12 +26,15 @@ from .models import GeneratedMeta
 log = logging.getLogger(__name__)
 
 _SYSTEM_PROMPT = (
-    "You rewrite TikTok captions for cross-posting to YouTube, Instagram and Facebook. "
+    "You rewrite TikTok videos for cross-posting to YouTube, Instagram and Facebook. "
+    "You get the original caption and, when available, a transcript of the spoken "
+    "audio - base the rewrite on what the video is actually about, and let the "
+    "transcript win over the caption when they disagree. "
     "Reply with ONLY a JSON object of the form "
     '{"title": "...", "description": "..."} . '
-    "Rules: title <= 95 characters, no clickbait lies, no hashtags in the title; "
-    "description 1-3 short sentences, include 2-4 relevant hashtags at the end, "
-    "keep the original language of the caption."
+    "Rules: title <= 95 characters, ends with 1-3 relevant hashtags, no clickbait "
+    "lies; description 1-3 short sentences ending with 2-4 relevant hashtags; keep "
+    "the original language of the caption."
 )
 
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.MULTILINE)
@@ -44,7 +47,9 @@ class AIError(ReelflowError):
 class DescriptionProvider(Protocol):
     name: str
 
-    def generate(self, caption: str, *, theme: str | None) -> GeneratedMeta: ...
+    def generate(
+        self, caption: str, *, theme: str | None, transcript: str | None = None
+    ) -> GeneratedMeta: ...
 
 
 def _extract_json(text: str) -> dict[str, Any] | None:
@@ -110,9 +115,13 @@ class OpenAICompatibleProvider:
     def close(self) -> None:
         self._client.close()
 
-    def generate(self, caption: str, *, theme: str | None) -> GeneratedMeta:
+    def generate(
+        self, caption: str, *, theme: str | None, transcript: str | None = None
+    ) -> GeneratedMeta:
         user_prompt = "Caption from TikTok:\n"
         user_prompt += f"{caption.strip()[:2000]}\n"
+        if transcript:
+            user_prompt += f"\nSpoken transcript:\n{transcript.strip()[:4000]}\n"
         if theme:
             user_prompt += f"\nAccount theme: {theme.strip()}\n"
         payload = {
