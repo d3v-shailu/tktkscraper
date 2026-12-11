@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Link2, Play, Plug, Trash2, Webhook, BrainCircuit, Send, Music2 } from "lucide-react";
+import { Link2, Play, Plug, Square, Trash2, Webhook, BrainCircuit, Send, Music2 } from "lucide-react";
 import { FacebookIcon, InstagramIcon, YoutubeIcon } from "@/components/ui/brand-icons";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +15,7 @@ import { apiSend, useApi } from "@/lib/use-api";
 interface Account {
   id: string;
   name: string;
+  paused: boolean;
 }
 interface Connection {
   id: string;
@@ -101,6 +102,7 @@ export default function ConnectionsPage() {
   const [busy, setBusy] = useState(false);
   const [runBusy, setRunBusy] = useState(false);
   const [runNote, setRunNote] = useState("");
+  const [pauseBusy, setPauseBusy] = useState(false);
 
   // OAuth callbacks land back on this page with a query flag.
   useEffect(() => {
@@ -124,9 +126,33 @@ export default function ConnectionsPage() {
   const spec = kindSpec(kind)!;
   const accountList = accounts.data?.accounts ?? [];
   const connList = conns.data?.connections ?? [];
+  const activeBrands = accountList.filter((a) => !a.paused).length;
+  const allPaused = accountList.length > 0 && activeBrands === 0;
 
   function set(name: string, value: string) {
     setValues((prev) => ({ ...prev, [name]: value }));
+  }
+
+  async function toggleAutomation(pause: boolean) {
+    setPauseBusy(true);
+    setRunNote("");
+    try {
+      // pause -> every active brand; resume -> every paused brand
+      const targets = accountList.filter((a) => a.paused !== pause);
+      await Promise.all(
+        targets.map((a) => apiSend("/api/accounts", "PATCH", { id: a.id, paused: pause })),
+      );
+      await accounts.refetch();
+      setRunNote(
+        pause
+          ? "Automation stopped — no brand will be scraped or published to until you resume."
+          : "Automation resumed — the worker picks every brand back up on its next cycle.",
+      );
+    } catch (err) {
+      setRunNote(err instanceof Error ? err.message : String(err));
+    } finally {
+      setPauseBusy(false);
+    }
   }
 
   async function runPipeline() {
@@ -188,16 +214,50 @@ export default function ConnectionsPage() {
       <FadeIn>
         <Card className="glass-strong mb-4 flex items-center justify-between gap-3 p-4">
           <div className="min-w-0">
-            <p className="text-sm font-medium">Pipeline</p>
+            <p className="text-sm font-medium">
+              Pipeline
+              {accountList.length > 0 ? (
+                <span className="ml-2 text-[11px] font-normal text-muted">
+                  {allPaused ? "stopped" : `${activeBrands}/${accountList.length} brands active`}
+                </span>
+              ) : null}
+            </p>
             <p className="text-[11px] text-muted">
-              Scrape due TikTok profiles, describe with AI, publish to the connected platforms.
+              {allPaused
+                ? "Automation stopped — paused brands are skipped by every worker cycle."
+                : "Scrape due TikTok profiles, describe with AI, publish to the connected platforms."}
             </p>
             {runNote ? <p className="mt-1 text-[11px] text-ok">{runNote}</p> : null}
           </div>
-          <Button type="button" disabled={runBusy} onClick={() => void runPipeline()}>
-            <Play size={13} className="mr-1.5 inline" />
-            {runBusy ? "Requesting…" : "Run now"}
-          </Button>
+          <div className="flex shrink-0 items-center gap-2">
+            {allPaused ? (
+              <Button
+                type="button"
+                disabled={pauseBusy || accountList.length === 0}
+                onClick={() => void toggleAutomation(false)}
+              >
+                <Play size={13} className="mr-1.5 inline" />
+                {pauseBusy ? "Resuming…" : "Resume automation"}
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                disabled={pauseBusy || accountList.length === 0}
+                onClick={() => void toggleAutomation(true)}
+              >
+                <Square size={12} className="mr-1.5 inline" />
+                {pauseBusy ? "Stopping…" : "Stop automation"}
+              </Button>
+            )}
+            <Button
+              type="button"
+              disabled={runBusy || allPaused}
+              onClick={() => void runPipeline()}
+            >
+              <Play size={13} className="mr-1.5 inline" />
+              {runBusy ? "Requesting…" : "Run now"}
+            </Button>
+          </div>
         </Card>
       </FadeIn>
       <div className="grid gap-4 md:grid-cols-2">
