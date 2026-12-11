@@ -79,7 +79,8 @@ class YouTubePublisher:
         )
         if init.status_code >= 400:
             raise PublishError(
-                f"youtube upload init failed (HTTP {init.status_code}): {_api_reason(init)}"
+                f"youtube upload init failed (HTTP {init.status_code}): "
+                f"{self._api_reason(init)}"
             )
         session_url = init.headers.get("Location")
         if not session_url:
@@ -90,7 +91,8 @@ class YouTubePublisher:
             )
         if put.status_code >= 400:
             raise PublishError(
-                f"youtube upload failed (HTTP {put.status_code}): {_api_reason(put)}"
+                f"youtube upload failed (HTTP {put.status_code}): "
+                f"{self._api_reason(put)}"
             )
         try:
             body = put.json()
@@ -115,7 +117,9 @@ class YouTubePublisher:
         if not isinstance(err, dict):
             return str(body)[:300]
         details = err.get("errors") or []
-        reason = str(details[0].get("reason") or "") if details and isinstance(details, list) else ""
+        reason = ""
+        if details and isinstance(details, list):
+            reason = str(details[0].get("reason") or "")
         message = str(err.get("message") or reason or "unknown API error")
         return message[:300]
 
@@ -133,7 +137,8 @@ class YouTubePublisher:
         )
         if response.status_code >= 400:
             raise PublishError(
-                f"youtube token refresh failed (HTTP {response.status_code}): {_api_reason(response)}"
+                f"youtube token refresh failed (HTTP {response.status_code}): "
+                f"{self._api_reason(response)}"
             )
         try:
             body = response.json()
