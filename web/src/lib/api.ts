@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
+import { headers } from "next/headers";
+import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import type { SupabaseClient, User } from "@supabase/supabase-js";
 
 export interface AuthedContext {
   userId: string;
@@ -9,8 +10,33 @@ export interface AuthedContext {
   db: SupabaseClient;
 }
 
-/** Resolve the signed-in user or null. */
+/** Resolve the signed-in user or null.
+ *
+ *  Two paths, so the same routes serve both clients:
+ *  - Native/companion apps (no cookie jar): a Supabase access token in the
+ *    Authorization header. It is verified against the auth server, and the
+ *    returned user-scoped client carries the same JWT so RLS applies exactly
+ *    as it does for browser sessions.
+ *  - Browsers: the cookie session, as before. */
 export async function requireUser(): Promise<AuthedContext | null> {
+  const authHeader = (await headers()).get("authorization") ?? "";
+  const bearer = authHeader.toLowerCase().startsWith("bearer ")
+    ? authHeader.slice(7).trim()
+    : "";
+  if (bearer) {
+    const { data, error } = await supabaseAdmin().auth.getUser(bearer);
+    const user = error ? null : (data.user ?? null);
+    if (!user) return null;
+    const db = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        global: { headers: { Authorization: `Bearer ${bearer}` } },
+        auth: { persistSession: false, autoRefreshToken: false },
+      },
+    );
+    return { userId: user.id, user, db };
+  }
   const db = await supabaseServer();
   const {
     data: { user },

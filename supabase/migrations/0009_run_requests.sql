@@ -31,6 +31,15 @@ create policy "users read own run requests"
   to authenticated
   using (auth.uid() = requested_by);
 
+-- This project is default-revoke / explicit-grant (0001 revokes all tables in
+-- schema public from anon+authenticated; later migrations re-grant exactly
+-- what each consumer needs). Match that: the web app inserts and reads its own
+-- rows; the service role gets full access for administrative paths. RLS
+-- policies above still scope every row to its owner.
+revoke all on public.run_requests from anon;
+grant select, insert on public.run_requests to authenticated;
+grant all on public.run_requests to service_role;
+
 create index if not exists run_requests_pending_idx
   on public.run_requests (requested_at)
   where status = 'pending';
