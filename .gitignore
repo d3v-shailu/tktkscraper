@@ -14,3 +14,7 @@ __pycache__/
 *.log
 *.pid
 supabase-env.txt
+
+# local-only working notes
+shots/
+handoffs/

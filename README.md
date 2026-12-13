@@ -1,105 +1,164 @@
+<div align="center">
+
 # ReelFlow
 
-Open-source automation that **scrapes TikTok profiles, writes titles/descriptions with AI, and publishes the
-videos to YouTube, Instagram and Facebook on a schedule**, with a dashboard to run it all.
-Bring your own keys: Supabase, Apify, OpenRouter or NVIDIA, and your platform tokens. Nothing is shared.
+**Scrape TikTok profiles, write titles & descriptions with AI, and publish to
+YouTube, Instagram and Facebook — on a schedule, from your own infrastructure.**
 
-> **Status: Phase 3 of 4 (dashboard UI).** Database, security, configuration, Docker and CI are done and
-> tested (phase 1). The worker pipeline — Apify scraping, AI descriptions, yt-dlp download and
-> YouTube/Instagram/Facebook publishing on a schedule — is done and tested (phase 2).
-> The dashboard UI — landing, auth, onboarding wizard, overview/queue/profiles/connections/logs —
-> is done and tested (phase 3).
+[![CI](https://github.com/d3v-shailu/TikTokUploader/actions/workflows/ci.yml/badge.svg)](../../actions)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Next.js 15](https://img.shields.io/badge/Next.js-15-black)](https://nextjs.org)
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)](https://www.python.org)
 
-| Phase | Scope | State |
-|---|---|---|
-| 1 | Monorepo, Supabase schema + RLS, queue logic, encryption, config, Docker, CI | **done** |
-| 2 | Worker: Apify scraper, AI descriptions, scheduler, YouTube/Instagram/Facebook uploaders | **done** |
-| 3 | Dashboard: auth, onboarding wizard, profiles, queue, connections, logs, animated UI | **done** |
-| 4 | Hardening: retries, notifications, docs, release | **done** — see [readme-upgrade.md](readme-upgrade.md) |
+</div>
 
-## Quick start
+ReelFlow is a self-hosted content automation platform. You connect your TikTok
+profiles, an AI provider and your publishing accounts — ReelFlow handles the
+rest: deduplication, queueing, AI metadata, scheduling windows and multi-platform
+publishing, with a full dashboard to run and observe it.
 
-1. **Create a Supabase project** (cloud, or `supabase start` locally).
-2. **Apply the schema.** Paste `supabase/bundle.sql` into the Supabase SQL editor,
-   or run the files in `supabase/migrations/` in order.
-3. **Configure.**
-   ```bash
-   cp .env.example .env
-   openssl rand -base64 32      # paste into ENCRYPTION_KEY, and back it up
-   ```
-   Fill `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` from *Project Settings → API*.
-4. **Create the storage bucket** (Supabase → Storage): a **public** bucket named `videos`
-   (or set `STORAGE_BUCKET`). Instagram publishing needs it to host the video at a public URL.
-5. **Run.**
-   ```bash
-   docker compose up --build
-   ```
-   Web: http://localhost:3000 (`/api/health`, `/api/ready`). Worker health: http://127.0.0.1:8080/readyz.
+**Bring your own keys.** Supabase, Apify, OpenRouter or NVIDIA NIM, your own
+platform tokens — nothing is shared, nothing is pooled, and every secret is
+encrypted at rest with AES-256-GCM.
 
-Full configuration reference: [CONFIGURATION.md](CONFIGURATION.md).
+---
 
-Check your setup without Docker:
+## ✨ Features
+
+- **Scheduled scraping** — TikTok profiles scraped on your interval via your
+  Apify actor, deduplicated and queued by the database
+- **AI descriptions** — titles & descriptions from OpenRouter or NVIDIA NIM,
+  with a live free-model picker, per-profile themes and a fallback model
+- **Multi-platform publishing** — YouTube (resumable, chunked), Facebook
+  (Graph resumable + automatic token rotation), Instagram Reels, TikTok
+- **Scheduling that owns itself** — daily caps, minimum gaps and timezones
+  enforced atomically in SQL, safe with multiple workers
+- **Full dashboard** — overview with live stats, queue with platform toggles
+  and bulk actions, video library with thumbnails, connections, activity logs,
+  team, billing
+- **Optional transcription** — local speech-to-text via faster-whisper to
+  improve AI descriptions
+- **Notifications** — Telegram digests for runs, failures and scrapes
+- **Mobile companion** — Expo/React Native app (`reelflowapp/`)
+
+## 🏗️ Architecture
+
+```
+   ┌──────────┐        ┌──────────────────────────────────────────┐
+   │ Next.js  │◄──────►│        Supabase (Postgres + RLS)         │
+   │  web     │        │  videos · queue · connections · logs     │
+   └──────────┘        └───────────────────┬──────────────────────┘
+                                           │ service-role polling
+   ┌───────────────────────────────────────▼──────────────────────┐
+   │                worker  (scrape → describe → upload)          │
+   └───────┬────────────────┬─────────────────────┬───────────────┘
+         Apify          OpenRouter /          YouTube · Instagram
+         scraper        NVIDIA NIM            Facebook (Graph APIs)
+```
+
+The database owns the queue — claiming, leases, deduplication, retries and
+scheduling windows all live in Postgres functions, so multi-worker deployments
+stay correct and the state is inspectable with plain SQL.
+
+Read more: [architecture](docs/architecture.md) · [security model](docs/security.md)
+
+## 🚀 Quick start
+
+### 1. Create a Supabase project
+
+Cloud or local (`supabase start`). Then apply the schema — paste
+`supabase/bundle.sql` into the SQL editor, or run `supabase/migrations/` in
+order.
+
+### 2. Create the storage bucket
+
+Supabase → Storage → new **public** bucket named `videos` (or set
+`STORAGE_BUCKET`). Instagram publishing needs it to host videos at a public
+URL.
+
+### 3. Configure
+
+```bash
+cp .env.example .env
+openssl rand -base64 32      # → ENCRYPTION_KEY (back this up!)
+```
+
+Fill `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` from
+*Project Settings → API*. Full reference: [CONFIGURATION.md](CONFIGURATION.md).
+
+### 4. Run
+
+```bash
+docker compose up --build
+```
+
+Web: http://localhost:3000 · worker health: http://127.0.0.1:8080/readyz
+
+Verify without Docker:
 
 ```bash
 cd worker && pip install -e ".[dev]" && python -m reelflow_worker doctor
 ```
 
-## How the pipeline works (phase 2)
+## ☁️ Deployment
 
-The worker runs three cycles on a loop (enable with `SCHEDULER_ENABLED=true`, or run one pass
-manually with `python -m reelflow_worker run-once`):
+| Part | Options |
+|---|---|
+| Web | Vercel (set the env vars from `.env.example`, `NEXT_PUBLIC_APP_URL` = your URL) |
+| Worker | Any Docker host, a Hugging Face Docker Space (see `worker/space-README.md`), or Render (`render.yaml` included) |
+| Database | Supabase cloud or self-hosted |
 
-1. **Scrape** — for every account with an Apify token, each active TikTok profile that is due
-   (`user_settings.scrape_interval_hours`) is scraped via the configured Apify actor. New videos
-   are enqueued into the queue (dedup + ordering handled by the database functions).
-2. **Describe** — queued videos without a description get a title + description from the
-   user's chosen AI provider (OpenRouter or NVIDIA), respecting their account theme and
-   request-rate setting.
-3. **Upload** — when an account's upload window allows (daily cap + minimum gap, in the
-   account's timezone), the next queued video is claimed atomically, downloaded with yt-dlp,
-   and published to every enabled platform:
-   - **YouTube**: OAuth refresh token → resumable upload (Data API v3).
-   - **Facebook**: page video upload (Graph API).
-   - **Instagram**: Reels publish (Graph API) — the video is first uploaded to the public
-     Supabase Storage bucket because Instagram requires a public URL.
+## 🔌 Connections
 
-Platform connections are stored encrypted in `connections`:
-
-| kind | secret (encrypted JSON) | metadata (plain) |
+| Kind | Secret (encrypted) | Metadata |
 |---|---|---|
-| `youtube` | `refresh_token`, `client_id`, `client_secret` | `channel_title` (optional) |
-| `facebook` | `access_token` (page token) | `page_id` |
+| `youtube` | `refresh_token`, `client_id`, `client_secret` | `channel_title` |
+| `facebook` | `access_token` + optional `user_token`/`app_id`/`app_secret` for auto token rotation | `page_id` |
 | `instagram` | `access_token` | `ig_user_id` |
-| `tiktok` | `refresh_token`, `client_key`, `client_secret` | `tiktok_username` (optional) |
-| `apify` / `openrouter` / `nvidia` / `telegram` | the raw token string | — |
+| `tiktok` | `refresh_token`, `client_key`, `client_secret` | `tiktok_username` |
+| `apify` / `openrouter` / `nvidia` / `telegram` | raw token | — |
 
-## Development
+YouTube and Meta support one-click OAuth from the dashboard; the operator must
+configure their own Google Cloud project and Meta app.
+
+## 🧪 Development
 
 ```bash
 bash scripts/check-all.sh      # DB tests + worker lint/types/tests + web types/tests/build
 ```
 
-`scripts/test-db.sh` needs a reachable Postgres 15+ (it creates and drops a throwaway database).
+- **Database** — real-Postgres suite: queue ordering, atomic claiming across
+  workers, retries, timezone scheduling, RLS isolation, secret column
+  protection, cross-tenant FKs (`scripts/test-db.sh`, needs local Postgres 15+)
+- **Worker** — pytest with strict `mypy` + `ruff`
+- **Web** — vitest, `tsc --noEmit`, production build
 
-## What the tests cover
+## 📁 Repository layout
 
-* **Database (real Postgres):** queue ordering incl. rank exhaustion, idempotent enqueue, multi-worker
-  claiming, retry/stale recovery, scheduling window across time zones, RLS isolation between users,
-  column-level protection of encrypted secrets, cross-tenant foreign keys, cascades.
-* **Worker:** encryption (incl. shared test vectors with the web app), config validation, REST client retry
-  rules, repositories, log redaction, health endpoints. Strict `mypy` and `ruff` pass.
-* **Web:** encryption compatibility with Python, env validation, production build, health endpoints.
+```
+web/            Next.js dashboard + API routes
+worker/         Python worker (scheduler, publishers, scraper, AI)
+supabase/       SQL migrations, bundle schema, DB tests
+reelflowapp/    Expo mobile companion app
+docs/           architecture & security docs
+scripts/        dev tooling (checks, DB tests, schema bundle)
+```
 
-Docker images are written but were not built in the environment this phase was developed in:
-run `docker compose build` once and report any problem.
+## ⚠️ Before you rely on it
 
-## Things to know before you rely on it
+- **Platform credentials are yours to create.** Each self-hoster needs their
+  own Google Cloud project (YouTube Data API) and Meta app. YouTube may force
+  videos from unaudited API projects to private — plan for Google's API audit.
+- **Respect content rights and platform policy.** Republishing other creators'
+  videos can violate copyright and YouTube/Meta originality rules. Only
+  automate content you own or are licensed to post.
+- **Back up `ENCRYPTION_KEY`.** Without it, stored tokens cannot be decrypted.
 
-* **Platform credentials are yours to create.** Each self-hoster needs their own Google Cloud project
-  (YouTube Data API) and Meta app (Instagram/Facebook). As far as we know, YouTube restricts videos uploaded
-  by *unaudited* API projects to private visibility, so plan for Google's API audit or test with private videos.
-* **Respect content rights and platform policy.** Re-publishing other creators' videos can violate copyright
-  and YouTube/Meta "reused/unoriginal content" rules. Only automate content you own or are licensed to post.
-* **Back up `ENCRYPTION_KEY`.** Without it stored tokens cannot be decrypted.
+## 🤝 Contributing
 
-See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md). MIT licensed.
+PRs are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). For bugs and feature
+requests, open an issue. Security reports: [SECURITY.md](SECURITY.md).
+
+## 📄 License
+
+[MIT](LICENSE)
