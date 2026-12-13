@@ -1,8 +1,8 @@
 /** ReelFlow mobile UI kit — theme-aware (Solar/Lunar), Instagram/Facebook-flavoured.
  *  Panels, avatars with gradient story rings, like button, reveals, chips. */
 
-import { Heart as HeartIcon, type LucideProps } from "lucide-react-native";
-import { forwardRef, useEffect, useRef, useState, type ReactNode } from "react";
+import { type LucideProps } from "lucide-react-native";
+import { forwardRef, useEffect, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
@@ -82,6 +82,40 @@ export function PulseDot({ color, size = 8 }: { color?: string; size?: number })
   );
 }
 
+/** Skeleton loader — shimmering placeholder that matches the design system. */
+export function Skeleton({ width = "100%", height = 14, style }: { width?: number | string; height?: number; style?: StyleProp<ViewStyle> }) {
+  const t = useTheme().palette;
+  const opacity = useSharedValue(0.5);
+  useEffect(() => {
+    opacity.value = withRepeat(
+      withSequence(withTiming(1, { duration: 700 }), withTiming(0.5, { duration: 700 })),
+      -1,
+    );
+  }, [opacity]);
+  const anim = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  return (
+    <Animated.View
+      style={[anim, style, { width: width as never, height, borderRadius: 8, backgroundColor: t.surface2 }]}
+    />
+  );
+}
+
+/** Friendly empty state with title + hint. */
+export function EmptyState({ title, hint, style }: { title: string; hint?: string; style?: StyleProp<ViewStyle> }) {
+  const t = useTheme().palette;
+  return (
+    <Panel style={[{ alignItems: "center", paddingVertical: spacing.xxl, marginHorizontal: spacing.l }, style]}>
+      <View style={[styles.emptyIcon, { backgroundColor: t.surface2, borderColor: t.border }]}>
+        <Text style={{ color: t.faint, fontSize: 18, fontWeight: "700" }}>ø</Text>
+      </View>
+      <Text style={{ color: t.text, fontSize: 14, fontWeight: "700" }}>{title}</Text>
+      {hint ? (
+        <Text style={{ color: t.muted, fontSize: 12, marginTop: 4, textAlign: "center", lineHeight: 18 }}>{hint}</Text>
+      ) : null}
+    </Panel>
+  );
+}
+
 /* -------------------------------------------------------- animated number -- */
 
 export function AnimatedNumber({
@@ -147,7 +181,7 @@ export function Panel({ children, style, strong = false }: { children: ReactNode
           shadowOpacity: t.shadowOpacity,
           shadowRadius: 10,
           shadowOffset: { width: 0, height: 3 },
-          elevation: t.mode === "solar" ? 2 : 0,
+          elevation: t.mode === "atlas" ? 2 : 0,
         },
         style,
       ]}
@@ -227,31 +261,6 @@ export function Divider() {
   return <View style={[styles.divider, { backgroundColor: palette.border }]} />;
 }
 
-/* ------------------------------------------------------------- like heart -- */
-
-/** Instagram-style double-tap / tap heart with pop animation. */
-export function LikeButton({ size = 22 }: { size?: number }) {
-  const { palette } = useTheme();
-  const [liked, setLiked] = useState(false);
-  const scale = useSharedValue(1);
-  const lastTap = useRef(0);
-  function press() {
-    const now = Date.now();
-    const isDouble = now - lastTap.current < 320;
-    lastTap.current = now;
-    setLiked((prev) => (isDouble ? true : !prev));
-    scale.value = withSequence(withTiming(1.4, { duration: 110 }), withSpring(1, { damping: 9, stiffness: 260 }));
-  }
-  const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-  return (
-    <Pressable onPress={press} hitSlop={8} style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}>
-      <Animated.View style={anim}>
-        <HeartIcon size={size} color={liked ? palette.like : palette.text} fill={liked ? palette.like : "none"} />
-      </Animated.View>
-    </Pressable>
-  );
-}
-
 /* ------------------------------------------------------------ status chip -- */
 
 export function StatusChip({ status }: { status: string }) {
@@ -302,7 +311,7 @@ export type IconProps = LucideProps;
 const styles = StyleSheet.create({
   panel: {
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 16,
   },
   logoWrap: {
@@ -340,6 +349,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
+  },
+  emptyIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 8,
   },
   divider: {
     height: StyleSheet.hairlineWidth,

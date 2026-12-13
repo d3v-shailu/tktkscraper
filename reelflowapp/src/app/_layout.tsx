@@ -8,7 +8,7 @@ function Shell() {
   const { palette } = useTheme();
   return (
     <View style={[styles.root, { backgroundColor: palette.bg }]}>
-      <StatusBar style={palette.mode === "solar" ? "dark" : "light"} />
+      <StatusBar style={palette.mode === "atlas" ? "dark" : "light"} />
       <Stack
         screenOptions={{
           headerShown: false,

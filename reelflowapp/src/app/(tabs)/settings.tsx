@@ -13,9 +13,9 @@ import { useTheme, spacing, TAGLINE, type Palette } from "@/lib/theme";
 function ThemeToggle() {
   const { palette: t, mode, setMode } = useTheme();
   const s = useMemo(() => makeStyles(t), [t]);
-  const options: { id: "solar" | "lunar"; label: string; icon: React.ReactNode }[] = [
-    { id: "solar", label: "Solar", icon: <Sun size={15} color={mode === "solar" ? t.text : t.muted} /> },
-    { id: "lunar", label: "Lunar", icon: <Moon size={15} color={mode === "lunar" ? t.text : t.muted} /> },
+  const options: { id: "atlas" | "eclipse"; label: string; icon: React.ReactNode }[] = [
+    { id: "atlas", label: "Light", icon: <Sun size={15} color={mode === "atlas" ? t.text : t.muted} /> },
+    { id: "eclipse", label: "Dark", icon: <Moon size={15} color={mode === "eclipse" ? t.text : t.muted} /> },
   ];
   return (
     <View style={s.toggleWrap}>

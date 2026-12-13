@@ -40,6 +40,17 @@
     ],
     "experiments": {
       "typedRoutes": false
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "a2ce3089-35a3-4191-a5a3-713071a6e7aa"
+      }
+    },
+    "owner": "dev_shailu"
   }
 }

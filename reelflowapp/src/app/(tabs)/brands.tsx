@@ -1,14 +1,16 @@
 import { useFocusEffect } from "expo-router";
-import { ChevronRight } from "lucide-react-native";
+import { Globe } from "lucide-react-native";
 import { useCallback, useState, useMemo } from "react";
 import { Alert, FlatList, RefreshControl, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Avatar, Divider, Label, Panel, Reveal } from "@/components/ui";
+import { GlassCard } from "@/components/glass";
+import { Avatar, EmptyState, Label, Reveal, Skeleton } from "@/components/ui";
 import { getBrands, toggleBrandPaused, type Brand } from "@/lib/api";
 import { formatPostingTimes } from "@/lib/schedule";
 import { useTheme, spacing, type Palette } from "@/lib/theme";
 
-/** Facebook-style flat list: avatars, separators, trailing controls. */
+const PLATFORM_LABEL: Record<string, string> = { youtube: "YouTube", instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok" };
+
 export default function BrandsScreen() {
   const { palette: t } = useTheme();
   const s = useMemo(() => makeStyles(t), [t]);
@@ -54,12 +56,13 @@ export default function BrandsScreen() {
     <SafeAreaView style={s.safe} edges={["top"]}>
       <View style={s.header}>
         <Text style={s.screenTitle}>Brands</Text>
-        <Label>{brands ? `${brands.length} total` : "…"}</Label>
+        <Label>{brands ? `${brands.filter((b) => !b.paused).length}/${brands.length} active` : "…"}</Label>
       </View>
+
       {error ? (
-        <Panel style={s.errorBox}>
+        <GlassCard padding={14} style={s.errorBox}>
           <Text style={s.errorText}>{error}</Text>
-        </Panel>
+        </GlassCard>
       ) : (
         <FlatList
           data={brands ?? []}
@@ -67,45 +70,64 @@ export default function BrandsScreen() {
           contentContainerStyle={s.content}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.accent} />}
           renderItem={({ item, index }) => (
-            <Reveal delay={Math.min(index * 50, 250)}>
-              <View style={s.row}>
-                <Avatar name={item.name} size={50} />
-                <View style={{ flex: 1 }}>
-                  <Text style={s.name}>{item.name}</Text>
-                  <Text style={s.meta} numberOfLines={1}>
-                    {item.videos_per_day}/day · {item.posting_times.length > 0 ? formatPostingTimes(item.posting_times) : "even spread"} · {item.timezone}
-                  </Text>
-                  <Text style={s.platforms}>{item.enabled_platforms.join(" · ")}</Text>
-                </View>
-                <View style={s.trailing}>
+            <Reveal delay={Math.min(index * 40, 240)} style={s.item}>
+              <GlassCard padding={14}>
+                <View style={s.row}>
+                  <Avatar name={item.name} size={46} />
+                  <View style={s.rowBody}>
+                    <View style={s.nameRow}>
+                      <Text style={s.name}>{item.name}</Text>
+                      <View style={[s.stateDot, { backgroundColor: item.paused ? t.warn : t.ok }]} />
+                    </View>
+                    <Text style={s.meta} numberOfLines={1}>
+                      {item.videos_per_day}/day · {item.posting_times.length > 0 ? formatPostingTimes(item.posting_times) : "even spread"}
+                    </Text>
+                    <Text style={s.platforms} numberOfLines={1}>
+                      {item.enabled_platforms.map((p) => PLATFORM_LABEL[p] ?? p).join(" · ")}
+                    </Text>
+                  </View>
                   <Switch
                     value={!item.paused}
                     onValueChange={() => void toggle(item)}
                     disabled={busyId === item.id}
                     trackColor={{ true: t.accent, false: t.surface2 }}
-                    thumbColor={item.paused ? t.muted : "#0D0D0F"}
+                    thumbColor={item.paused ? t.faint : "#FFFFFF"}
                     ios_backgroundColor={t.surface2}
                   />
+                </View>
+                <View style={s.footer}>
+                  <Globe size={12} color={t.faint} />
+                  <Text style={s.footerText}>
+                    {item.timezone} · {item.queue_mode.replace(/_/g, " ")}
+                  </Text>
                   <Text style={[s.stateText, { color: item.paused ? t.warn : t.ok }]}>
                     {item.paused ? "paused" : "active"}
                   </Text>
                 </View>
-              </View>
-              <Divider />
-              <View style={s.subRow}>
-                <Text style={s.subText}>queue order: {item.queue_mode.replace(/_/g, " ")}</Text>
-                <ChevronRight size={14} color={t.muted} />
-              </View>
-              <Divider />
+              </GlassCard>
             </Reveal>
           )}
           ListEmptyComponent={
-            <Reveal>
-              <Panel style={s.empty}>
-                <Text style={s.emptyTitle}>No brands yet</Text>
-                <Text style={s.emptyHint}>Run the onboarding wizard in the web dashboard to create your first brand.</Text>
-              </Panel>
-            </Reveal>
+            brands === null ? (
+              <View style={s.item}>
+                {[0, 1].map((i) => (
+                  <GlassCard key={i} padding={14} style={{ marginBottom: 10 }}>
+                    <View style={s.row}>
+                      <Skeleton width={46} height={46} style={{ borderRadius: 23 }} />
+                      <View style={s.rowBody}>
+                        <Skeleton height={13} />
+                        <Skeleton height={10} style={{ marginTop: 8, width: "70%" }} />
+                      </View>
+                    </View>
+                  </GlassCard>
+                ))}
+              </View>
+            ) : (
+              <EmptyState
+                title="No brands yet"
+                hint="Run the onboarding wizard in the web dashboard to create your first brand."
+              />
+            )
           }
         />
       )}
@@ -113,22 +135,38 @@ export default function BrandsScreen() {
   );
 }
 
-const makeStyles = (t: Palette) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: t.bg },
-  header: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: spacing.l, paddingTop: spacing.m, paddingBottom: spacing.s },
-  screenTitle: { color: t.text, fontSize: 22, fontWeight: "800", letterSpacing: -0.4 },
-  content: { paddingBottom: 40 },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.m, paddingHorizontal: spacing.l, paddingVertical: spacing.m },
-  name: { color: t.text, fontSize: 15, fontWeight: "700" },
-  meta: { color: t.muted, fontSize: 12, marginTop: 2 },
-  platforms: { color: t.accent2, fontSize: 11, marginTop: 2 },
-  trailing: { alignItems: "flex-end", gap: 2 },
-  stateText: { fontSize: 10, fontWeight: "700" },
-  subRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.l, paddingVertical: spacing.s, paddingLeft: spacing.l + 50 + 12 },
-  subText: { color: t.muted, fontSize: 12 },
-  errorBox: { margin: spacing.l, borderColor: `${t.err}55` },
-  errorText: { color: t.err, fontSize: 13 },
-  empty: { alignItems: "center", paddingVertical: spacing.xxl, marginHorizontal: spacing.l },
-  emptyTitle: { color: t.text, fontSize: 15, fontWeight: "700" },
-  emptyHint: { color: t.muted, fontSize: 12, marginTop: 6, textAlign: "center", lineHeight: 18 },
-});
+const makeStyles = (t: Palette) =>
+  StyleSheet.create({
+    safe: { flex: 1, backgroundColor: t.bg },
+    header: {
+      flexDirection: "row",
+      alignItems: "baseline",
+      justifyContent: "space-between",
+      paddingHorizontal: spacing.l,
+      paddingTop: spacing.m,
+      paddingBottom: spacing.s,
+    },
+    screenTitle: { color: t.text, fontSize: 26, fontWeight: "700", letterSpacing: -0.6 },
+    content: { paddingBottom: 96 },
+    item: { paddingHorizontal: spacing.l, paddingVertical: 5 },
+    row: { flexDirection: "row", alignItems: "center", gap: spacing.m },
+    rowBody: { flex: 1 },
+    nameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+    name: { color: t.text, fontSize: 15, fontWeight: "700" },
+    stateDot: { width: 7, height: 7, borderRadius: 4 },
+    meta: { color: t.muted, fontSize: 11.5, marginTop: 2 },
+    platforms: { color: t.accent, fontSize: 11, marginTop: 3, fontWeight: "600" },
+    footer: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      marginTop: 12,
+      paddingTop: 10,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: t.border,
+    },
+    footerText: { color: t.faint, fontSize: 11, flex: 1 },
+    stateText: { fontSize: 10.5, fontWeight: "700" },
+    errorBox: { margin: spacing.l, borderColor: `${t.err}44` },
+    errorText: { color: t.err, fontSize: 13 },
+  });

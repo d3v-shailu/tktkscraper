@@ -3,11 +3,19 @@ import { ExternalLink, Search, XCircle } from "lucide-react-native";
 import { useCallback, useState, useMemo } from "react";
 import { FlatList, Linking, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Avatar, Divider, IconBtn, Label, Panel, Reveal, StatusChip } from "@/components/ui";
+import { GlassCard, SectionHead } from "@/components/glass";
+import { Avatar, EmptyState, IconBtn, Label, Reveal, Skeleton, StatusChip } from "@/components/ui";
 import { getQueue, type QueueItem } from "@/lib/api";
 import { useTheme, spacing, type Palette } from "@/lib/theme";
 
 const PLATFORM_ORDER = ["youtube", "instagram", "facebook", "tiktok"] as const;
+
+const PLATFORM_LABEL: Record<string, string> = {
+  youtube: "YT",
+  instagram: "IG",
+  facebook: "FB",
+  tiktok: "TT",
+};
 
 export default function QueueScreen() {
   const { palette: t } = useTheme();
@@ -41,11 +49,15 @@ export default function QueueScreen() {
   const filtered = (items ?? []).filter((i) =>
     query.trim() ? (i.title ?? "").toLowerCase().includes(query.trim().toLowerCase()) : true,
   );
+  const doneCount = filtered.filter((i) => i.fully_done).length;
 
   return (
     <SafeAreaView style={s.safe} edges={["top"]}>
-      {/* search bar (IG explore) */}
       <View style={s.header}>
+        <Text style={s.screenTitle}>Queue</Text>
+        <Label>{items ? `${doneCount}/${filtered.length} published` : "…"}</Label>
+      </View>
+      <View style={s.searchWrap}>
         <View style={s.search}>
           <Search size={15} color={t.muted} />
           <TextInput
@@ -59,54 +71,67 @@ export default function QueueScreen() {
       </View>
 
       {error ? (
-        <Panel style={s.errorBox}>
+        <GlassCard padding={14} style={s.errorBox}>
           <View style={s.failRow}>
-            <XCircle size={13} color={t.err} />
+            <XCircle size={14} color={t.err} />
             <Text style={s.errorText}>{error}</Text>
           </View>
-        </Panel>
+        </GlassCard>
       ) : (
         <FlatList
           data={filtered}
           keyExtractor={(i) => i.id}
           contentContainerStyle={s.content}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.accent} />}
-          ListHeaderComponent={
-            <View style={s.listHead}>
-              <Label>{filtered.length} videos</Label>
-            </View>
-          }
           renderItem={({ item, index }) => (
-            <Reveal delay={Math.min(index * 40, 240)}>
-              <View style={s.row}>
-                <Avatar name={item.title || "RF"} size={44} ring={false} />
-                <View style={{ flex: 1 }}>
-                  <Text numberOfLines={1} style={s.title}>{item.title || "(untitled)"}</Text>
-                  <View style={s.chips}>
-                    {PLATFORM_ORDER.map((p) =>
-                      item[p] ? <StatusChip key={p} status={item[p]!} /> : null,
-                    )}
-                    <Text style={s.meta}>· rank {item.queue_rank}</Text>
+            <Reveal delay={Math.min(index * 30, 240)} style={s.item}>
+              <GlassCard padding={14}>
+                <View style={s.row}>
+                  <Avatar name={item.title || "RF"} size={40} ring={false} />
+                  <View style={s.rowBody}>
+                    <Text numberOfLines={2} style={s.title}>{item.title || "(untitled)"}</Text>
+                    <View style={s.chips}>
+                      {PLATFORM_ORDER.map((p) =>
+                        item[p] ? (
+                          <View key={p} style={s.chipPair}>
+                            <Text style={s.chipPlatform}>{PLATFORM_LABEL[p]}</Text>
+                            <StatusChip status={item[p]!} />
+                          </View>
+                        ) : null,
+                      )}
+                    </View>
+                    <Text style={s.meta}>rank {item.queue_rank}</Text>
                   </View>
+                  {item.video_url ? (
+                    <IconBtn onPress={() => Linking.openURL(item.video_url!).catch(() => {})} hitSlop={8}>
+                      <ExternalLink size={16} color={t.muted} />
+                    </IconBtn>
+                  ) : null}
                 </View>
-                {item.video_url ? (
-                  <IconBtn onPress={() => Linking.openURL(item.video_url!).catch(() => {})}>
-                    <ExternalLink size={16} color={t.muted} />
-                  </IconBtn>
-                ) : null}
-              </View>
-              <Divider />
+              </GlassCard>
             </Reveal>
           )}
           ListEmptyComponent={
-            <Reveal>
-              <Panel style={s.empty}>
-                <Text style={s.emptyTitle}>{query ? "No matches" : "Queue is empty"}</Text>
-                <Text style={s.emptyHint}>
-                  {query ? "Try a different search." : "The worker fills this from your TikTok profiles."}
-                </Text>
-              </Panel>
-            </Reveal>
+            items === null ? (
+              <View style={s.item}>
+                {[0, 1, 2].map((i) => (
+                  <GlassCard key={i} padding={14} style={{ marginBottom: 10 }}>
+                    <View style={s.row}>
+                      <Skeleton width={40} height={40} style={{ borderRadius: 20 }} />
+                      <View style={s.rowBody}>
+                        <Skeleton height={13} />
+                        <Skeleton height={10} style={{ marginTop: 8, width: "55%" }} />
+                      </View>
+                    </View>
+                  </GlassCard>
+                ))}
+              </View>
+            ) : (
+              <EmptyState
+                title={query ? "No matches" : "Queue is empty"}
+                hint={query ? "Try a different search." : "The worker fills this from your TikTok profiles."}
+              />
+            )
           }
         />
       )}
@@ -114,31 +139,40 @@ export default function QueueScreen() {
   );
 }
 
-const makeStyles = (t: Palette) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: t.bg },
-  header: { paddingHorizontal: spacing.l, paddingVertical: spacing.s },
-  search: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.s,
-    backgroundColor: t.surface,
-    borderWidth: 1,
-    borderColor: t.border,
-    borderRadius: 12,
-    paddingHorizontal: spacing.m,
-    height: 40,
-  },
-  searchInput: { flex: 1, color: t.text, fontSize: 14 },
-  listHead: { paddingHorizontal: spacing.l, paddingVertical: spacing.s },
-  content: { paddingBottom: 40 },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.m, paddingHorizontal: spacing.l, paddingVertical: spacing.m },
-  title: { color: t.text, fontSize: 14, fontWeight: "600" },
-  chips: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4, flexWrap: "wrap" },
-  meta: { color: t.muted, fontSize: 10 },
-  errorBox: { margin: spacing.l, borderColor: `${t.err}55` },
-  failRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  errorText: { color: t.err, fontSize: 13 },
-  empty: { alignItems: "center", paddingVertical: spacing.xxl, marginHorizontal: spacing.l },
-  emptyTitle: { color: t.text, fontSize: 15, fontWeight: "700" },
-  emptyHint: { color: t.muted, fontSize: 12, marginTop: 6, textAlign: "center", lineHeight: 18 },
-});
+const makeStyles = (t: Palette) =>
+  StyleSheet.create({
+    safe: { flex: 1, backgroundColor: t.bg },
+    header: {
+      flexDirection: "row",
+      alignItems: "baseline",
+      justifyContent: "space-between",
+      paddingHorizontal: spacing.l,
+      paddingTop: spacing.m,
+    },
+    screenTitle: { color: t.text, fontSize: 26, fontWeight: "700", letterSpacing: -0.6 },
+    searchWrap: { paddingHorizontal: spacing.l, paddingVertical: spacing.s },
+    search: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: spacing.s,
+      backgroundColor: t.surface,
+      borderWidth: 1,
+      borderColor: t.border,
+      borderRadius: 14,
+      paddingHorizontal: spacing.m,
+      height: 42,
+    },
+    searchInput: { flex: 1, color: t.text, fontSize: 14 },
+    content: { paddingBottom: 96 },
+    item: { paddingHorizontal: spacing.l, paddingVertical: 5 },
+    row: { flexDirection: "row", alignItems: "flex-start", gap: spacing.m },
+    rowBody: { flex: 1 },
+    title: { color: t.text, fontSize: 13.5, fontWeight: "600", lineHeight: 18 },
+    chips: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6, flexWrap: "wrap" },
+    chipPair: { flexDirection: "row", alignItems: "center", gap: 4 },
+    chipPlatform: { color: t.faint, fontSize: 10, fontWeight: "700" },
+    meta: { color: t.faint, fontSize: 10.5, marginTop: 5 },
+    errorBox: { margin: spacing.l, borderColor: `${t.err}44` },
+    failRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+    errorText: { color: t.err, fontSize: 13, flex: 1, lineHeight: 18 },
+  });
