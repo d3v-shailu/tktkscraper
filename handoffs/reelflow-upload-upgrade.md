@@ -60,3 +60,25 @@ Rewrote the worker publishers to mirror the uploadAutomation reference script
   .thumbnail_url and stores it after enqueue (best effort).
 - Verified: tsc clean, vitest 30 passed, next build clean, worker 186 tests
   pass, browser screenshots (desktop + 390px mobile) + auth redirect intact.
+
+## Mobile responsiveness + email verification fixes (2026, third pass)
+- Email confirmation link pointed at localhost:3000: signUp now passes
+  emailRedirectTo (window.location.origin); middleware exchanges ?code= for a
+  session so the confirm link signs the user straight in. USER STILL NEEDS:
+  Supabase dashboard -> Authentication -> URL Configuration -> set Site URL to
+  the deployment URL and add the deployment URL to Redirect URLs.
+- Mobile fixes verified on a real logged-in session (local Supabase + seeded
+  data) at 390px: queue card grid blowout fixed (min-w-0 on FadeIn grid items
+  - truncate/line-clamp min-content was widening the track), docs page long
+  tokens now wrap (overflow-wrap anywhere), connections pipeline card stacks
+  on mobile with full-width buttons, mobile nav panel is fixed + scrollable,
+  overview runs rows wrap, hero got glass-ring + aurora-grid (landing theme),
+  queue thumbnail smaller below sm.
+- Verified: DOM overflow scans clean on all 9 dashboard pages + landing +
+  login + docs at 390px with populated data; vision-model screenshot checks;
+  tsc clean; vitest 30 passed; next build clean; worker 186 tests pass.
+- Local stack: supabase CLI 3.6 uses sb_publishable/sb_secret keys - local
+  .env and web/.env.local were switched to those (LOCAL ONLY). Demo user
+  demo@reelflow.test / demo-pass-123 seeded with one video + statuses +
+  metrics + logs. Migration 0015 verified against a real reset (drop+create
+  of public_status was required - OUT-parameter row types cannot be altered).

@@ -53,7 +53,7 @@ export default function VideosPage() {
             );
             const views = v.video_metrics?.views ?? 0;
             return (
-              <FadeIn key={v.id} delay={Math.min(i * 0.04, 0.3)}>
+              <FadeIn key={v.id} delay={Math.min(i * 0.04, 0.3)} className="min-w-0">
                 <article className="glass glass-hover flex h-full flex-col overflow-hidden rounded-2xl">
                   <div className="relative aspect-video w-full border-b border-border/60">
                     <Thumbnail src={v.thumbnail_url} alt={v.title || "video thumbnail"} />

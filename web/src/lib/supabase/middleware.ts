@@ -28,6 +28,25 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
+  // Email-confirmation links land back on the app with ?code=...; exchange it
+  // here so the user is signed in immediately instead of seeing a logged-out page.
+  const confirmCode = request.nextUrl.searchParams.get("code");
+  if (confirmCode) {
+    const { error } = await supabase.auth.exchangeCodeForSession(confirmCode);
+    const url = request.nextUrl.clone();
+    url.searchParams.delete("code");
+    if (!error) {
+      const next = url.searchParams.get("next") || "/dashboard";
+      url.pathname = next.startsWith("/") ? next : "/dashboard";
+      url.searchParams.delete("next");
+    }
+    const redirected = NextResponse.redirect(url);
+    for (const cookie of response.cookies.getAll()) {
+      redirected.cookies.set(cookie.name, cookie.value, cookie as never);
+    }
+    return redirected;
+  }
+
   const {
     data: { user },
   } = await supabase.auth.getUser();

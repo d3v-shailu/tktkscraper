@@ -162,7 +162,7 @@ export function VideoCard({
       </label>
 
       {/* thumbnail */}
-      <div className="relative h-20 w-32 shrink-0 overflow-hidden rounded-xl border border-border/60 sm:h-24 sm:w-40">
+      <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border border-border/60 sm:h-24 sm:w-40">
         <Thumbnail src={video.thumbnail_url} alt="" />
         <span className="absolute bottom-1 left-1 rounded-md bg-black/60 px-1.5 py-0.5 font-mono text-[10px] text-white">
           #{rank}

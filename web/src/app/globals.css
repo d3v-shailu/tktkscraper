@@ -586,3 +586,16 @@ textarea {
   outline-offset: 2px;
   border-radius: 0.5rem;
 }
+
+/* Long tokens (commands, URLs) inside docs must wrap, never widen the page. */
+article,
+article li,
+article pre,
+article code {
+  overflow-wrap: anywhere;
+}
+
+article pre {
+  max-width: 100%;
+  overflow-x: auto;
+}

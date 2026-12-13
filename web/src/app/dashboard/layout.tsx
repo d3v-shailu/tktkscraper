@@ -178,7 +178,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <motion.div
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="glass-strong absolute inset-x-3 top-16 z-40 space-y-4 rounded-2xl p-4 md:hidden"
+            className="glass-strong fixed inset-x-3 top-16 z-40 max-h-[80dvh] space-y-4 overflow-y-auto rounded-2xl p-4 md:hidden"
           >
             {navBody(() => setMenuOpen(false))}
           </motion.div>

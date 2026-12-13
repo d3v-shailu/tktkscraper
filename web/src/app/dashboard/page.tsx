@@ -166,14 +166,19 @@ export default function OverviewPage() {
     <div>
       {/* ------------------------------------------------------------- hero -- */}
       <FadeIn>
-        <section className="glass-strong glass-sheen relative mb-5 overflow-hidden rounded-2xl p-6 md:p-8">
+        <section className="glass-strong glass-sheen glass-ring relative mb-5 overflow-hidden rounded-2xl p-6 md:p-8">
+          <div
+            aria-hidden
+            className="aurora-grid pointer-events-none absolute inset-0 opacity-60"
+            style={{ maskImage: "radial-gradient(ellipse 80% 70% at 60% 0%, black 30%, transparent 100%)" }}
+          />
           <div
             aria-hidden
             className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-25 blur-3xl"
             style={{ backgroundImage: "var(--grad-text)" }}
           />
           <div className="relative flex flex-wrap items-start justify-between gap-6">
-            <div className="max-w-2xl">
+            <div className="min-w-0 max-w-2xl">
               <p className="kicker">ReelFlow · command center</p>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight md:text-4xl">
                 Your short-video <span className="text-gradient">autopilot</span>
@@ -293,7 +298,7 @@ export default function OverviewPage() {
                     return (
                       <div
                         key={i}
-                        className="flex items-center gap-3 rounded-xl border border-border/60 bg-muted/[0.06] px-3 py-2.5 transition-colors hover:border-accent/30"
+                        className="flex flex-wrap items-center gap-3 rounded-xl border border-border/60 bg-muted/[0.06] px-3 py-2.5 transition-colors hover:border-accent/30"
                       >
                         <Badge tone={r.status === "success" ? "ok" : r.status === "failed" ? "err" : "neutral"}>
                           {r.status}

@@ -286,7 +286,7 @@ export default function QueuePage() {
       ) : (
         <div className="grid gap-3 lg:grid-cols-2">
           {videos.map((v, i) => (
-            <FadeIn key={v.id} delay={Math.min(i * 0.03, 0.3)}>
+            <FadeIn key={v.id} delay={Math.min(i * 0.03, 0.3)} className="min-w-0">
               <VideoCard
                 video={v}
                 rank={i + 1}

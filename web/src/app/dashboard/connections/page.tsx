@@ -290,7 +290,7 @@ export default function ConnectionsPage() {
         })}
       </div>
       <FadeIn>
-        <Card className="glass-strong mb-4 flex items-center justify-between gap-3 p-4">
+        <Card className="glass-strong mb-4 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <p className="text-sm font-medium">
               Pipeline
@@ -307,12 +307,13 @@ export default function ConnectionsPage() {
             </p>
             {runNote ? <p className="mt-1 text-[11px] text-ok">{runNote}</p> : null}
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
             {allPaused ? (
               <Button
                 type="button"
                 disabled={pauseBusy || accountList.length === 0}
                 onClick={() => void toggleAutomation(false)}
+                className="max-sm:flex-1"
               >
                 <Play size={13} className="mr-1.5 inline" />
                 {pauseBusy ? "Resuming…" : "Resume automation"}
@@ -322,6 +323,7 @@ export default function ConnectionsPage() {
                 type="button"
                 disabled={pauseBusy || accountList.length === 0}
                 onClick={() => void toggleAutomation(true)}
+                className="max-sm:flex-1"
               >
                 <Square size={12} className="mr-1.5 inline" />
                 {pauseBusy ? "Stopping…" : "Stop automation"}
@@ -331,6 +333,7 @@ export default function ConnectionsPage() {
               type="button"
               disabled={runBusy || allPaused}
               onClick={() => void runPipeline()}
+              className="max-sm:flex-1"
             >
               <Play size={13} className="mr-1.5 inline" />
               {runBusy ? "Requesting…" : "Run now"}

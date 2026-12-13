@@ -30,7 +30,17 @@ function LoginForm() {
       const result =
         mode === "signin"
           ? await auth.signInWithPassword({ email, password })
-          : await auth.signUp({ email, password });
+          : await auth.signUp({
+              email,
+              password,
+              // The confirmation email must return to THIS deployment, not the
+              // Supabase project's Site URL (which may point at localhost).
+              // Supabase must also whitelist this origin under
+              // Authentication → URL Configuration → Redirect URLs.
+              options: {
+                emailRedirectTo: `${window.location.origin}/login?next=${encodeURIComponent(next)}`,
+              },
+            });
       if (result.error) {
         setError(result.error.message);
         return;
