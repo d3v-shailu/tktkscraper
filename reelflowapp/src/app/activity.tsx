@@ -1,4 +1,4 @@
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -10,7 +10,7 @@ import {
   View,
 } from "react-native";
 import { GlassCard } from "@/components/glass";
-import { ScreenHero } from "@/components/hero";
+import { DetailHero } from "@/components/hero";
 import { InlineError } from "@/components/forms";
 import { EmptyState, Skeleton } from "@/components/ui";
 import { listLogs, type LogEntry } from "@/lib/account";
@@ -38,6 +38,7 @@ const SOURCE_LABEL: Record<string, string> = {
 export default function ActivityScreen() {
   const t = useTheme().palette;
   const s = useStyles(t);
+  const router = useRouter();
   const [level, setLevel] = useState<LogEntry["level"] | "all">("all");
   const [entries, setEntries] = useState<LogEntry[] | null>(null);
   const [error, setError] = useState("");
@@ -88,10 +89,10 @@ export default function ActivityScreen() {
 
   return (
     <View style={s.safe}>
-      <ScreenHero
-        eyebrow="Logs"
-        title="Activity"
-        subtitle="Scraper, uploader and AI events in one timeline"
+      <DetailHero
+        title="Activity log"
+        subtitle="Scraper, uploader and AI events"
+        onBack={() => router.back()}
       />
 
       <View style={s.filterRow}>
@@ -197,9 +198,8 @@ const useStyles = (t: Palette) =>
     filterRow: {
       flexDirection: "row",
       gap: spacing.s,
-      paddingHorizontal: spacing.xl,
-      paddingBottom: spacing.m,
-      marginTop: -18,
+      paddingHorizontal: spacing.l,
+      paddingVertical: spacing.s,
     },
     chip: {
       paddingHorizontal: 13,

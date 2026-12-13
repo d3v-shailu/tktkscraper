@@ -4,7 +4,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
   {
     title: "1. The service",
     body: [
-      "ReelFlow automates cross-posting: it scrapes TikTok profiles you configure, generates titles and descriptions with your AI provider, and publishes the videos to the platforms you connected (YouTube, Instagram, Facebook, TikTok), on a schedule you control.",
+      "VELTRIX automates cross-posting: it scrapes TikTok profiles you configure, generates titles and descriptions with your AI provider, and publishes the videos to the platforms you connected (YouTube, Instagram, Facebook, TikTok), on a schedule you control.",
     ],
   },
   {
@@ -39,7 +39,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
   },
 ];
 
-export const metadata = { title: "Terms of service — ReelFlow" };
+export const metadata = { title: "Terms of service — VELTRIX" };
 
 export default function TermsPage() {
   return (

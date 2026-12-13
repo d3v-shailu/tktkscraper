@@ -1,4 +1,4 @@
-/** Data layer for the ReelFlow mobile companion.
+/** Data layer for the VELTRIX mobile companion.
  *  - live mode: talks straight to the project's Supabase under the signed-in
  *    user's JWT — every query is scoped by row-level security.
  *  - demo mode: bundled sample data so the app is fully explorable without

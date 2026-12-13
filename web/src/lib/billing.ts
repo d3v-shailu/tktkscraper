@@ -16,7 +16,7 @@ export const PLAN_DISPLAY: Record<PlanId, PlanDisplay> = {
     id: "free",
     name: "Free",
     price: "$0",
-    blurb: "1 brand, 2 TikTok profiles, 2 videos/day. For trying ReelFlow out.",
+    blurb: "1 brand, 2 TikTok profiles, 2 videos/day. For trying VELTRIX out.",
   },
   pro: {
     id: "pro",

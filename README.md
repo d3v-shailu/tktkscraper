@@ -1,6 +1,6 @@
 <div align="center">
 
-# ReelFlow
+# VELTRIX
 
 **Scrape TikTok profiles, write titles & descriptions with AI, and publish to
 YouTube, Instagram and Facebook — on a schedule, from your own infrastructure.**
@@ -12,8 +12,8 @@ YouTube, Instagram and Facebook — on a schedule, from your own infrastructure.
 
 </div>
 
-ReelFlow is a self-hosted content automation platform. You connect your TikTok
-profiles, an AI provider and your publishing accounts — ReelFlow handles the
+VELTRIX is a self-hosted content automation platform. You connect your TikTok
+profiles, an AI provider and your publishing accounts — VELTRIX handles the
 rest: deduplication, queueing, AI metadata, scheduling windows and multi-platform
 publishing, with a full dashboard to run and observe it.
 

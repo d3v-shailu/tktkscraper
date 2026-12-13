@@ -123,11 +123,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     <div className="flex min-h-dvh">
       {/* ------------------------------------------------- desktop sidebar -- */}
       <aside className="sticky top-0 flex h-dvh w-56 shrink-0 flex-col gap-5 border-r border-border/60 bg-surface/60 px-3 py-4 max-md:hidden">
-        <Link href="/" className="flex items-center gap-2 px-1.5 text-sm font-semibold tracking-tight" aria-label="ReelFlow home">
+        <Link href="/" className="flex items-center gap-2 px-1.5 text-sm font-semibold tracking-tight" aria-label="VELTRIX home">
           <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-2 text-[#0d0d0f] shadow-lg shadow-accent/25">
             <Clapperboard size={15} aria-hidden />
           </span>
-          ReelFlow
+          VELTRIX
         </Link>
         <div className="flex-1 space-y-5 overflow-y-auto">{navBody()}</div>
         <button
@@ -144,7 +144,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         {/* ------------------------------------------------- mobile topbar -- */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-border/60 bg-bg/80 px-4 backdrop-blur-md md:px-6">
           <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-muted">
-            <Link href="/" className="md:hidden" aria-label="ReelFlow home">
+            <Link href="/" className="md:hidden" aria-label="VELTRIX home">
               <Clapperboard size={15} className="text-accent" aria-hidden />
             </Link>
             {group ? <span>{group.label}</span> : null}

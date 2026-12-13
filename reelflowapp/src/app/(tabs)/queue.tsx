@@ -14,7 +14,7 @@ import {
   View,
 } from "react-native";
 import { GlassCard } from "@/components/glass";
-import { HeroAction, ScreenHero } from "@/components/hero";
+import { CompactHeader, HeaderIcon } from "@/components/hero";
 import { InlineError } from "@/components/forms";
 import { EmptyState, Reveal, Skeleton, StatusChip } from "@/components/ui";
 import {
@@ -115,18 +115,17 @@ export default function QueueScreen() {
 
   return (
     <View style={s.safe}>
-      <ScreenHero
-        eyebrow="Pipeline"
-        title="Queue"
+      <CompactHeader
+        title="Content library"
         subtitle={
           items
             ? `${published} published · ${items.length} loaded`
             : "Loading your pipeline"
         }
-        right={
-          <HeroAction label="Refresh queue" onPress={refresh}>
-            <RefreshCw size={16} color="#FFFFFF" />
-          </HeroAction>
+        actions={
+          <HeaderIcon label="Refresh content" onPress={refresh}>
+            <RefreshCw size={15} color={t.text} />
+          </HeaderIcon>
         }
       />
 
@@ -286,7 +285,7 @@ export default function QueueScreen() {
 const makeStyles = (t: Palette) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: t.bg },
-    searchWrap: { paddingHorizontal: spacing.xl, paddingBottom: spacing.m, marginTop: -18 },
+    searchWrap: { paddingHorizontal: spacing.l, paddingBottom: spacing.s, paddingTop: spacing.m },
     search: {
       flexDirection: "row",
       alignItems: "center",
@@ -294,21 +293,16 @@ const makeStyles = (t: Palette) =>
       backgroundColor: t.surface,
       borderWidth: 1,
       borderColor: t.border,
-      borderRadius: radius.m,
+      borderRadius: 10,
       paddingHorizontal: spacing.m,
-      height: 48,
-      shadowColor: t.shadow,
-      shadowOpacity: 0.08,
-      shadowRadius: 14,
-      shadowOffset: { width: 0, height: 6 },
-      elevation: 3,
+      height: 42,
     },
     searchInput: { flex: 1, color: t.text, fontSize: 14, paddingVertical: 0 },
     filterRow: {
       flexDirection: "row",
       gap: spacing.s,
-      paddingHorizontal: spacing.xl,
-      paddingBottom: spacing.m,
+      paddingHorizontal: spacing.l,
+      paddingBottom: spacing.s,
     },
     chip: {
       paddingHorizontal: 13,
@@ -319,7 +313,7 @@ const makeStyles = (t: Palette) =>
       justifyContent: "center",
     },
     chipText: { fontSize: 12.5, fontWeight: "600" },
-    list: { paddingHorizontal: spacing.xl, paddingBottom: 110, paddingTop: 2 },
+    list: { paddingHorizontal: spacing.l, paddingBottom: 92, paddingTop: 2 },
     card: { flexDirection: "row", alignItems: "center", gap: spacing.m },
     thumbWrap: { width: 48, height: 60, borderRadius: radius.s, overflow: "hidden" },
     thumb: { width: "100%", height: "100%", backgroundColor: t.surface2 },

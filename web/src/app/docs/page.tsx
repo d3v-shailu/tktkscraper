@@ -1,6 +1,6 @@
 import { DocsContent } from "@/components/docs-content";
 
-export const metadata = { title: "API keys & credentials — ReelFlow" };
+export const metadata = { title: "API keys & credentials — VELTRIX" };
 
 export default function DocsPage() {
   return (

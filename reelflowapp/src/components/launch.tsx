@@ -73,8 +73,8 @@ export function LaunchScreen({ ready, onDone }: { ready: boolean; onDone?: () =>
       <LinearGradient
         colors={
           t.mode === "atlas"
-            ? ["#F7F8FD", `${t.accent}1A`, "#F5F7FB"]
-            : ["#0C0B12", `${t.accent}26`, "#0C0B12"]
+            ? ["#FFFFFF", "#F7F8FA", `${t.accent}0F`]
+            : ["#080D18", "#0B1222", `${t.accent}1F`]
         }
         locations={[0, 0.45, 1]}
         style={StyleSheet.absoluteFill}
@@ -91,7 +91,7 @@ export function LaunchScreen({ ready, onDone }: { ready: boolean; onDone?: () =>
           <Logo size={markSize} />
         </Animated.View>
         <Animated.View style={[styles.wordBlock, wordStyle]}>
-          <Text style={[styles.wordmark, { color: t.text }]}>ReelFlow</Text>
+          <Text style={[styles.wordmark, { color: t.text }]}>VELTRIX</Text>
           <Text style={[styles.tagline, { color: t.muted }]}>{TAGLINE}</Text>
         </Animated.View>
       </View>

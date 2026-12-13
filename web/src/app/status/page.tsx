@@ -46,7 +46,7 @@ export default function StatusPage() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-14">
-      <PageHeader title="ReelFlow status" subtitle="Live service health. Refreshes every 30 seconds." />
+      <PageHeader title="VELTRIX status" subtitle="Live service health. Refreshes every 30 seconds." />
       <ErrorNote>{error}</ErrorNote>
       {!data ? (
         <Spinner />
@@ -77,7 +77,7 @@ export default function StatusPage() {
             <p className="text-[11px] text-muted">
               Schema version {data.schema_version ?? "—"} · checked {new Date(data.checked_at).toLocaleTimeString()} ·{" "}
               <Link href="/" className="text-accent hover:underline">
-                back to ReelFlow
+                back to VELTRIX
               </Link>
             </p>
           </Card>

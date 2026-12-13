@@ -24,7 +24,7 @@ const GUIDES: Guide[] = [
     title: "Supabase keys (required)",
     who: "Self-hoster · .env",
     intro:
-      "ReelFlow stores everything in Supabase (database, auth, file storage). You need one Supabase project and four values from it.",
+      "VELTRIX stores everything in Supabase (database, auth, file storage). You need one Supabase project and four values from it.",
     steps: [
       {
         title: "Create a Supabase project",
@@ -82,7 +82,7 @@ const GUIDES: Guide[] = [
     title: "Apify API token (required for scraping)",
     who: "Each user · Dashboard → Connections",
     intro:
-      "ReelFlow scrapes the TikTok profiles you follow with an Apify actor, using your own Apify account.",
+      "VELTRIX scrapes the TikTok profiles you follow with an Apify actor, using your own Apify account.",
     steps: [
       {
         title: "Create an Apify account",
@@ -96,7 +96,7 @@ const GUIDES: Guide[] = [
         ],
       },
       {
-        title: "Add it in ReelFlow",
+        title: "Add it in VELTRIX",
         body: [
           "Dashboard → Connections → kind Apify → paste the token → Save. It is account-wide: one token covers every brand you own.",
           "The default scraper is clockworks~tiktok-scraper; power users can change it per user in Settings (apify_actor_id).",
@@ -206,7 +206,7 @@ const GUIDES: Guide[] = [
         title: "Instagram: prerequisites and connect",
         body: [
           "Your Instagram account must be a Business or Creator account linked to a Facebook page (check in the Instagram app → Settings → Business tools).",
-          "Connect with Meta on the Connections page with kind Instagram; ReelFlow stores the access token and the Instagram business account ID (ig_user_id).",
+          "Connect with Meta on the Connections page with kind Instagram; VELTRIX stores the access token and the Instagram business account ID (ig_user_id).",
           "The Meta app needs the instagram_content_publish permission; the account must be in the app's roles (for unreviewed apps you must be an admin/developer/tester of the app that owns the page).",
         ],
       },
@@ -306,7 +306,7 @@ export function DocsContent() {
     <article className="text-sm leading-relaxed text-muted">
       <h1 className="text-2xl font-semibold text-text">API keys &amp; credentials</h1>
       <p className="mt-2 text-sm">
-        Where every key comes from and how to get it. ReelFlow is bring-your-own-keys: nothing runs
+        Where every key comes from and how to get it. VELTRIX is bring-your-own-keys: nothing runs
         through our accounts, and everything you paste is encrypted (AES-256-GCM) before it is stored.
       </p>
 
@@ -315,7 +315,7 @@ export function DocsContent() {
         <ul className="mt-2 list-disc space-y-1.5 pl-5">
           <li>
             <span className="font-medium text-text">Deployment keys (.env)</span> — set once by whoever
-            hosts ReelFlow: Supabase keys, the encryption key, and the Google/Meta OAuth app credentials
+            hosts VELTRIX: Supabase keys, the encryption key, and the Google/Meta OAuth app credentials
             that power the one-click connect buttons.
           </li>
           <li>

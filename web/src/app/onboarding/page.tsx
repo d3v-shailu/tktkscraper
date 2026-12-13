@@ -202,7 +202,7 @@ export default function OnboardingPage() {
                   <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-2 text-[#0d0d0f] shadow-lg shadow-accent/30">
                     <Clapperboard size={16} />
                   </span>
-                  <h1 className="text-lg font-semibold">Welcome to ReelFlow</h1>
+                  <h1 className="text-lg font-semibold">Welcome to VELTRIX</h1>
                 </div>
                 <p className="text-sm leading-relaxed text-muted">
                   Five quick steps: your API keys, a brand, TikTok profiles to scrape, and platform

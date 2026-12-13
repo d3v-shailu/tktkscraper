@@ -1,101 +1,91 @@
 import { Tabs } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { BlurView } from "expo-blur";
-import { Film, Home, ScrollText, Settings, Store } from "lucide-react-native";
+import { CalendarDays, Film, Grid2x2, Home, Store } from "lucide-react-native";
 import { Platform, StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
-import { useMemo } from "react";
-import { useTheme, motion } from "@/lib/theme";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTheme } from "@/lib/theme";
 
-/** Premium floating glass tab bar: icons only, springy active pill, haptics. */
+/** Compact labelled tab bar: icon + caption, translucent surface, active tint. */
 export default function TabsLayout() {
   const { palette } = useTheme();
+  const insets = useSafeAreaInsets();
+  const bottom = Math.max(insets.bottom, Platform.OS === "ios" ? 14 : 8);
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        sceneStyle: { backgroundColor: "transparent" },
-        tabBarActiveTintColor: palette.text,
+        sceneStyle: { backgroundColor: palette.bg },
+        tabBarActiveTintColor: palette.accent,
         tabBarInactiveTintColor: palette.muted,
-        tabBarShowLabel: false,
+        tabBarShowLabel: true,
+        tabBarLabelStyle: styles.label,
+        tabBarItemStyle: styles.item,
         tabBarStyle: [
           styles.tabBar,
           {
+            height: 58 + bottom,
+            paddingBottom: bottom,
             backgroundColor: palette.glassBg,
-            borderColor: palette.glassBorder,
-            shadowColor: palette.shadow,
-            shadowOpacity: palette.shadowOpacity,
-            shadowRadius: 16,
-            shadowOffset: { width: 0, height: 6 },
+            borderTopColor: palette.border,
           },
         ],
         tabBarBackground: () => (
-          <BlurView intensity={palette.blurIntensity} tint={palette.glassTint} style={StyleSheet.absoluteFill} />
+          <BlurView
+            intensity={palette.blurIntensity}
+            tint={palette.glassTint}
+            style={StyleSheet.absoluteFill}
+          />
         ),
       }}
-      screenListeners={{
-        tabPress: () => Haptics.selectionAsync().catch(() => {}),
-      }}
+      screenListeners={{ tabPress: () => Haptics.selectionAsync().catch(() => {}) }}
     >
-      <Tabs.Screen name="index" options={icon("Home", (p) => <Home {...p} />)} />
-      <Tabs.Screen name="queue" options={icon("Queue", (p) => <Film {...p} />)} />
-      <Tabs.Screen name="brands" options={icon("Brands", (p) => <Store {...p} />)} />
-      <Tabs.Screen name="activity" options={icon("Activity", (p) => <ScrollText {...p} />)} />
-      <Tabs.Screen name="settings" options={icon("Settings", (p) => <Settings {...p} />)} />
+      <Tabs.Screen
+        name="index"
+        options={tab("Home", (c, f) => <Home size={21} color={c} strokeWidth={f ? 2.2 : 1.8} />)}
+      />
+      <Tabs.Screen
+        name="queue"
+        options={tab("Content", (c, f) => <Film size={21} color={c} strokeWidth={f ? 2.2 : 1.8} />)}
+      />
+      <Tabs.Screen
+        name="calendar"
+        options={tab("Calendar", (c, f) => (
+          <CalendarDays size={21} color={c} strokeWidth={f ? 2.2 : 1.8} />
+        ))}
+      />
+      <Tabs.Screen
+        name="brands"
+        options={tab("Brands", (c, f) => <Store size={21} color={c} strokeWidth={f ? 2.2 : 1.8} />)}
+      />
+      <Tabs.Screen
+        name="more"
+        options={tab("More", (c, f) => <Grid2x2 size={21} color={c} strokeWidth={f ? 2.2 : 1.8} />)}
+      />
     </Tabs>
   );
 }
 
-/** Shared tab options: icon-only, animated pill, accessible label. */
-function icon(
-  title: string,
-  render: (p: { size: number; strokeWidth: number }) => React.ReactNode,
+function tab(
+  label: string,
+  icon: (color: string, focused: boolean) => React.ReactNode,
 ) {
   return {
-    title,
-    tabBarAccessibilityLabel: title,
+    title: label,
+    tabBarAccessibilityLabel: label,
     tabBarIcon: ({ color, focused }: { color: unknown; focused: boolean }) => (
-      <TabIcon color={color as string} focused={focused}>
-        {render({ size: 21, strokeWidth: focused ? 2.4 : 1.8 })}
-      </TabIcon>
+      <View style={styles.iconWrap}>{icon(String(color), focused)}</View>
     ),
   };
 }
 
-/** Animated active pill behind the focused icon. */
-function TabIcon({ color, focused, children }: { color: string; focused: boolean; children: React.ReactNode }) {
-  const { palette } = useTheme();
-  const v = useSharedValue(focused ? 1 : 0);
-  const anim = useAnimatedStyle(() => ({
-    opacity: v.value,
-    transform: [{ scale: 0.7 + v.value * 0.3 }],
-  }));
-  if (focused && v.value !== 1) v.value = withSpring(1, motion.spring);
-  return (
-    <View style={styles.slot}>
-      {focused ? (
-        <Animated.View style={[styles.pill, anim, { backgroundColor: `${palette.accent}1E`, borderColor: `${palette.accent}40` }]} />
-      ) : null}
-      <View style={styles.icon}>{children}</View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   tabBar: {
-    position: "absolute",
-    bottom: Platform.OS === "ios" ? 16 : 12,
-    left: 20,
-    right: 20,
-    height: 60,
-    borderRadius: 22,
-    borderWidth: 1,
-    paddingTop: 6,
-    paddingHorizontal: 8,
-    overflow: "hidden",
+    borderTopWidth: StyleSheet.hairlineWidth,
     elevation: 0,
   },
-  slot: { alignItems: "center", justifyContent: "center", width: 44, height: 44 },
-  pill: { position: "absolute", width: 44, height: 36, borderRadius: 12, borderWidth: 1 },
-  icon: { alignItems: "center", justifyContent: "center" },
+  item: { paddingTop: 6 },
+  label: { fontSize: 10.5, fontWeight: "600", marginTop: 1 },
+  iconWrap: { alignItems: "center", justifyContent: "center", height: 22 },
 });

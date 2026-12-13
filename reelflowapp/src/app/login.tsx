@@ -99,7 +99,7 @@ export default function LoginScreen() {
           <Reveal delay={0} style={s.brandRow}>
             <Logo size={52} />
             <View style={{ flex: 1 }}>
-              <Text style={s.brandName}>ReelFlow</Text>
+              <Text style={s.brandName}>VELTRIX</Text>
               <Text style={s.tagline}>{TAGLINE}</Text>
             </View>
           </Reveal>

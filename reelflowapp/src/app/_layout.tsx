@@ -43,6 +43,9 @@ function Shell() {
         <Stack.Screen name="brand/[id]" options={{ animation: "slide_from_bottom" }} />
         <Stack.Screen name="connections" />
         <Stack.Screen name="account" />
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="activity" />
+        <Stack.Screen name="about" />
       </Stack>
       {launchDone ? null : <LaunchScreen ready={ready} onDone={() => setLaunchDone(true)} />}
     </View>

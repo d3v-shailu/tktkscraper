@@ -7,7 +7,8 @@ Commands executed in `reelflowapp/` on this machine (Windows, Expo SDK 58).
 | TypeScript | `npx tsc --noEmit` | clean, 0 errors |
 | Android bundle | `npx expo export --platform android` | success — Hermes bundle 7.7 MB in `dist/` |
 | Dependency health | `npx expo-doctor` | 2 pre-existing advisories (8 packages behind SDK patch versions); no new issues introduced |
-| Web render (dev preview) | `npx expo start --web`, GET `/`, `/login`, `/onboarding`, `/connections`, `/account` | HTTP 200, SSR renders with no exceptions, expected copy present in the HTML |
+| Web app (VELTRIX rebrand) | `npx tsc --noEmit`, `npx vitest run`, `npx next build` | tsc clean, 30/30 tests pass, production build succeeds |
+| Web render (dev preview) | `npx expo start --web`, GET `/`, `/login`, `/onboarding`, `/more`, `/calendar`, `/settings`, `/activity`, `/about`, `/connections` | HTTP 200 on all, no runtime errors, VELTRIX copy present |
 
 The web preview surfaced a real bug that is now fixed: `expo-secure-store` has no
 web implementation, so the Supabase session adapter crashed during render.
@@ -38,9 +39,24 @@ and new schemas instead of showing a PostgREST error.
   the bottom sheet to keep that risk small.
 * Push notifications, offline caching and biometric unlock are not implemented.
 
+## VELTRIX rebrand + redesign pass
+
+* Replaced every user-facing "ReelFlow" string in the app and the website with
+  VELTRIX (identifiers, storage keys, package ids and deep-link scheme are
+  unchanged on purpose so existing installs and sessions keep working).
+* New palette: navy #08132D + crimson #D4143D, purple gradients removed from the
+  app and from the website's `globals.css` theme tokens.
+* Navigation rebuilt around five labelled tabs (Home, Content, Calendar, Brands,
+  More) plus a left drawer, stack routes for settings/activity/about/details.
+* New screens: Calendar (real publishing history), More hub, About.
+* Header treatment switched from oversized gradient bands to compact surface
+  headers; metric labels no longer clip ("SUCCES S" is gone), success rate shows
+  N/A instead of a misleading 0%.
+
 ## Manual smoke checklist (device or emulator)
 
 1. Cold start: native splash → animated launch → onboarding (first run only).
+1b. Drawer opens from the Home menu button, every group navigates correctly.
 2. Sign in, force-quit, reopen: session restored straight into the tabs.
 3. Queue: search, switch filters, scroll to paginate, open a video, save a
    caption, delete a queued video.

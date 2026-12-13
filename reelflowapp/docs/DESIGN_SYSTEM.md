@@ -3,25 +3,26 @@
 All tokens live in `src/lib/theme.tsx`; screens never hardcode colours, radii or
 timings.
 
-## Palette — light-first "Atlas", dark "Eclipse"
+## Palette — light-first "Atlas", dark "Eclipse" (VELTRIX)
 
 | Token | Light | Dark |
 | --- | --- | --- |
-| bg | #F5F7FB | #0C0B12 |
-| surface | #FFFFFF | #16151F |
-| surface2 | #EEF2F7 | #1E1D2A |
-| border | #E2E8F0 | #2A2938 |
-| text | #172033 | #F4F2FA |
-| muted | #64748B | #9B97AC |
-| faint | #94A3B8 | #5C5870 |
-| accent | #6366F1 | #818CF8 |
-| accent2 | #818CF8 | #A5B4FC |
+| bg | #F7F8FA | #080D18 |
+| surface | #FFFFFF | #111827 |
+| surface2 | #F1F4F8 | #182235 |
+| border | #E2E8F0 | #263247 |
+| text | #101828 | #F8FAFC |
+| muted | #64748B | #A5B4C8 |
+| faint | #94A3B8 | #64748B |
+| accent | #D4143D | #F04460 |
+| accent2 (pressed) | #B81034 | #D4143D |
+| accent3 (info) | #2563EB | #60A5FA |
 | ok | #16A34A | #34D399 |
 | warn | #D97706 | #FBBF24 |
 | err | #DC2626 | #F87171 |
 
-Glass recipes: `glassBg`, `glassBorder`, `glassTint`, `blurIntensity`
-(48 light / 56 dark).
+Brand navy `#08132D` is used for the app bar/drawer contrast and the logo tile;
+the crimson `#D4143D` is the single accent. Purple gradients are gone.
 
 ## Scales
 
@@ -31,22 +32,20 @@ Glass recipes: `glassBg`, `glassBorder`, `glassTint`, `blurIntensity`
 * Type: `type.title`, `.section`, `.body`, `.caption`, `.label`, `.data`.
 * Motion: 140 / 220 / 320 ms with a shared spring `{ damping: 18, stiffness: 260 }`.
 
-## Hero bands (`components/hero.tsx`)
+## Headers (`components/hero.tsx`)
 
-Every top-level screen opens with a saturated gradient band
-(`accent → #8B7CF8` in light, `accent → #3F3A82` in dark) that bleeds under the
-status bar and carries the screen title, an eyebrow, optional actions and
-floating translucent stat tiles. Pushed screens use the compact `DetailHero`
-(back circle + title + subtitle).
+Screens use one of three header treatments:
 
-* `ScreenHero` — tab screens
-* `DetailHero` — pushed screens
-* `HeroAction` — frosted round icon button
-* `HeroPill` — white primary CTA on the band
-* `HeroStat` — translucent KPI tile
+* `CompactHeader` — tab screens. Surface colour, hairline divider, 20 px title,
+  subtitle and up to two `HeaderIcon` actions. No gradient band: content keeps the
+  vertical space.
+* `DetailHero` — pushed screens. Navy band (`#08132D → #17294F`) with a back
+  circle, title and subtitle, so navigation is always obvious.
+* `ScreenHero`/`HeroPill`/`HeroStat` — kept for the authentication and onboarding
+  surfaces where a single branded band is appropriate.
 
-The band is a static gradient with two decorative translucent orbs — no blur, no
-animated gradient — so it costs nothing per frame.
+All three are static colours — no blur, no animated gradient, nothing that costs a
+frame during scroll.
 
 ## Component library
 
@@ -58,7 +57,8 @@ animated gradient — so it costs nothing per frame.
 `ToggleRow`, `Stepper`, `CheckRow`, `InlineError`, `InlineNotice`
 `components/sheet.tsx` — `GlassSheet`, `ConfirmDialog`
 `components/launch.tsx` — animated launch screen
-`components/hero.tsx` — ScreenHero, DetailHero, HeroAction, HeroPill, HeroStat
+`components/hero.tsx` — CompactHeader, HeaderIcon, DetailHero, ScreenHero, HeroPill, HeroStat
+`components/drawer.tsx` — left navigation drawer
 
 ## Glassmorphism rules
 

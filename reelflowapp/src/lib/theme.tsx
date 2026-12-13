@@ -1,4 +1,4 @@
-/** ReelFlow mobile design tokens — Atlas (light, default) & Eclipse (dark).
+/** VELTRIX mobile design tokens — Atlas (light, default) & Eclipse (dark).
  *
  *  Single source of truth for colour, spacing, radii, typography, blur and
  *  animation timing. Screens read tokens from here; nothing hardcodes hex
@@ -38,50 +38,50 @@ export interface Palette {
 
 export const ATLAS: Palette = {
   mode: "atlas",
-  bg: "#F5F7FB",
+  bg: "#F7F8FA",
   surface: "#FFFFFF",
-  surface2: "#EEF2F7",
+  surface2: "#F1F4F8",
   border: "#E2E8F0",
-  glassBg: "rgba(255, 255, 255, 0.72)",
+  glassBg: "rgba(255, 255, 255, 0.78)",
   glassBorder: "rgba(226, 232, 240, 0.9)",
   glassTint: "light",
-  blurIntensity: 48,
-  text: "#172033",
+  blurIntensity: 44,
+  text: "#101828",
   muted: "#64748B",
   faint: "#94A3B8",
-  accent: "#6366F1",
-  accent2: "#818CF8",
-  accent3: "#0EA5E9",
+  accent: "#D4143D",
+  accent2: "#B81034",
+  accent3: "#2563EB",
   ok: "#16A34A",
   warn: "#D97706",
   err: "#DC2626",
-  like: "#FD3A5C",
-  shadow: "#172033",
-  shadowOpacity: 0.06,
+  like: "#D4143D",
+  shadow: "#08132D",
+  shadowOpacity: 0.07,
 };
 
 export const ECLIPSE: Palette = {
   mode: "eclipse",
-  bg: "#0C0B12",
-  surface: "#16151F",
-  surface2: "#1E1D2A",
-  border: "#2A2938",
-  glassBg: "rgba(22, 21, 31, 0.68)",
-  glassBorder: "rgba(255, 255, 255, 0.08)",
+  bg: "#080D18",
+  surface: "#111827",
+  surface2: "#182235",
+  border: "#263247",
+  glassBg: "rgba(17, 24, 39, 0.72)",
+  glassBorder: "rgba(38, 50, 71, 0.9)",
   glassTint: "dark",
-  blurIntensity: 56,
-  text: "#F4F2FA",
-  muted: "#9B97AC",
-  faint: "#5C5870",
-  accent: "#818CF8",
-  accent2: "#A5B4FC",
-  accent3: "#38BDF8",
+  blurIntensity: 52,
+  text: "#F8FAFC",
+  muted: "#A5B4C8",
+  faint: "#64748B",
+  accent: "#F04460",
+  accent2: "#D4143D",
+  accent3: "#60A5FA",
   ok: "#34D399",
   warn: "#FBBF24",
   err: "#F87171",
-  like: "#FD3A5C",
+  like: "#F04460",
   shadow: "#000000",
-  shadowOpacity: 0.4,
+  shadowOpacity: 0.5,
 };
 
 export type Mode = Palette["mode"];
@@ -131,7 +131,7 @@ export function useTheme() {
   return useContext(Ctx);
 }
 
-export const TAGLINE = "Your content, on autopilot.";
+export const TAGLINE = "Automate. Publish. Amplify.";
 
 /** 4-based spacing scale (4…48). */
 export const spacing = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
@@ -158,5 +158,7 @@ export const motion = {
 } as const;
 
 /** Legacy aliases kept so older imports keep compiling. */
+export const BRAND_NAME = "VELTRIX";
+export const BRAND_NAVY = "#08132D";
 export const SOLAR = ATLAS;
 export const LUNAR = ECLIPSE;

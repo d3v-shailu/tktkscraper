@@ -30,8 +30,8 @@ const HeroScene = dynamic(() => import("@/components/ui/hero-scene"), {
 import type { SceneColors } from "@/components/ui/hero-scene";
 
 const SCENE_COLORS: Record<"lunar" | "solar", SceneColors> = {
-  lunar: { accent: "#9b8cff", accent2: "#2dd4bf", accent3: "#5fa8ff" },
-  solar: { accent: "#6d4aff", accent2: "#0fa3a0", accent3: "#2e7cf6" },
+  lunar: { accent: "#f04460", accent2: "#d4143d", accent3: "#60a5fa" },
+  solar: { accent: "#d4143d", accent2: "#b81034", accent3: "#2563eb" },
 };
 
 const rise = {
@@ -229,10 +229,10 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
       <FadeIn className="sticky top-0 z-40">
         <nav className="glass-strong mx-auto mt-4 flex max-w-6xl items-center justify-between rounded-xl px-5 py-3">
           <Link href="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-accent to-accent-2 text-[#0d0d0f] shadow-lg shadow-accent/25">
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-accent to-accent-2 text-white shadow-lg shadow-accent/25">
               <Clapperboard className="h-4 w-4" />
             </span>
-            ReelFlow
+            VELTRIX
           </Link>
           <div className="flex items-center gap-5">
             <a href="#how" className="hidden text-sm text-muted transition-colors hover:text-text sm:block">How it works</a>
@@ -286,7 +286,7 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
               custom={2}
               className="mt-6 max-w-lg text-base leading-relaxed text-muted sm:text-lg"
             >
-              ReelFlow scrapes the profiles you follow, writes titles and descriptions with AI,
+              VELTRIX scrapes the profiles you follow, writes titles and descriptions with AI,
               and publishes to YouTube, Instagram and Facebook on a schedule you control.
             </motion.p>
             <motion.div
@@ -388,7 +388,7 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
       {/* -------------------------------------------------- features: hairlines -- */}
       <section id="features" className="mx-auto max-w-6xl scroll-mt-24 px-6 py-10">
         <FadeIn>
-          <p className="kicker">Why ReelFlow</p>
+          <p className="kicker">Why VELTRIX</p>
           <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
             Boring where it counts.
           </h2>
@@ -473,10 +473,10 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
         <div className="mx-auto grid max-w-6xl gap-8 px-6 py-10 sm:grid-cols-3">
           <div>
             <span className="flex items-center gap-2 text-sm font-semibold tracking-tight">
-              <span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-accent to-accent-2 text-[#0d0d0f]">
+              <span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-accent to-accent-2 text-white">
                 <Clapperboard className="h-3.5 w-3.5" />
               </span>
-              ReelFlow
+              VELTRIX
             </span>
             <p className="mt-3 max-w-xs text-xs leading-relaxed text-muted">
               Open-source short-video publishing automation. MIT licensed — bring your own keys, keep your data.
@@ -500,7 +500,7 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
           </div>
         </div>
         <div className="border-t border-border/60 py-5 text-center text-[11px] text-muted">
-          © {new Date().getFullYear()} ReelFlow · bring your own keys, keep your data
+          © {new Date().getFullYear()} VELTRIX · bring your own keys, keep your data
         </div>
       </footer>
     </main>

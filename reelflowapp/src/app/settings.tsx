@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { GlassCard, SectionHead } from "@/components/glass";
-import { HeroStat, ScreenHero } from "@/components/hero";
+import { DetailHero } from "@/components/hero";
 import {
   Field,
   InlineError,
@@ -201,17 +201,30 @@ export default function SettingsScreen() {
 
   return (
     <View style={s.safe}>
-      <ScreenHero
-        eyebrow={isLiveMode ? "Your workspace" : "Demo workspace"}
-        title="Settings"
-        subtitle={email ?? (isLiveMode ? "Session expired — sign in again" : "Explore with sample data")}
-      >
-        <View style={s.heroStats}>
-          <HeroStat label="Worker" value={workerLive ? "Online" : "Offline"} />
-          <HeroStat label="Last seen" value={heartbeat.replace(" ago", "")} />
-          <HeroStat label="Schema" value={worker?.schemaVersion ? `v${worker.schemaVersion}` : "—"} />
+      <DetailHero
+        title="Automation & settings"
+        subtitle={email ?? (isLiveMode ? "Session expired" : "Demo workspace")}
+        onBack={() => router.back()}
+      />
+
+      <View style={s.statusStrip}>
+        <View style={s.statusItem}>
+          <Text style={s.statusLabel}>Worker</Text>
+          <Text style={[s.statusValue, { color: workerLive ? t.ok : t.warn }]}>
+            {workerLive ? "Online" : "Offline"}
+          </Text>
         </View>
-      </ScreenHero>
+        <View style={s.statusDivider} />
+        <View style={s.statusItem}>
+          <Text style={s.statusLabel}>Last seen</Text>
+          <Text style={s.statusValue}>{heartbeat.replace(" ago", "")}</Text>
+        </View>
+        <View style={s.statusDivider} />
+        <View style={s.statusItem}>
+          <Text style={s.statusLabel}>Schema</Text>
+          <Text style={s.statusValue}>{worker?.schemaVersion ? `v${worker.schemaVersion}` : "—"}</Text>
+        </View>
+      </View>
 
       <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
 
@@ -343,7 +356,7 @@ export default function SettingsScreen() {
         </Pressable>
 
         <Text style={s.version}>
-          ReelFlow {Constants.expoConfig?.version ?? "1.0.0"} · {isLiveMode ? "live" : "demo"} mode
+          VELTRIX {Constants.expoConfig?.version ?? "1.0.0"} · {isLiveMode ? "live" : "demo"} mode
         </Text>
         <View style={{ height: 110 }} />
       </ScrollView>
@@ -354,8 +367,21 @@ export default function SettingsScreen() {
 const useStyles = (t: Palette) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: t.bg },
-    content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, gap: spacing.s, paddingTop: spacing.s },
-    heroStats: { flexDirection: "row", gap: spacing.s },
+    content: { paddingHorizontal: spacing.l, paddingBottom: spacing.xl, gap: spacing.s, paddingTop: spacing.m },
+    statusStrip: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: spacing.l,
+      paddingVertical: spacing.m,
+      backgroundColor: t.surface,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: t.border,
+    },
+    statusItem: { flex: 1, alignItems: "center", gap: 2 },
+    statusLabel: { color: t.muted, fontSize: 10.5 },
+    statusValue: { color: t.text, fontSize: 12.5, fontWeight: "600" },
+    statusDivider: { width: 1, height: 22, backgroundColor: t.border },
     row: { flexDirection: "row", alignItems: "center", gap: spacing.m, paddingVertical: 10, paddingHorizontal: 8 },
     rowIcon: { width: 32, height: 32, borderRadius: 10, borderWidth: 1, alignItems: "center", justifyContent: "center" },
     rowLabel: { color: t.text, fontSize: 14, fontWeight: "600" },

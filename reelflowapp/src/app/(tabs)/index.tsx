@@ -1,26 +1,34 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import {
-  AlertTriangle,
+  Bell,
+  CalendarDays,
+  CheckCircle2,
   ChevronRight,
-  Moon,
+  Film,
+  ListChecks,
+  Menu,
   Play,
+  Plus,
   Radio,
-  RefreshCw,
-  Sun,
+  Send,
+  Sparkles,
+  Store,
+  XCircle,
 } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { GlassCard, SectionHead } from "@/components/glass";
-import { HeroAction, HeroPill, HeroStat, ScreenHero } from "@/components/hero";
+import { AppDrawer } from "@/components/drawer";
 import { Avatar, EmptyState, Reveal, Skeleton, StatusChip } from "@/components/ui";
-import { requestRun } from "@/lib/account";
+import { listLogs, requestRun, type LogEntry } from "@/lib/account";
 import {
   getBrands,
   getOverview,
   getQueue,
   getWorkerStatus,
+  getSessionEmail,
   type Brand,
   type Overview,
   type QueueItem,
@@ -28,8 +36,41 @@ import {
 } from "@/lib/api";
 import { spacing, useTheme, type Palette } from "@/lib/theme";
 
+function Metric({
+  icon,
+  value,
+  label,
+  context,
+  tone,
+}: {
+  icon: React.ReactNode;
+  value: string;
+  label: string;
+  context?: string;
+  tone?: string;
+}) {
+  const t = useTheme().palette;
+  const s = useMemo(() => makeStyles(t), [t]);
+  return (
+    <GlassCard padding={14} style={s.metric}>
+      <View style={[s.metricIcon, { backgroundColor: `${tone ?? t.accent}14` }]}>{icon}</View>
+      <Text style={[s.metricValue, tone ? { color: tone } : null]} numberOfLines={1}>
+        {value}
+      </Text>
+      <Text style={s.metricLabel} numberOfLines={1}>
+        {label}
+      </Text>
+      {context ? (
+        <Text style={s.metricContext} numberOfLines={1}>
+          {context}
+        </Text>
+      ) : null}
+    </GlassCard>
+  );
+}
+
 export default function HomeScreen() {
-  const { palette: t, toggle: toggleTheme, mode } = useTheme();
+  const { palette: t } = useTheme();
   const s = useMemo(() => makeStyles(t), [t]);
   const router = useRouter();
 
@@ -37,21 +78,28 @@ export default function HomeScreen() {
   const [queue, setQueue] = useState<QueueItem[] | null>(null);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [worker, setWorker] = useState<WorkerStatus | null>(null);
+  const [logs, setLogs] = useState<LogEntry[]>([]);
+  const [email, setEmail] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [runBusy, setRunBusy] = useState(false);
   const [runNote, setRunNote] = useState("");
+  const [drawer, setDrawer] = useState(false);
 
   const load = useCallback(async () => {
-    const [o, q, b, w] = await Promise.all([
+    const [o, q, b, w, l, mail] = await Promise.all([
       getOverview().catch(() => null),
       getQueue().catch(() => []),
       getBrands().catch(() => []),
       getWorkerStatus().catch(() => null),
+      listLogs({ from: 0, to: 2 }).catch(() => []),
+      getSessionEmail().catch(() => null),
     ]);
     setOverview(o);
-    setQueue(q.slice(0, 8));
+    setQueue(q.slice(0, 5));
     setBrands(b);
     setWorker(w);
+    setLogs(l);
+    setEmail(mail);
   }, []);
 
   useFocusEffect(
@@ -72,7 +120,7 @@ export default function HomeScreen() {
     try {
       await requestRun();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      setRunNote("Run requested — the worker starts within a minute when online.");
+      setRunNote("Run requested — the worker starts within a minute.");
     } catch (err) {
       setRunNote(err instanceof Error ? err.message : String(err));
     } finally {
@@ -89,66 +137,54 @@ export default function HomeScreen() {
     return `${Math.floor(mins / 60)}h ago`;
   })();
 
-  const successLabel =
-    overview?.successRate != null ? `${Math.round(overview.successRate * 100)}%` : "—";
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const today = new Date().toLocaleDateString(undefined, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+
+  const workspace = brands.length === 1 ? brands[0].name : "All brands";
 
   return (
-    <View style={s.safe}>
-      <ScreenHero
-        eyebrow={workerLive ? "Automation live" : "Automation idle"}
-        title="ReelFlow"
-        subtitle={
-          overview
-            ? `${overview.brands} brand${overview.brands === 1 ? "" : "s"} · ${overview.queued} in queue · ${overview.uploadedToday} published today`
-            : "Reading your pipeline…"
-        }
-        right={
-          <>
-            <HeroAction label="Refresh" onPress={refresh}>
-              <RefreshCw size={15} color="#FFFFFF" />
-            </HeroAction>
-            <HeroAction
-              label={mode === "atlas" ? "Switch to dark theme" : "Switch to light theme"}
-              onPress={() => toggleTheme()}
-            >
-              {mode === "atlas" ? (
-                <Moon size={15} color="#FFFFFF" />
-              ) : (
-                <Sun size={15} color="#FFFFFF" />
-              )}
-            </HeroAction>
-          </>
-        }
-      >
-        <View style={s.statRow}>
-          {overview ? (
-            <>
-              <HeroStat label="Queued" value={String(overview.queued)} />
-              <HeroStat label="Last 24h" value={String(overview.uploadedToday)} />
-              <HeroStat label="Failed" value={String(overview.failed)} />
-              <HeroStat label="Success" value={successLabel} />
-            </>
-          ) : (
-            [0, 1, 2, 3].map((i) => (
-              <View key={i} style={s.statSkeleton}>
-                <Skeleton height={20} />
-                <Skeleton height={8} style={{ marginTop: 6 }} />
-              </View>
-            ))
-          )}
+    <SafeAreaView style={s.safe} edges={["top"]}>
+      {/* ---------------------------------------------------------- app bar -- */}
+      <View style={s.appBar}>
+        <Pressable
+          onPress={() => setDrawer(true)}
+          style={s.iconBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Open navigation"
+        >
+          <Menu size={18} color={t.text} />
+        </Pressable>
+        <View style={{ flex: 1 }}>
+          <Text style={s.appBarTitle} numberOfLines={1}>
+            {workspace}
+          </Text>
+          <Text style={s.appBarSub} numberOfLines={1}>
+            {workerLive ? "Automation running" : "Automation idle"}
+          </Text>
         </View>
-        <View style={s.heroActions}>
-          <HeroPill
-            label={runBusy ? "Starting…" : "Run now"}
-            onPress={runNow}
-            icon={<Play size={12} color="#3B2FA8" fill="#3B2FA8" />}
-          />
-          <Pressable onPress={() => router.push("/(tabs)/queue")} style={s.heroLink}>
-            <Text style={s.heroLinkText}>Open queue</Text>
-            <ChevronRight size={13} color="rgba(255,255,255,0.9)" />
-          </Pressable>
-        </View>
-      </ScreenHero>
+        <Pressable
+          onPress={() => router.push("/activity")}
+          style={s.iconBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Open activity log"
+        >
+          <Bell size={17} color={t.text} />
+        </Pressable>
+        <Pressable
+          onPress={() => router.push("/account")}
+          accessibilityRole="button"
+          accessibilityLabel="Open profile"
+        >
+          <View style={s.avatar}>
+            <Text style={s.avatarText}>{(email ?? "V").slice(0, 1).toUpperCase()}</Text>
+          </View>
+        </Pressable>
+      </View>
 
       <ScrollView
         contentContainerStyle={s.content}
@@ -162,139 +198,212 @@ export default function HomeScreen() {
           />
         }
       >
-        <Animated.View entering={FadeInDown.duration(320)}>
-          <GlassCard padding={14}>
-            <View style={s.workerRow}>
-              <View
-                style={[
-                  s.workerIcon,
-                  {
-                    backgroundColor: workerLive ? `${t.ok}18` : `${t.warn}18`,
-                    borderColor: workerLive ? `${t.ok}44` : `${t.warn}44`,
-                  },
-                ]}
-              >
-                <Radio size={15} color={workerLive ? t.ok : t.warn} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={s.workerTitle}>
-                  {workerLive ? "Worker online" : "Worker offline"}
-                </Text>
-                <Text style={s.workerHint}>
-                  Last heartbeat {heartbeat}
-                  {worker?.schemaVersion ? ` · schema v${worker.schemaVersion}` : ""}
-                </Text>
-              </View>
-              <View
-                style={[
-                  s.workerBadge,
-                  { backgroundColor: workerLive ? `${t.ok}18` : `${t.warn}18` },
-                ]}
-              >
-                <Text style={[s.workerBadgeText, { color: workerLive ? t.ok : t.warn }]}>
-                  {workerLive ? "running" : worker?.seenSeconds != null ? "idle" : "no data"}
-                </Text>
-              </View>
-            </View>
-            {runNote ? (
-              <Text
-                style={[
-                  s.workerHint,
-                  {
-                    color: runNote.startsWith("Run requested") ? t.ok : t.err,
-                    marginTop: 8,
-                  },
-                ]}
-              >
-                {runNote}
-              </Text>
-            ) : null}
-          </GlassCard>
-        </Animated.View>
+        <View style={s.greeting}>
+          <Text style={s.greetingTitle}>{greeting}</Text>
+          <Text style={s.greetingSub}>{today}</Text>
+        </View>
 
-        {brands.length > 0 ? (
-          <>
-            <SectionHead
-              title="Brands"
-              right={
-                <Pressable onPress={() => router.push("/(tabs)/brands")} hitSlop={8}>
-                  <Text style={s.seeAll}>See all</Text>
-                </Pressable>
-              }
-            />
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={s.brandStrip}
-            >
-              {brands.map((b, i) => (
-                <Reveal key={b.id} delay={i * 40}>
-                  <Pressable
-                    onPress={() => router.push(`/brand/${b.id}`)}
-                    style={({ pressed }) => [s.brandCard, { opacity: pressed ? 0.85 : 1 }]}
-                  >
-                    <Avatar name={b.name} size={44} />
-                    <Text numberOfLines={1} style={s.brandName}>
-                      {b.name}
-                    </Text>
-                    <View style={s.brandMetaRow}>
-                      <View
-                        style={[
-                          s.brandDot,
-                          { backgroundColor: b.paused ? t.warn : t.ok },
-                        ]}
-                      />
-                      <Text style={s.brandMeta}>
-                        {b.paused ? "paused" : `${b.videos_per_day}/day`}
-                      </Text>
-                    </View>
-                  </Pressable>
-                </Reveal>
-              ))}
-            </ScrollView>
-          </>
+        {/* --------------------------------------------------- quick actions -- */}
+        <View style={s.quickRow}>
+          <Pressable
+            onPress={runNow}
+            disabled={runBusy}
+            style={({ pressed }) => [s.quickPrimary, { opacity: pressed || runBusy ? 0.85 : 1 }]}
+          >
+            <Play size={14} color="#FFFFFF" fill="#FFFFFF" />
+            <Text style={s.quickPrimaryText}>{runBusy ? "Starting…" : "Run automation"}</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => router.push("/brand/new")}
+            style={({ pressed }) => [s.quickChip, { opacity: pressed ? 0.8 : 1 }]}
+          >
+            <Plus size={13} color={t.text} />
+            <Text style={s.quickChipText}>Brand</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => router.push("/(tabs)/queue")}
+            style={({ pressed }) => [s.quickChip, { opacity: pressed ? 0.8 : 1 }]}
+          >
+            <Film size={13} color={t.text} />
+            <Text style={s.quickChipText}>Content</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => router.push("/(tabs)/calendar")}
+            style={({ pressed }) => [s.quickChip, { opacity: pressed ? 0.8 : 1 }]}
+          >
+            <CalendarDays size={13} color={t.text} />
+            <Text style={s.quickChipText}>Calendar</Text>
+          </Pressable>
+        </View>
+        {runNote ? (
+          <Text
+            style={[
+              s.note,
+              { color: runNote.startsWith("Run requested") ? t.ok : t.err },
+            ]}
+          >
+            {runNote}
+          </Text>
         ) : null}
 
+        {/* -------------------------------------------------------- metrics -- */}
+        {overview ? (
+          <View style={s.metricRow}>
+            <Metric
+              icon={<Film size={14} color={t.accent} />}
+              value={String(overview.queued)}
+              label="Queued"
+              context="waiting to publish"
+            />
+            <Metric
+              icon={<CheckCircle2 size={14} color={t.ok} />}
+              value={String(overview.uploadedToday)}
+              label="Published"
+              context="last 24 hours"
+              tone={t.text}
+            />
+          </View>
+        ) : (
+          <View style={s.metricRow}>
+            {[0, 1].map((i) => (
+              <GlassCard key={i} padding={14} style={s.metric}>
+                <Skeleton height={16} width={28} />
+                <Skeleton height={20} style={{ marginTop: 8 }} />
+                <Skeleton height={9} style={{ marginTop: 6 }} />
+              </GlassCard>
+            ))}
+          </View>
+        )}
+        {overview ? (
+          <View style={s.metricRow}>
+            <Metric
+              icon={<XCircle size={14} color={overview.failed ? t.err : t.muted} />}
+              value={String(overview.failed)}
+              label="Failed"
+              context={overview.failed ? "needs attention" : "all clear"}
+              tone={overview.failed ? t.err : t.text}
+            />
+            <Metric
+              icon={<Send size={14} color={t.accent3} />}
+              value={overview.successRate != null ? `${Math.round(overview.successRate * 100)}%` : "N/A"}
+              label="Success rate"
+              context={overview.successRate != null ? "across platforms" : "no data yet"}
+              tone={t.text}
+            />
+          </View>
+        ) : null}
+
+        {/* --------------------------------------------------------- worker -- */}
+        <GlassCard padding={14}>
+          <View style={s.workerRow}>
+            <View
+              style={[
+                s.workerIcon,
+                {
+                  backgroundColor: workerLive ? `${t.ok}14` : `${t.warn}14`,
+                },
+              ]}
+            >
+              <Radio size={15} color={workerLive ? t.ok : t.warn} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.workerTitle}>
+                Worker {workerLive ? "online" : "offline"}
+              </Text>
+              <Text style={s.workerHint}>
+                Last heartbeat {heartbeat}
+                {worker?.schemaVersion ? ` · schema v${worker.schemaVersion}` : ""}
+              </Text>
+            </View>
+            <Pressable onPress={() => router.push("/settings")} hitSlop={8}>
+              <ChevronRight size={16} color={t.faint} />
+            </Pressable>
+          </View>
+        </GlassCard>
+
+        {/* --------------------------------------------------------- brands -- */}
         <SectionHead
-          title="Up next"
+          title="Active brands"
           right={
-            <Pressable onPress={() => router.push("/(tabs)/queue")} hitSlop={8}>
-              <Text style={s.seeAll}>See all</Text>
+            <Pressable onPress={() => router.push("/(tabs)/brands")} hitSlop={8}>
+              <Text style={s.seeAll}>View all</Text>
             </Pressable>
           }
         />
+        {brands.length === 0 ? (
+          <GlassCard padding={16}>
+            <Text style={s.emptyText}>
+              No brands yet. Create one to start collecting and publishing content.
+            </Text>
+            <Pressable onPress={() => router.push("/brand/new")} style={s.emptyCta}>
+              <Plus size={13} color="#FFFFFF" />
+              <Text style={s.emptyCtaText}>Create brand</Text>
+            </Pressable>
+          </GlassCard>
+        ) : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.brandStrip}>
+            {brands.map((b, i) => (
+              <Reveal key={b.id} delay={i * 30}>
+                <Pressable
+                  onPress={() => router.push(`/brand/${b.id}`)}
+                  style={({ pressed }) => [s.brandCard, { opacity: pressed ? 0.85 : 1 }]}
+                >
+                  <View style={s.brandTop}>
+                    <Avatar name={b.name} size={34} ring={false} />
+                    <View
+                      style={[
+                        s.brandDot,
+                        { backgroundColor: b.paused ? t.warn : t.ok },
+                      ]}
+                    />
+                  </View>
+                  <Text numberOfLines={1} style={s.brandName}>
+                    {b.name}
+                  </Text>
+                  <Text style={s.brandMeta}>
+                    {b.videos_per_day}/day · {b.enabled_platforms.length} platforms
+                  </Text>
+                </Pressable>
+              </Reveal>
+            ))}
+          </ScrollView>
+        )}
 
+        {/* ------------------------------------------------------ up next ---- */}
+        <SectionHead
+          title="Upcoming content"
+          right={
+            <Pressable onPress={() => router.push("/(tabs)/queue")} hitSlop={8}>
+              <Text style={s.seeAll}>View all</Text>
+            </Pressable>
+          }
+        />
         {queue === null ? (
           [0, 1, 2].map((i) => (
-            <View key={i} style={s.item}>
-              <GlassCard padding={14}>
-                <View style={s.itemRow}>
-                  <Skeleton width={38} height={38} style={{ borderRadius: 19 }} />
-                  <View style={s.itemBody}>
-                    <Skeleton height={13} />
-                    <Skeleton height={10} style={{ marginTop: 8, width: "55%" }} />
-                  </View>
-                </View>
-              </GlassCard>
-            </View>
+            <GlassCard key={i} padding={12} style={{ marginBottom: spacing.s }}>
+              <Skeleton height={13} />
+              <Skeleton height={10} width="45%" style={{ marginTop: 8 }} />
+            </GlassCard>
           ))
         ) : queue.length === 0 ? (
           <EmptyState
-            title="Nothing queued yet"
-            hint="The worker fills the queue from your TikTok profiles on its scrape cycle."
+            title="Queue is empty"
+            hint="The worker fills it from your TikTok profiles on the next scrape."
           />
         ) : (
           queue.map((item, index) => (
-            <Reveal key={item.id} delay={Math.min(index * 35, 240)} style={s.item}>
+            <Reveal key={item.id} delay={Math.min(index * 30, 150)}>
               <Pressable
                 onPress={() => router.push(`/video/${item.id}`)}
                 style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
               >
-                <GlassCard padding={13}>
+                <GlassCard padding={12} style={{ marginBottom: spacing.s }}>
                   <View style={s.itemRow}>
-                    <Avatar name={item.title || "RF"} size={38} ring={false} />
-                    <View style={s.itemBody}>
-                      <Text numberOfLines={2} style={s.itemTitle}>
+                    <View style={s.itemRank}>
+                      <Text style={s.itemRankText}>{index + 1}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text numberOfLines={1} style={s.itemTitle}>
                         {item.title || "(untitled)"}
                       </Text>
                       <View style={s.itemChips}>
@@ -302,9 +411,6 @@ export default function HomeScreen() {
                           item[p] ? <StatusChip key={p} status={item[p]!} /> : null,
                         )}
                       </View>
-                    </View>
-                    <View style={s.itemRank}>
-                      <Text style={s.itemRankText}>#{index + 1}</Text>
                     </View>
                     <ChevronRight size={15} color={t.faint} />
                   </View>
@@ -314,87 +420,170 @@ export default function HomeScreen() {
           ))
         )}
 
-        {overview && overview.failed > 0 ? (
-          <Reveal style={s.failNote}>
+        {/* ------------------------------------------------------ activity --- */}
+        {logs.length > 0 ? (
+          <>
+            <SectionHead
+              title="Recent activity"
+              right={
+                <Pressable onPress={() => router.push("/activity")} hitSlop={8}>
+                  <Text style={s.seeAll}>View all</Text>
+                </Pressable>
+              }
+            />
             <GlassCard padding={12}>
-              <View style={s.itemRow}>
-                <AlertTriangle size={14} color={t.err} />
-                <Text style={s.failText}>
-                  {overview.failed} failed upload{overview.failed === 1 ? "" : "s"} — retry from the
-                  web dashboard
-                </Text>
-              </View>
+              {logs.map((log, i) => (
+                <View key={log.id} style={[s.logRow, i > 0 && { borderTopWidth: 1, borderTopColor: t.border }]}>
+                  <Sparkles size={12} color={log.level === "error" ? t.err : t.muted} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.logText} numberOfLines={2}>
+                      {log.message}
+                    </Text>
+                    <Text style={s.logMeta}>
+                      {log.source} · {new Date(log.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    </Text>
+                  </View>
+                </View>
+              ))}
             </GlassCard>
-          </Reveal>
+          </>
         ) : null}
+
+        <View style={{ height: 96 }} />
       </ScrollView>
-    </View>
+
+      <AppDrawer
+        open={drawer}
+        onClose={() => setDrawer(false)}
+        email={email}
+        workspace={workspace}
+      />
+    </SafeAreaView>
   );
 }
 
 const makeStyles = (t: Palette) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: t.bg },
-    statRow: { flexDirection: "row", gap: 8 },
-    statSkeleton: {
-      flex: 1,
-      paddingVertical: 10,
-      paddingHorizontal: 12,
-      borderRadius: 12,
-      backgroundColor: "rgba(255,255,255,0.15)",
+    appBar: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: spacing.s,
+      paddingHorizontal: spacing.l,
+      paddingVertical: spacing.s,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: t.border,
+      backgroundColor: t.surface,
     },
-    heroActions: { flexDirection: "row", alignItems: "center", gap: spacing.m, marginTop: spacing.m },
-    heroLink: { flexDirection: "row", alignItems: "center", gap: 4 },
-    heroLinkText: { color: "rgba(255,255,255,0.9)", fontSize: 12.5, fontWeight: "700" },
-    content: { paddingHorizontal: spacing.xl, paddingBottom: 110, paddingTop: spacing.s, gap: spacing.s },
-    workerRow: { flexDirection: "row", alignItems: "center", gap: spacing.m },
-    workerIcon: {
+    iconBtn: {
       width: 36,
       height: 36,
-      borderRadius: 12,
-      borderWidth: 1,
+      borderRadius: 10,
       alignItems: "center",
       justifyContent: "center",
-    },
-    workerTitle: { color: t.text, fontSize: 13.5, fontWeight: "700" },
-    workerHint: { color: t.muted, fontSize: 11.5, marginTop: 2, lineHeight: 16 },
-    workerBadge: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
-    workerBadgeText: { fontSize: 10.5, fontWeight: "700" },
-    seeAll: { color: t.accent, fontSize: 12, fontWeight: "700" },
-    brandStrip: { gap: spacing.s, paddingBottom: spacing.s },
-    brandCard: {
-      width: 104,
-      padding: 12,
-      borderRadius: 16,
-      borderWidth: 1,
-      borderColor: t.border,
-      backgroundColor: t.surface,
-      alignItems: "center",
-      gap: 6,
-      shadowColor: t.shadow,
-      shadowOpacity: 0.05,
-      shadowRadius: 10,
-      shadowOffset: { width: 0, height: 3 },
-      elevation: 1,
-    },
-    brandName: { color: t.text, fontSize: 11.5, fontWeight: "700", maxWidth: 84 },
-    brandMetaRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-    brandDot: { width: 6, height: 6, borderRadius: 3 },
-    brandMeta: { color: t.muted, fontSize: 10 },
-    item: {},
-    itemRow: { flexDirection: "row", alignItems: "center", gap: spacing.m },
-    itemBody: { flex: 1, gap: 6 },
-    itemTitle: { color: t.text, fontSize: 13.5, fontWeight: "600", lineHeight: 18 },
-    itemChips: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
-    itemRank: {
-      paddingHorizontal: 8,
-      paddingVertical: 4,
-      borderRadius: 8,
       backgroundColor: t.surface2,
       borderWidth: 1,
       borderColor: t.border,
     },
-    itemRankText: { color: t.muted, fontSize: 10.5, fontWeight: "700" },
-    failNote: { marginTop: spacing.s },
-    failText: { color: t.muted, fontSize: 11.5, flex: 1, lineHeight: 16 },
+    appBarTitle: { color: t.text, fontSize: 14.5, fontWeight: "700", letterSpacing: -0.2 },
+    appBarSub: { color: t.muted, fontSize: 11, marginTop: 1 },
+    avatar: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      backgroundColor: `${t.accent}16`,
+      borderWidth: 1,
+      borderColor: `${t.accent}33`,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    avatarText: { color: t.accent, fontSize: 13, fontWeight: "700" },
+    content: { paddingHorizontal: spacing.l, paddingTop: spacing.m, paddingBottom: spacing.xl },
+    greeting: { marginBottom: spacing.m },
+    greetingTitle: { color: t.text, fontSize: 22, fontWeight: "700", letterSpacing: -0.5 },
+    greetingSub: { color: t.muted, fontSize: 12.5, marginTop: 2 },
+    quickRow: { flexDirection: "row", gap: spacing.s, alignItems: "center", flexWrap: "wrap" },
+    quickPrimary: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      backgroundColor: t.accent,
+      paddingHorizontal: 14,
+      height: 38,
+      borderRadius: 10,
+    },
+    quickPrimaryText: { color: "#FFFFFF", fontSize: 12.5, fontWeight: "600" },
+    quickChip: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      backgroundColor: t.surface,
+      borderWidth: 1,
+      borderColor: t.border,
+      paddingHorizontal: 11,
+      height: 38,
+      borderRadius: 10,
+    },
+    quickChipText: { color: t.text, fontSize: 12, fontWeight: "500" },
+    note: { fontSize: 11.5, marginTop: spacing.s, lineHeight: 16 },
+    metricRow: { flexDirection: "row", gap: spacing.s, marginTop: spacing.s },
+    metric: { flex: 1, minWidth: 0, gap: 2 },
+    metricIcon: {
+      width: 26,
+      height: 26,
+      borderRadius: 8,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 6,
+    },
+    metricValue: { color: t.text, fontSize: 24, fontWeight: "700", letterSpacing: -0.6 },
+    metricLabel: { color: t.text, fontSize: 11.5, fontWeight: "600" },
+    metricContext: { color: t.muted, fontSize: 10.5 },
+    workerRow: { flexDirection: "row", alignItems: "center", gap: spacing.m },
+    workerIcon: { width: 32, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+    workerTitle: { color: t.text, fontSize: 13, fontWeight: "600" },
+    workerHint: { color: t.muted, fontSize: 11, marginTop: 2 },
+    seeAll: { color: t.accent, fontSize: 11.5, fontWeight: "600" },
+    brandStrip: { gap: spacing.s, paddingBottom: spacing.s },
+    brandCard: {
+      width: 132,
+      padding: 12,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: t.border,
+      backgroundColor: t.surface,
+      gap: 6,
+    },
+    brandTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+    brandDot: { width: 7, height: 7, borderRadius: 4 },
+    brandName: { color: t.text, fontSize: 12, fontWeight: "600" },
+    brandMeta: { color: t.muted, fontSize: 10 },
+    emptyText: { color: t.muted, fontSize: 12.5, lineHeight: 18 },
+    emptyCta: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      alignSelf: "flex-start",
+      marginTop: spacing.m,
+      backgroundColor: t.accent,
+      paddingHorizontal: 12,
+      height: 34,
+      borderRadius: 9,
+    },
+    emptyCtaText: { color: "#FFFFFF", fontSize: 12, fontWeight: "600" },
+    itemRow: { flexDirection: "row", alignItems: "center", gap: spacing.m },
+    itemRank: {
+      width: 24,
+      height: 24,
+      borderRadius: 7,
+      backgroundColor: t.surface2,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    itemRankText: { color: t.muted, fontSize: 11, fontWeight: "600" },
+    itemTitle: { color: t.text, fontSize: 13, fontWeight: "500" },
+    itemChips: { flexDirection: "row", gap: 5, flexWrap: "wrap", marginTop: 5 },
+    logRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingVertical: 8 },
+    logText: { color: t.text, fontSize: 12, lineHeight: 17 },
+    logMeta: { color: t.faint, fontSize: 10.5, marginTop: 2, textTransform: "capitalize" },
   });

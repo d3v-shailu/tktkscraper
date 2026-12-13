@@ -11,7 +11,7 @@ import {
   View,
 } from "react-native";
 import { GlassCard } from "@/components/glass";
-import { HeroPill, ScreenHero } from "@/components/hero";
+import { CompactHeader, HeaderIcon } from "@/components/hero";
 import { InlineError } from "@/components/forms";
 import { Avatar, Badge, EmptyState, Label, Reveal, Skeleton } from "@/components/ui";
 import { listBrands, setBrandPaused, type Brand } from "@/lib/brands";
@@ -65,20 +65,17 @@ export default function BrandsScreen() {
 
   return (
     <View style={s.safe}>
-      <ScreenHero
-        eyebrow="Workspaces"
+      <CompactHeader
         title="Brands"
         subtitle={
           brands
-            ? `${active} active · ${brands.length - active} paused · ${brands.length} total`
+            ? `${active} active · ${brands.length - active} paused`
             : "Loading brands"
         }
-        right={
-          <HeroPill
-            label="New"
-            onPress={() => router.push("/brand/new")}
-            icon={<Plus size={14} color="#3B2FA8" strokeWidth={3} />}
-          />
+        actions={
+          <HeaderIcon label="Create brand" onPress={() => router.push("/brand/new")}>
+            <Plus size={16} color={t.text} />
+          </HeaderIcon>
         }
       />
 
@@ -179,7 +176,7 @@ export default function BrandsScreen() {
           ))
         )}
 
-        <View style={{ height: 110 }} />
+        <View style={{ height: 92 }} />
       </ScrollView>
     </View>
   );
@@ -188,7 +185,7 @@ export default function BrandsScreen() {
 const useStyles = (t: Palette) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: t.bg },
-    content: { paddingHorizontal: spacing.xl, gap: spacing.s, paddingTop: spacing.l },
+    content: { paddingHorizontal: spacing.l, gap: spacing.s, paddingTop: spacing.m },
     card: { gap: spacing.m },
     cardTop: { flexDirection: "row", alignItems: "center", gap: spacing.m },
     name: { color: t.text, fontSize: 15, fontWeight: "700", letterSpacing: -0.2 },

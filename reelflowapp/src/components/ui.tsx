@@ -1,4 +1,4 @@
-/** ReelFlow mobile UI kit — theme-aware (Solar/Lunar), Instagram/Facebook-flavoured.
+/** VELTRIX mobile UI kit — theme-aware (Solar/Lunar), Instagram/Facebook-flavoured.
  *  Panels, avatars with gradient story rings, like button, reveals, chips. */
 
 import { type LucideProps } from "lucide-react-native";
@@ -22,21 +22,38 @@ import { useTheme, spacing, type Palette } from "@/lib/theme";
 
 /* ------------------------------------------------------------------ logo -- */
 
-export function Logo({ size = 40, glow = true }: { size?: number; glow?: boolean }) {
+export function Logo({ size = 40, glow = false }: { size?: number; glow?: boolean }) {
   const { palette: t } = useTheme();
+  const navy = t.mode === "atlas" ? "#08132D" : "#F8FAFC";
+  const crimson = t.accent;
   return (
     <View
       style={[
         styles.logoWrap,
-        glow && { shadowColor: t.accent, shadowOpacity: 0.4, shadowRadius: 14, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
-        { width: size, height: size, borderRadius: size * 0.28, backgroundColor: t.surface, borderColor: t.border },
+        glow && {
+          shadowColor: crimson,
+          shadowOpacity: 0.28,
+          shadowRadius: 12,
+          shadowOffset: { width: 0, height: 2 },
+          elevation: 4,
+        },
+        {
+          width: size,
+          height: size,
+          borderRadius: size * 0.26,
+          backgroundColor: t.mode === "atlas" ? "#08132D" : "#111827",
+          borderColor: t.border,
+        },
       ]}
     >
       <Svg width={size} height={size} viewBox="0 0 40 40">
-        <Rect x="8" y="14" width="24" height="18" rx="4" stroke={t.accent} strokeWidth={2.4} fill="none" />
-        <Rect x="6" y="8" width="28" height="5" rx="2" stroke={t.accent2} strokeWidth={2.4} fill="none" transform="rotate(-8 20 10)" />
-        <Polygon points="17,19 26,23 17,27" fill={t.accent} />
-        <Circle cx="20" cy="21" r="16.5" stroke={t.accent2} strokeWidth={0.9} fill="none" opacity={0.5} />
+        {/* VELTRIX mark — a "V" cut from the brand block with a playback notch */}
+        <Polygon points="10,12 16,12 20,24 24,12 30,12 22.5,30 17.5,30" fill="#FFFFFF" />
+        <Polygon points="23.5,16.5 31,20.5 23.5,24.5" fill={crimson} />
+        <Rect x="10" y="33" width="20" height="2.6" rx="1.3" fill={crimson} opacity={0.9} />
+        <Rect x="10" y="6" width="7" height="2.2" rx="1.1" fill="#FFFFFF" opacity={0.55} />
+        <Rect x="19" y="6" width="11" height="2.2" rx="1.1" fill={crimson} opacity={0.85} />
+        <Rect x="20" y="0" width="0" height="0" fill={navy} />
       </Svg>
     </View>
   );

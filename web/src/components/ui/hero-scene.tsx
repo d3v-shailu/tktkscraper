@@ -112,9 +112,9 @@ function Shard({
 export default function HeroScene({ colors }: { colors?: SceneColors }) {
   const reduce = useReducedMotion();
   const animate = !reduce;
-  const ACCENT = colors?.accent ?? "#9b8cff";
-  const VIOLET = colors?.accent2 ?? "#2dd4bf";
-  const TEAL = colors?.accent3 ?? "#5fa8ff";
+  const ACCENT = colors?.accent ?? "#f04460";
+  const VIOLET = colors?.accent2 ?? "#d4143d";
+  const TEAL = colors?.accent3 ?? "#60a5fa";
   const C: SceneColors = { accent: ACCENT, accent2: VIOLET, accent3: TEAL };
 
   return (

@@ -1,8 +1,8 @@
-# ReelFlow Mobile
+# VELTRIX Mobile
 
-**Your content, on autopilot.**
+**Automate. Publish. Amplify.**
 
-React Native (Expo) companion app for the ReelFlow web dashboard — live queue,
+React Native (Expo) companion app for the VELTRIX web dashboard — live queue,
 brand controls and worker health in your pocket.
 
 ## Run it
@@ -20,7 +20,7 @@ Scan the QR code with **Expo Go** (Android/iOS) or press `a` / `i` for a simulat
 The app runs in **demo mode** out of the box (bundled sample data, simulated sign-in) so
 you can explore everything immediately.
 
-For **live mode** against your ReelFlow backend:
+For **live mode** against your VELTRIX backend:
 
 ```bash
 cp .env.example .env

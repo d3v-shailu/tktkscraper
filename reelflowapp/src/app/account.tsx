@@ -130,7 +130,7 @@ export default function AccountScreen() {
           </View>
           <View style={[s.aboutRow, { marginTop: 8 }]}>
             <Text style={s.version}>
-              ReelFlow {Constants.expoConfig?.version ?? "1.0.0"} · build{" "}
+              VELTRIX {Constants.expoConfig?.version ?? "1.0.0"} · build{" "}
               {Constants.expoConfig?.android?.versionCode ?? "dev"}
             </Text>
           </View>

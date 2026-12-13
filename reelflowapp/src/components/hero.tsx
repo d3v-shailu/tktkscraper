@@ -31,7 +31,7 @@ export function ScreenHero({
   const t = useTheme().palette;
   const insets = useSafeAreaInsets();
   const gradient: [string, string] =
-    t.mode === "atlas" ? [t.accent, "#8B7CF8"] : [t.accent, "#3F3A82"];
+    t.mode === "atlas" ? ["#08132D", "#17294F"] : ["#0A1224", "#16233F"];
 
   return (
     <LinearGradient
@@ -147,7 +147,7 @@ export function DetailHero({
   const t = useTheme().palette;
   const insets = useSafeAreaInsets();
   const gradient: [string, string] =
-    t.mode === "atlas" ? [t.accent, "#8B7CF8"] : [t.accent, "#3F3A82"];
+    t.mode === "atlas" ? ["#08132D", "#17294F"] : ["#0A1224", "#16233F"];
 
   return (
     <LinearGradient
@@ -181,13 +181,85 @@ export function DetailHero({
   );
 }
 
+/** Compact screen header for tab screens: title, subtitle and actions on the
+ *  surface colour with a hairline divider. No gradient band — the dashboard
+ *  stays calm and content gets the vertical space. */
+export function CompactHeader({
+  title,
+  subtitle,
+  actions,
+  below,
+}: {
+  title: string;
+  subtitle?: string;
+  actions?: ReactNode;
+  below?: ReactNode;
+}) {
+  const t = useTheme().palette;
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      style={[
+        styles.compact,
+        { paddingTop: insets.top + spacing.s, backgroundColor: t.surface, borderBottomColor: t.border },
+      ]}
+    >
+      <View style={styles.compactRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.compactTitle, { color: t.text }]} numberOfLines={1}>
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text style={[styles.compactSub, { color: t.muted }]} numberOfLines={1}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+        {actions ? <View style={styles.compactActions}>{actions}</View> : null}
+      </View>
+      {below}
+    </View>
+  );
+}
+
+/** Square icon button used in compact headers. */
+export function HeaderIcon({
+  children,
+  onPress,
+  label,
+}: {
+  children: ReactNode;
+  onPress: () => void;
+  label: string;
+}) {
+  const t = useTheme().palette;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={6}
+      style={({ pressed }) => [
+        styles.headIcon,
+        {
+          backgroundColor: t.surface2,
+          borderColor: t.border,
+          opacity: pressed ? 0.8 : 1,
+        },
+      ]}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   hero: {
     paddingHorizontal: spacing.xl,
     paddingBottom: spacing.l,
     borderBottomLeftRadius: radius.xl,
     borderBottomRightRadius: radius.xl,
-    borderBottomWidth: 1,
+    borderBottomWidth: 0,
     overflow: "hidden",
   },
   detailHero: {
@@ -212,19 +284,36 @@ const styles = StyleSheet.create({
   },
   detailTitle: { color: "#FFFFFF", fontSize: 16, fontWeight: "800", letterSpacing: -0.3 },
   detailSub: { color: "rgba(255,255,255,0.82)", fontSize: 11.5, marginTop: 2 },
+  compact: {
+    paddingHorizontal: spacing.l,
+    paddingBottom: spacing.s,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  compactRow: { flexDirection: "row", alignItems: "center", gap: spacing.s },
+  compactTitle: { fontSize: 20, fontWeight: "700", letterSpacing: -0.4 },
+  compactSub: { fontSize: 11.5, marginTop: 2 },
+  compactActions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  headIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   orb: { position: "absolute", backgroundColor: "#FFFFFF" },
-  orbA: { width: 220, height: 220, borderRadius: 110, opacity: 0.08, top: -90, right: -60 },
-  orbB: { width: 130, height: 130, borderRadius: 65, opacity: 0.06, bottom: -50, left: -30 },
+  orbA: { width: 200, height: 200, borderRadius: 100, opacity: 0.05, top: -80, right: -50 },
+  orbB: { width: 110, height: 110, borderRadius: 55, opacity: 0.04, bottom: -44, left: -26 },
   topRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.m },
   eyebrow: {
-    color: "rgba(255,255,255,0.72)",
+    color: "rgba(255,255,255,0.7)",
     fontSize: 10.5,
-    fontWeight: "700",
-    letterSpacing: 1.6,
+    fontWeight: "600",
+    letterSpacing: 1.2,
     textTransform: "uppercase",
     marginBottom: 4,
   },
-  title: { color: "#FFFFFF", fontSize: 25, fontWeight: "800", letterSpacing: -0.7 },
+  title: { color: "#FFFFFF", fontSize: 24, fontWeight: "700", letterSpacing: -0.5, lineHeight: 30 },
   subtitle: { color: "rgba(255,255,255,0.82)", fontSize: 12.5, marginTop: 4, lineHeight: 18 },
   right: { flexDirection: "row", alignItems: "center", gap: spacing.s, paddingTop: 2 },
   body: { marginTop: spacing.l },
@@ -247,24 +336,23 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 18,
   },
-  pillText: { color: "#3B2FA8", fontSize: 12.5, fontWeight: "800", letterSpacing: 0.1 },
+  pillText: { color: "#08132D", fontSize: 12.5, fontWeight: "700", letterSpacing: 0.1 },
   stat: {
     flex: 1,
     minWidth: 0,
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderRadius: radius.s,
-    backgroundColor: "rgba(255,255,255,0.15)",
+    backgroundColor: "rgba(255,255,255,0.10)",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.22)",
+    borderColor: "rgba(255,255,255,0.16)",
     gap: 2,
   },
-  statValue: { color: "#FFFFFF", fontSize: 20, fontWeight: "800", letterSpacing: -0.5 },
+  statValue: { color: "#FFFFFF", fontSize: 19, fontWeight: "700", letterSpacing: -0.3 },
   statLabel: {
-    color: "rgba(255,255,255,0.78)",
-    fontSize: 9.5,
-    fontWeight: "700",
-    letterSpacing: 1,
-    textTransform: "uppercase",
+    color: "rgba(255,255,255,0.75)",
+    fontSize: 10,
+    fontWeight: "600",
+    letterSpacing: 0.3,
   },
 });

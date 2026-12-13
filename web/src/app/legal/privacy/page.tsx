@@ -5,7 +5,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
     title: "1. What we collect",
     body: [
       "Account data: your email address and authentication identifiers, provided by the sign-up flow.",
-      "Workspace data: the brands, TikTok profiles, queued videos, publishing statuses, run history and logs you create while using ReelFlow.",
+      "Workspace data: the brands, TikTok profiles, queued videos, publishing statuses, run history and logs you create while using VELTRIX.",
       "Connection metadata: non-secret details of the platforms you connect (page ids, channel titles). Platform tokens and API keys are stored encrypted (AES-256-GCM) and are never displayed again after entry.",
       "Usage data: counters shown on your billing page (uploads this month) and standard web server logs.",
     ],
@@ -49,7 +49,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
   },
 ];
 
-export const metadata = { title: "Privacy policy — ReelFlow" };
+export const metadata = { title: "Privacy policy — VELTRIX" };
 
 export default function PrivacyPage() {
   return (

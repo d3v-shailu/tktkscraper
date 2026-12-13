@@ -68,7 +68,7 @@ function LoginForm() {
           <Clapperboard size={16} />
         </span>
         <div>
-          <p className="kicker">ReelFlow</p>
+          <p className="kicker">VELTRIX</p>
           <h1 className="text-lg font-semibold leading-tight">
             {mode === "signin" ? "Sign in" : "Create account"}
           </h1>

@@ -179,7 +179,7 @@ export default function OverviewPage() {
           />
           <div className="relative flex flex-wrap items-start justify-between gap-6">
             <div className="min-w-0 max-w-2xl">
-              <p className="kicker">ReelFlow · command center</p>
+              <p className="kicker">VELTRIX · command center</p>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight md:text-4xl">
                 Your short-video <span className="text-gradient">autopilot</span>
               </h1>
