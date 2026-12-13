@@ -38,6 +38,25 @@ _SYSTEM_PROMPT = (
 )
 
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.MULTILINE)
+_THINK = re.compile(r"<think>.*?</think>", re.DOTALL)
+
+
+def _content_text(message: dict[str, Any]) -> str:
+    """Best-effort text extraction from a chat-completion message.
+
+    Plain strings pass through; content-parts arrays (some models and routers
+    return [{"type": "text", "text": "..."}]) are joined. Anything else -
+    including reasoning models that return null after burning the whole token
+    budget on thinking - comes back empty so the caller raises a clear error."""
+    content = message.get("content")
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "".join(
+            part["text"] for part in content
+            if isinstance(part, dict) and isinstance(part.get("text"), str)
+        )
+    return ""
 
 
 class AIError(ReelflowError):
@@ -130,7 +149,7 @@ class OpenAICompatibleProvider:
                 {"role": "system", "content": _SYSTEM_PROMPT},
                 {"role": "user", "content": user_prompt},
             ],
-            "max_tokens": 400,
+            "max_tokens": 1200,
             "temperature": 0.7,
         }
         try:
@@ -146,9 +165,17 @@ class OpenAICompatibleProvider:
                 pass
             raise AIError(f"{self.name}: HTTP {response.status_code} {detail}".strip())
         try:
-            content = response.json()["choices"][0]["message"]["content"]
+            message = response.json()["choices"][0]["message"]
         except (ValueError, KeyError, IndexError, TypeError) as exc:
             raise AIError(f"{self.name}: unexpected response shape") from exc
-        if not isinstance(content, str):
-            raise AIError(f"{self.name}: model content was not text")
-        return parse_model_output(content)
+        content = _content_text(message)
+        if not content.strip():
+            if isinstance(message.get("reasoning_content"), str):
+                # Reasoning models burn max_tokens on thinking before writing
+                # anything - surface that instead of a generic failure.
+                raise AIError(
+                    f"{self.name}: model spent its whole token budget reasoning "
+                    "and returned no text - pick a non-reasoning model"
+                )
+            raise AIError(f"{self.name}: model returned no text")
+        return parse_model_output(_THINK.sub("", content))
