@@ -43,7 +43,7 @@ import {
   type QueueMode,
 } from "@/lib/brands";
 import { isLiveMode } from "@/lib/supabase";
-import { radius, spacing, useTheme, type Palette } from "@/lib/theme";
+import { font, radius, spacing, useTheme, type Palette } from "@/lib/theme";
 
 const PLATFORM_LABEL: Record<string, string> = {
   youtube: "YouTube",
@@ -569,7 +569,7 @@ const useStyles = (t: Palette) =>
     content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.s, paddingTop: spacing.l },
     readonly: { color: t.muted },
     timesHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-    link: { color: t.accent, fontSize: 12, fontWeight: "700" },
+    link: { color: t.accent, fontSize: 12, fontWeight: "700", fontFamily: font.bold },
     timeChips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
     timeChip: {
       flexDirection: "row",
@@ -580,14 +580,14 @@ const useStyles = (t: Palette) =>
       paddingHorizontal: 10,
       height: 32,
     },
-    timeChipText: { color: t.text, fontSize: 12.5, fontWeight: "600" },
-    emptyTimes: { color: t.muted, fontSize: 12.5, lineHeight: 18 },
+    timeChipText: { color: t.text, fontSize: 12.5, fontWeight: "600", fontFamily: font.semiBold },
+    emptyTimes: { color: t.muted, fontSize: 12.5, lineHeight: 18 , fontFamily: font.regular },
     addTimeRow: { flexDirection: "row", alignItems: "center", gap: spacing.s },
-    warn: { color: t.warn, fontSize: 11.5, lineHeight: 17 },
+    warn: { color: t.warn, fontSize: 11.5, lineHeight: 17 , fontFamily: font.regular },
     platformGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.s },
     profileRow: { flexDirection: "row", alignItems: "center", gap: spacing.m },
-    profileName: { color: t.text, fontSize: 13.5, fontWeight: "600" },
-    profileMeta: { color: t.faint, fontSize: 11, marginTop: 2 },
+    profileName: { color: t.text, fontSize: 13.5, fontWeight: "600", fontFamily: font.semiBold },
+    profileMeta: { color: t.faint, fontSize: 11, marginTop: 2 , fontFamily: font.regular },
     deleteRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -600,5 +600,5 @@ const useStyles = (t: Palette) =>
       borderColor: `${t.err}44`,
       backgroundColor: `${t.err}0F`,
     },
-    deleteText: { color: t.err, fontSize: 13, fontWeight: "700" },
+    deleteText: { color: t.err, fontSize: 13, fontWeight: "700", fontFamily: font.bold },
   });

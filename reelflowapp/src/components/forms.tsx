@@ -14,7 +14,7 @@ import {
   type TextInputProps,
 } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
-import { radius, spacing, useTheme, type Palette } from "@/lib/theme";
+import { font, radius, spacing, useTheme, type Palette } from "@/lib/theme";
 
 export function Field({
   label,
@@ -175,9 +175,9 @@ export function ToggleRow({
       style={styles.toggleRow}
     >
       <View style={{ flex: 1 }}>
-        <Text style={{ color: t.text, fontSize: 14, fontWeight: "600" }}>{label}</Text>
+        <Text style={{ color: t.text, fontSize: 14, fontWeight: "600", fontFamily: font.semiBold }}>{label}</Text>
         {hint ? (
-          <Text style={{ color: t.muted, fontSize: 12, marginTop: 2 }}>{hint}</Text>
+          <Text style={{ color: t.muted, fontSize: 12, marginTop: 2 , fontFamily: font.regular }}>{hint}</Text>
         ) : null}
       </View>
       <View
@@ -226,7 +226,7 @@ export function Stepper({
       >
         <Minus size={16} color={t.text} />
       </Pressable>
-      <Text style={{ color: t.text, fontSize: 15, fontWeight: "700", minWidth: 54, textAlign: "center" }}>
+      <Text style={{ color: t.text, fontSize: 15, fontWeight: "700", fontFamily: font.bold, minWidth: 54, textAlign: "center" }}>
         {value}
         {suffix ? ` ${suffix}` : ""}
       </Text>
@@ -268,7 +268,7 @@ export function CheckRow({
       >
         {checked ? <Check size={11} color="#FFFFFF" strokeWidth={3} /> : null}
       </View>
-      <Text style={{ color: checked ? t.text : t.muted, fontSize: 13, fontWeight: "600" }}>{label}</Text>
+      <Text style={{ color: checked ? t.text : t.muted, fontSize: 13, fontWeight: "600", fontFamily: font.semiBold }}>{label}</Text>
     </Pressable>
   );
 }
@@ -301,8 +301,8 @@ export function makeFieldStyles(t: Palette) {
 
 const styles = StyleSheet.create({
   field: { gap: 6 },
-  fieldLabel: { fontSize: 11, fontWeight: "700", letterSpacing: 1.1, textTransform: "uppercase" },
-  hint: { fontSize: 12, lineHeight: 17 },
+  fieldLabel: { fontSize: 11, fontWeight: "700", fontFamily: font.bold, letterSpacing: 1.1, textTransform: "uppercase" },
+  hint: { fontSize: 12, lineHeight: 17 , fontFamily: font.regular },
   input: {
     borderWidth: 1,
     borderRadius: radius.s,
@@ -320,7 +320,7 @@ const styles = StyleSheet.create({
     minHeight: 50,
     paddingHorizontal: spacing.l,
   },
-  buttonText: { fontSize: 15, fontWeight: "700" },
+  buttonText: { fontSize: 15, fontWeight: "700", fontFamily: font.bold },
   segment: {
     flexDirection: "row",
     padding: 4,
@@ -338,8 +338,8 @@ const styles = StyleSheet.create({
     borderColor: "transparent",
     minHeight: 40,
   },
-  segmentText: { fontSize: 12.5, fontWeight: "600" },
-  segmentTextActive: { fontWeight: "700" },
+  segmentText: { fontSize: 12.5, fontWeight: "600", fontFamily: font.semiBold },
+  segmentTextActive: { fontWeight: "700", fontFamily: font.bold },
   toggleRow: { flexDirection: "row", alignItems: "center", gap: spacing.m, minHeight: 48 },
   switchTrack: { width: 40, height: 22, borderRadius: 11, borderWidth: 1, justifyContent: "center" },
   switchKnob: { width: 16, height: 16, borderRadius: 8 },

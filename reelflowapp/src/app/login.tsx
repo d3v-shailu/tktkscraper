@@ -20,7 +20,7 @@ import { Logo, PulseDot, Reveal } from "@/components/ui";
 import { sendPasswordReset } from "@/lib/account";
 import { signIn, signUp } from "@/lib/api";
 import { isLiveMode } from "@/lib/supabase";
-import { radius, spacing, TAGLINE, useTheme, type Palette } from "@/lib/theme";
+import { font, radius, spacing, TAGLINE, useTheme, type Palette } from "@/lib/theme";
 
 type Mode = "signin" | "signup" | "reset";
 
@@ -234,16 +234,16 @@ const makeStyles = (t: Palette) =>
       gap: spacing.xl,
     },
     brandRow: { flexDirection: "row", alignItems: "center", gap: spacing.l },
-    brandName: { color: t.text, fontSize: 28, fontWeight: "800", letterSpacing: -0.8 },
-    tagline: { color: t.muted, fontSize: 13, marginTop: 2 },
+    brandName: { color: t.text, fontSize: 28, fontWeight: "700", letterSpacing: -0.8 , fontFamily: font.regular },
+    tagline: { color: t.muted, fontSize: 13, marginTop: 2 , fontFamily: font.regular },
     card: { gap: spacing.l },
-    cardTitle: { color: t.text, fontSize: 18, fontWeight: "700", letterSpacing: -0.3 },
-    cardHint: { color: t.muted, fontSize: 13, lineHeight: 19 },
+    cardTitle: { color: t.text, fontSize: 18, fontWeight: "700", fontFamily: font.bold, letterSpacing: -0.3 },
+    cardHint: { color: t.muted, fontSize: 13, lineHeight: 19 , fontFamily: font.regular },
     back: { flexDirection: "row", alignItems: "center", gap: 6 },
-    backText: { color: t.muted, fontSize: 12.5, fontWeight: "600" },
+    backText: { color: t.muted, fontSize: 12.5, fontWeight: "600", fontFamily: font.semiBold },
     modeRow: { flexDirection: "row", gap: spacing.xl },
     modeBtnWrap: { alignItems: "center", paddingBottom: 2 },
-    modeBtn: { color: t.muted, fontSize: 15, fontWeight: "600", paddingBottom: 6 },
+    modeBtn: { color: t.muted, fontSize: 15, fontWeight: "600", fontFamily: font.semiBold, paddingBottom: 6 },
     modeBtnActive: { color: t.text },
     modeUnderline: {
       height: 2,
@@ -264,11 +264,11 @@ const makeStyles = (t: Palette) =>
       paddingHorizontal: spacing.l,
       height: 52,
     },
-    input: { flex: 1, color: t.text, fontSize: 15, paddingVertical: 0 },
+    input: { flex: 1, color: t.text, fontSize: 15, paddingVertical: 0 , fontFamily: font.regular },
     forgot: { alignSelf: "center", paddingVertical: 4 },
-    forgotText: { color: t.muted, fontSize: 12.5, fontWeight: "600" },
+    forgotText: { color: t.muted, fontSize: 12.5, fontWeight: "600", fontFamily: font.semiBold },
     footerBox: { alignItems: "center", gap: spacing.s },
     modeBadgeRow: { flexDirection: "row", alignItems: "center", gap: spacing.s },
-    modeText: { color: t.muted, fontSize: 12 },
-    legal: { color: t.faint, fontSize: 11, textAlign: "center", maxWidth: 300 },
+    modeText: { color: t.muted, fontSize: 12 , fontFamily: font.regular },
+    legal: { color: t.faint, fontSize: 11, textAlign: "center", maxWidth: 300 , fontFamily: font.regular },
   });

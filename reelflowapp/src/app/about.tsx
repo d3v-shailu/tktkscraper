@@ -9,7 +9,7 @@ import { Logo } from "@/components/ui";
 import { PrimaryButton } from "@/components/forms";
 import { webRoutes } from "@/lib/config";
 import { isLiveMode } from "@/lib/supabase";
-import { spacing, TAGLINE, useTheme, type Palette } from "@/lib/theme";
+import { font, spacing, TAGLINE, useTheme, type Palette } from "@/lib/theme";
 
 export default function AboutScreen() {
   const t = useTheme().palette;
@@ -75,11 +75,11 @@ const makeStyles = (t: Palette) =>
     safe: { flex: 1, backgroundColor: t.bg },
     content: { paddingHorizontal: spacing.l, paddingBottom: spacing.xxl, gap: spacing.s, paddingTop: spacing.l },
     brand: { flexDirection: "row", alignItems: "center", gap: spacing.m, marginBottom: spacing.m },
-    name: { color: t.text, fontSize: 22, fontWeight: "700", letterSpacing: 1.5 },
-    tagline: { color: t.muted, fontSize: 12, marginTop: 2 },
-    body: { color: t.muted, fontSize: 13, lineHeight: 20 },
-    bullet: { color: t.muted, fontSize: 12.5, lineHeight: 21 },
+    name: { color: t.text, fontSize: 22, fontWeight: "700", fontFamily: font.bold, letterSpacing: 1.5 },
+    tagline: { color: t.muted, fontSize: 12, marginTop: 2 , fontFamily: font.regular },
+    body: { color: t.muted, fontSize: 13, lineHeight: 20 , fontFamily: font.regular },
+    bullet: { color: t.muted, fontSize: 12.5, lineHeight: 21 , fontFamily: font.regular },
     kv: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 5 },
-    k: { color: t.muted, fontSize: 12.5 },
-    v: { color: t.text, fontSize: 12.5, fontWeight: "600" },
+    k: { color: t.muted, fontSize: 12.5 , fontFamily: font.regular },
+    v: { color: t.text, fontSize: 12.5, fontWeight: "600", fontFamily: font.semiBold },
   });

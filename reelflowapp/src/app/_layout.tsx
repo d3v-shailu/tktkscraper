@@ -1,4 +1,5 @@
 import { Stack } from "expo-router";
+import { useFonts } from "@expo-google-fonts/manrope";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
@@ -6,6 +7,12 @@ import { StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { LaunchScreen } from "@/components/launch";
+import {
+  Manrope_400Regular,
+  Manrope_500Medium,
+  Manrope_600SemiBold,
+  Manrope_700Bold,
+} from "@expo-google-fonts/manrope";
 import { BootProvider, useBoot } from "@/lib/boot";
 import { ThemeProvider, useTheme } from "@/lib/theme";
 
@@ -17,11 +24,21 @@ function Shell() {
   const { palette } = useTheme();
   const { ready } = useBoot();
   const [launchDone, setLaunchDone] = useState(false);
+  const [fontsLoaded] = useFonts({
+    Manrope_400Regular,
+    Manrope_500Medium,
+    Manrope_600SemiBold,
+    Manrope_700Bold,
+  });
 
   useEffect(() => {
-    SplashScreen.hideAsync().catch(() => {});
-    // Safety net: never leave a user on the launch overlay if the gate stalls.
-    const timer = setTimeout(() => setLaunchDone(true), 6000);
+    if (fontsLoaded) SplashScreen.hideAsync().catch(() => {});
+    // Safety net: never leave a user on the launch overlay or the native
+    // splash if the gate or font loading stalls.
+    const timer = setTimeout(() => {
+      SplashScreen.hideAsync().catch(() => {});
+      setLaunchDone(true);
+    }, 6000);
     return () => clearTimeout(timer);
   }, []);
 
@@ -41,6 +58,7 @@ function Shell() {
         <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
         <Stack.Screen name="video/[id]" options={{ animation: "slide_from_bottom" }} />
         <Stack.Screen name="brand/[id]" options={{ animation: "slide_from_bottom" }} />
+        <Stack.Screen name="welcome" options={{ animation: "fade" }} />
         <Stack.Screen name="connections" />
         <Stack.Screen name="account" />
         <Stack.Screen name="settings" />

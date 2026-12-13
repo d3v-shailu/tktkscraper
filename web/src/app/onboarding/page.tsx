@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Check, Clapperboard, PartyPopper, Wand2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, PartyPopper, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, Field, Input, Select } from "@/components/ui/controls";
@@ -199,9 +199,8 @@ export default function OnboardingPage() {
             {step === 0 ? (
               <div className="space-y-3">
                 <div className="flex items-center gap-2.5">
-                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-2 text-[#0d0d0f] shadow-lg shadow-accent/30">
-                    <Clapperboard size={16} />
-                  </span>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/veltrix-logo.png" alt="" className="h-9 w-9 rounded-xl object-cover" />
                   <h1 className="text-lg font-semibold">Welcome to VELTRIX</h1>
                 </div>
                 <p className="text-sm leading-relaxed text-muted">

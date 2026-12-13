@@ -26,7 +26,7 @@ import { Badge } from "@/components/ui";
 import { signOut } from "@/lib/api";
 import { webRoutes } from "@/lib/config";
 import { isLiveMode } from "@/lib/supabase";
-import { radius, spacing, useTheme, type Palette } from "@/lib/theme";
+import { font, radius, spacing, useTheme, type Palette } from "@/lib/theme";
 
 interface Row {
   key: string;
@@ -221,8 +221,8 @@ const makeStyles = (t: Palette) =>
     safe: { flex: 1, backgroundColor: t.bg },
     content: { paddingHorizontal: spacing.l, paddingBottom: spacing.xl, gap: spacing.s },
     header: { paddingTop: spacing.s, paddingBottom: spacing.s },
-    title: { color: t.text, fontSize: 24, fontWeight: "700", letterSpacing: -0.4 },
-    subtitle: { color: t.muted, fontSize: 12.5, marginTop: 2 },
+    title: { color: t.text, fontSize: 24, fontWeight: "700", fontFamily: font.bold, letterSpacing: -0.4 },
+    subtitle: { color: t.muted, fontSize: 12.5, marginTop: 2 , fontFamily: font.regular },
     row: {
       flexDirection: "row",
       alignItems: "center",
@@ -238,8 +238,8 @@ const makeStyles = (t: Palette) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    rowLabel: { color: t.text, fontSize: 13.5, fontWeight: "600" },
-    rowHint: { color: t.muted, fontSize: 11, marginTop: 2 },
+    rowLabel: { color: t.text, fontSize: 13.5, fontWeight: "600", fontFamily: font.semiBold },
+    rowHint: { color: t.muted, fontSize: 11, marginTop: 2 , fontFamily: font.regular },
     themeRow: { flexDirection: "row", alignItems: "center", gap: spacing.s },
     segment: { flexDirection: "row", borderRadius: radius.s, borderWidth: 1, padding: 2 },
     segmentItem: {
@@ -250,9 +250,9 @@ const makeStyles = (t: Palette) =>
       height: 30,
       borderRadius: radius.s - 4,
     },
-    segmentText: { fontSize: 11.5, fontWeight: "600" },
+    segmentText: { fontSize: 11.5, fontWeight: "600", fontFamily: font.semiBold },
     statusRow: { flexDirection: "row", alignItems: "center", gap: spacing.s },
-    statusText: { color: t.muted, fontSize: 12, flex: 1 },
+    statusText: { color: t.muted, fontSize: 12, flex: 1 , fontFamily: font.regular },
     signOut: {
       flexDirection: "row",
       alignItems: "center",
@@ -265,5 +265,5 @@ const makeStyles = (t: Palette) =>
       backgroundColor: `${t.err}0D`,
       marginTop: spacing.s,
     },
-    signOutText: { color: t.err, fontSize: 13, fontWeight: "600" },
+    signOutText: { color: t.err, fontSize: 13, fontWeight: "600", fontFamily: font.semiBold },
   });

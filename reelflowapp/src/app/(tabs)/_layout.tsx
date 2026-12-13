@@ -4,7 +4,7 @@ import { BlurView } from "expo-blur";
 import { CalendarDays, Film, Grid2x2, Home, Store } from "lucide-react-native";
 import { Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useTheme } from "@/lib/theme";
+import { font, useTheme } from "@/lib/theme";
 
 /** Compact labelled tab bar: icon + caption, translucent surface, active tint. */
 export default function TabsLayout() {
@@ -86,6 +86,6 @@ const styles = StyleSheet.create({
     elevation: 0,
   },
   item: { paddingTop: 6 },
-  label: { fontSize: 10.5, fontWeight: "600", marginTop: 1 },
+  label: { fontSize: 10.5, fontWeight: "600", fontFamily: font.semiBold, marginTop: 1 },
   iconWrap: { alignItems: "center", justifyContent: "center", height: 22 },
 });

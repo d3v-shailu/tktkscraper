@@ -5,7 +5,8 @@ Commands executed in `reelflowapp/` on this machine (Windows, Expo SDK 58).
 | Check | Command | Result |
 | --- | --- | --- |
 | TypeScript | `npx tsc --noEmit` | clean, 0 errors |
-| Android bundle | `npx expo export --platform android` | success — Hermes bundle 7.7 MB in `dist/` |
+| Android bundle | `npx expo export --platform android` | success — Hermes bundle in `dist/` |
+| Web render after rebuild | GET `/welcome`, `/`, `/login`, `/onboarding`, `/account`, `/about`, `/calendar`, `/more` | 200 on all; `/welcome` verified to contain hero, features and how-it-works copy |
 | Dependency health | `npx expo-doctor` | 2 pre-existing advisories (8 packages behind SDK patch versions); no new issues introduced |
 | Web app (VELTRIX rebrand) | `npx tsc --noEmit`, `npx vitest run`, `npx next build` | tsc clean, 30/30 tests pass, production build succeeds |
 | Web render (dev preview) | `npx expo start --web`, GET `/`, `/login`, `/onboarding`, `/more`, `/calendar`, `/settings`, `/activity`, `/about`, `/connections` | HTTP 200 on all, no runtime errors, VELTRIX copy present |
@@ -38,6 +39,32 @@ and new schemas instead of showing a PostgREST error.
 * Blur cost on low-end Android is unmeasured; blur is confined to the tab bar and
   the bottom sheet to keep that risk small.
 * Push notifications, offline caching and biometric unlock are not implemented.
+
+## Presentation-layer rebuild pass
+
+Root causes fixed (not covered up):
+
+* **Box-inside-box** — the old `GlassCard` rendered a BlurView plus a translucent
+  background on every card; on Android the tint stacked over surfaces and read as
+  a white rectangle inside grey cards. Replaced by a three-type surface system
+  (`Surface` solid / `FlatRow` transparent / featured navy), blur is now only on
+  the tab bar, drawer and sheets.
+* **Typography** — Manrope 400/500/600/700 loaded with `expo-font` before the
+  splash hides; weights 800+ eliminated; every explicit text style now carries a
+  `fontFamily` token, so no system-font mixing.
+* **Activity overlap** — the absolute-positioned severity dot sat on top of the
+  text container; the timeline now uses a dedicated 36dp icon column, date
+  grouping (Today/Yesterday/Earlier), human titles, UUID shortening and secret
+  redaction, with the raw message only in the detail sheet.
+* **Entry flow** — cold launch now lands on a native product landing page
+  (`/welcome`); the dashboard opens only via "Open Dashboard". Sessions are
+  restored, not discarded. Onboarding stays first-run only.
+* **Misleading upcoming content** — Home filters to videos that are neither
+  published nor failed; metrics use one surface with a 2x2 divided grid; the
+  publishing chart uses real `video_platform_status` history only.
+* Official logo (`images/Veltrix Orbit Logo.png`) integrated: symbol-only mark
+  for tiles/splash/adaptive icon, full logo for landing/nav/web; the website now
+  uses the same asset (`web/public/veltrix-logo.png`).
 
 ## VELTRIX rebrand + redesign pass
 

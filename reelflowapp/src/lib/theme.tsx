@@ -13,6 +13,8 @@ export interface Palette {
   bg: string;
   surface: string;
   surface2: string;
+  surface3: string;
+  navy: string;
   border: string;
   /* glass recipes */
   glassBg: string;
@@ -40,39 +42,43 @@ export const ATLAS: Palette = {
   mode: "atlas",
   bg: "#F7F8FA",
   surface: "#FFFFFF",
-  surface2: "#F1F4F8",
-  border: "#E2E8F0",
-  glassBg: "rgba(255, 255, 255, 0.78)",
-  glassBorder: "rgba(226, 232, 240, 0.9)",
+  surface2: "#F0F2F5",
+  surface3: "#EAECF0",
+  navy: "#08132D",
+  border: "#E4E7EC",
+  glassBg: "rgba(255, 255, 255, 0.82)",
+  glassBorder: "rgba(228, 231, 236, 0.9)",
   glassTint: "light",
-  blurIntensity: 44,
+  blurIntensity: 40,
   text: "#101828",
-  muted: "#64748B",
-  faint: "#94A3B8",
+  muted: "#667085",
+  faint: "#98A2B3",
   accent: "#D4143D",
   accent2: "#B81034",
   accent3: "#2563EB",
-  ok: "#16A34A",
-  warn: "#D97706",
+  ok: "#15803D",
+  warn: "#B45309",
   err: "#DC2626",
   like: "#D4143D",
   shadow: "#08132D",
-  shadowOpacity: 0.07,
+  shadowOpacity: 0.06,
 };
 
 export const ECLIPSE: Palette = {
   mode: "eclipse",
-  bg: "#080D18",
+  bg: "#090E19",
   surface: "#111827",
-  surface2: "#182235",
+  surface2: "#182233",
+  surface3: "#1C2638",
+  navy: "#0A1224",
   border: "#263247",
-  glassBg: "rgba(17, 24, 39, 0.72)",
+  glassBg: "rgba(17, 24, 39, 0.78)",
   glassBorder: "rgba(38, 50, 71, 0.9)",
   glassTint: "dark",
-  blurIntensity: 52,
+  blurIntensity: 48,
   text: "#F8FAFC",
   muted: "#A5B4C8",
-  faint: "#64748B",
+  faint: "#8492A6",
   accent: "#F04460",
   accent2: "#D4143D",
   accent3: "#60A5FA",
@@ -81,7 +87,7 @@ export const ECLIPSE: Palette = {
   err: "#F87171",
   like: "#F04460",
   shadow: "#000000",
-  shadowOpacity: 0.5,
+  shadowOpacity: 0.45,
 };
 
 export type Mode = Palette["mode"];
@@ -139,14 +145,28 @@ export const spacing = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32, xxxl: 48 } 
 /** Corner radii 12–28 by component size. */
 export const radius = { s: 12, m: 16, l: 20, xl: 28 } as const;
 
-/** Type scale — screen titles, section heads, body, captions, data. */
+/** Manrope is the single UI font (400/500/600/700 — never 800/900). */
+export const font = {
+  regular: "Manrope_400Regular",
+  medium: "Manrope_500Medium",
+  semiBold: "Manrope_600SemiBold",
+  bold: "Manrope_700Bold",
+} as const;
+
+/** Type scale — every screen text should come from here, not ad-hoc styles. */
 export const type = {
-  title: { fontSize: 26, fontWeight: "700" as const, letterSpacing: -0.5 },
-  section: { fontSize: 15, fontWeight: "700" as const, letterSpacing: -0.2 },
-  body: { fontSize: 14, fontWeight: "500" as const },
-  caption: { fontSize: 12, fontWeight: "400" as const },
-  label: { fontSize: 10, fontWeight: "600" as const, letterSpacing: 1.6, textTransform: "uppercase" as const },
-  data: { fontSize: 24, fontWeight: "800" as const, letterSpacing: -0.6, fontVariant: ["tabular-nums"] as never },
+  hero: { fontFamily: font.bold, fontSize: 34, lineHeight: 42, letterSpacing: -0.8 },
+  title: { fontFamily: font.bold, fontSize: 25, lineHeight: 32, letterSpacing: -0.4 },
+  section: { fontFamily: font.semiBold, fontSize: 18, lineHeight: 25, letterSpacing: -0.2 },
+  cardTitle: { fontFamily: font.semiBold, fontSize: 15, lineHeight: 22 },
+  body: { fontFamily: font.regular, fontSize: 14, lineHeight: 21 },
+  support: { fontFamily: font.regular, fontSize: 13, lineHeight: 19 },
+  caption: { fontFamily: font.medium, fontSize: 12, lineHeight: 17 },
+  button: { fontFamily: font.semiBold, fontSize: 14, lineHeight: 20 },
+  navLabel: { fontFamily: font.medium, fontSize: 11, lineHeight: 15 },
+  metric: { fontFamily: font.bold, fontSize: 28, lineHeight: 35, letterSpacing: -0.5, fontVariant: ["tabular-nums"] as never },
+  metricLabel: { fontFamily: font.medium, fontSize: 13, lineHeight: 19 },
+  label: { fontFamily: font.medium, fontSize: 11, lineHeight: 15, letterSpacing: 0.6, textTransform: "uppercase" as const },
 };
 
 /** Motion: short, purposeful. UI-thread only (transforms + opacity). */

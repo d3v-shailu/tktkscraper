@@ -17,7 +17,7 @@ import { DetailHero, HeroAction } from "@/components/hero";
 import { getConnections, type Connection } from "@/lib/account";
 import { webRoutes } from "@/lib/config";
 import { isLiveMode } from "@/lib/supabase";
-import { radius, spacing, useTheme, type Palette } from "@/lib/theme";
+import { font, radius, spacing, useTheme, type Palette } from "@/lib/theme";
 
 const KIND_LABEL: Record<string, string> = {
   apify: "Apify",
@@ -155,10 +155,10 @@ const useStyles = (t: Palette) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: t.bg },
     content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.m, paddingTop: spacing.l },
-    intro: { color: t.muted, fontSize: 12.5, lineHeight: 19 },
+    intro: { color: t.muted, fontSize: 12.5, lineHeight: 19 , fontFamily: font.regular },
     row: { flexDirection: "row", alignItems: "center", gap: spacing.m },
-    kind: { color: t.text, fontSize: 13.5, fontWeight: "700" },
-    meta: { color: t.muted, fontSize: 11.5, marginTop: 2 },
-    faint: { color: t.faint, fontSize: 10.5, marginTop: 2 },
-    footnote: { color: t.faint, fontSize: 11, textAlign: "center" },
+    kind: { color: t.text, fontSize: 13.5, fontWeight: "700", fontFamily: font.bold },
+    meta: { color: t.muted, fontSize: 11.5, marginTop: 2 , fontFamily: font.regular },
+    faint: { color: t.faint, fontSize: 10.5, marginTop: 2 , fontFamily: font.regular },
+    footnote: { color: t.faint, fontSize: 11, textAlign: "center" , fontFamily: font.regular },
   });

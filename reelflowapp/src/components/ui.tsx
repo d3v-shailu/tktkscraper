@@ -17,44 +17,40 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import Svg, { Circle, Polygon, Rect } from "react-native-svg";
-import { useTheme, spacing, type Palette } from "@/lib/theme";
+import { Image } from "expo-image";
+import { font, useTheme, spacing, type Palette } from "@/lib/theme";
 
 /* ------------------------------------------------------------------ logo -- */
 
 export function Logo({ size = 40, glow = false }: { size?: number; glow?: boolean }) {
   const { palette: t } = useTheme();
-  const navy = t.mode === "atlas" ? "#08132D" : "#F8FAFC";
-  const crimson = t.accent;
   return (
     <View
       style={[
         styles.logoWrap,
         glow && {
-          shadowColor: crimson,
-          shadowOpacity: 0.28,
-          shadowRadius: 12,
+          shadowColor: t.accent,
+          shadowOpacity: 0.25,
+          shadowRadius: 10,
           shadowOffset: { width: 0, height: 2 },
-          elevation: 4,
+          elevation: 3,
         },
         {
           width: size,
           height: size,
-          borderRadius: size * 0.26,
-          backgroundColor: t.mode === "atlas" ? "#08132D" : "#111827",
+          borderRadius: size * 0.24,
+          backgroundColor: "#FFFFFF",
           borderColor: t.border,
+          overflow: "hidden",
         },
       ]}
     >
-      <Svg width={size} height={size} viewBox="0 0 40 40">
-        {/* VELTRIX mark — a "V" cut from the brand block with a playback notch */}
-        <Polygon points="10,12 16,12 20,24 24,12 30,12 22.5,30 17.5,30" fill="#FFFFFF" />
-        <Polygon points="23.5,16.5 31,20.5 23.5,24.5" fill={crimson} />
-        <Rect x="10" y="33" width="20" height="2.6" rx="1.3" fill={crimson} opacity={0.9} />
-        <Rect x="10" y="6" width="7" height="2.2" rx="1.1" fill="#FFFFFF" opacity={0.55} />
-        <Rect x="19" y="6" width="11" height="2.2" rx="1.1" fill={crimson} opacity={0.85} />
-        <Rect x="20" y="0" width="0" height="0" fill={navy} />
-      </Svg>
+      <Image
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        source={require("../../assets/images/veltrix-mark.png")}
+        style={{ width: "100%", height: "100%" }}
+        contentFit="cover"
+      />
     </View>
   );
 }
@@ -123,11 +119,11 @@ export function EmptyState({ title, hint, style }: { title: string; hint?: strin
   return (
     <Panel style={[{ alignItems: "center", paddingVertical: spacing.xxl, marginHorizontal: spacing.l }, style]}>
       <View style={[styles.emptyIcon, { backgroundColor: t.surface2, borderColor: t.border }]}>
-        <Text style={{ color: t.faint, fontSize: 18, fontWeight: "700" }}>ø</Text>
+        <Text style={{ color: t.faint, fontSize: 18, fontWeight: "700", fontFamily: font.bold }}>ø</Text>
       </View>
-      <Text style={{ color: t.text, fontSize: 14, fontWeight: "700" }}>{title}</Text>
+      <Text style={{ color: t.text, fontSize: 14, fontWeight: "700", fontFamily: font.bold }}>{title}</Text>
       {hint ? (
-        <Text style={{ color: t.muted, fontSize: 12, marginTop: 4, textAlign: "center", lineHeight: 18 }}>{hint}</Text>
+        <Text style={{ color: t.muted, fontSize: 12, marginTop: 4, textAlign: "center", lineHeight: 18 , fontFamily: font.regular }}>{hint}</Text>
       ) : null}
     </Panel>
   );
@@ -247,7 +243,7 @@ export function Avatar({ name, size = 44, ring = true }: { name: string; size?: 
         justifyContent: "center",
       }}
     >
-      <Text style={{ color: t.text, fontSize: inner * 0.32, fontWeight: "700" }}>{initials}</Text>
+      <Text style={{ color: t.text, fontSize: inner * 0.32, fontWeight: "700", fontFamily: font.bold }}>{initials}</Text>
     </View>
   );
   if (!ring) return core;
@@ -340,11 +336,11 @@ const styles = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 1.6,
     textTransform: "uppercase",
-    fontWeight: "600",
+    fontWeight: "600", fontFamily: font.semiBold,
   },
   statValue: {
     fontSize: 30,
-    fontWeight: "700",
+    fontWeight: "700", fontFamily: font.bold,
     letterSpacing: -1,
   },
   chip: {
@@ -356,7 +352,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     fontSize: 10,
-    fontWeight: "600",
+    fontWeight: "600", fontFamily: font.semiBold,
     textTransform: "capitalize",
   },
   iconWrap: {

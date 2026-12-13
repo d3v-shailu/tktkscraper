@@ -229,9 +229,8 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
       <FadeIn className="sticky top-0 z-40">
         <nav className="glass-strong mx-auto mt-4 flex max-w-6xl items-center justify-between rounded-xl px-5 py-3">
           <Link href="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-accent to-accent-2 text-white shadow-lg shadow-accent/25">
-              <Clapperboard className="h-4 w-4" />
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/veltrix-logo.png" alt="VELTRIX logo" className="h-8 w-8 rounded-lg object-cover" />
             VELTRIX
           </Link>
           <div className="flex items-center gap-5">
@@ -473,9 +472,8 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
         <div className="mx-auto grid max-w-6xl gap-8 px-6 py-10 sm:grid-cols-3">
           <div>
             <span className="flex items-center gap-2 text-sm font-semibold tracking-tight">
-              <span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-accent to-accent-2 text-white">
-                <Clapperboard className="h-3.5 w-3.5" />
-              </span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/veltrix-logo.png" alt="" className="h-7 w-7 rounded-lg object-cover" />
               VELTRIX
             </span>
             <p className="mt-3 max-w-xs text-xs leading-relaxed text-muted">

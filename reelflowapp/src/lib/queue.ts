@@ -89,7 +89,9 @@ export function platformStatus(video: QueueVideo, platform: Platform): string | 
   return video[platform];
 }
 
-export function isFailed(video: QueueVideo): boolean {
+export function isFailed(video: {
+  [K in Platform]?: string | null;
+} | QueueVideo): boolean {
   return PLATFORMS.some((p) => video[p] === "failed");
 }
 

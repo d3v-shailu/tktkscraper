@@ -37,7 +37,7 @@ import {
 import { getSessionEmail, getWorkerStatus, signOut, type WorkerStatus } from "@/lib/api";
 import { webRoutes } from "@/lib/config";
 import { isLiveMode } from "@/lib/supabase";
-import { radius, spacing, useTheme, type Palette } from "@/lib/theme";
+import { font, radius, spacing, useTheme, type Palette } from "@/lib/theme";
 
 function ThemeToggle() {
   const { palette: t, mode, setMode } = useTheme();
@@ -61,7 +61,7 @@ function ThemeToggle() {
             {active ? <Animated.View entering={FadeIn.duration(180)} style={[s.togglePill, { backgroundColor: t.surface, borderColor: t.border }]} /> : null}
             <View style={s.toggleInner}>
               {o.icon}
-              <Text style={[s.toggleText, { color: active ? t.text : t.muted }, active && { fontWeight: "700" }]}>
+              <Text style={[s.toggleText, { color: active ? t.text : t.muted }, active && { fontWeight: "700", fontFamily: font.bold }]}>
                 {o.label}
               </Text>
             </View>
@@ -397,13 +397,13 @@ const useStyles = (t: Palette) =>
       borderBottomColor: t.border,
     },
     statusItem: { flex: 1, alignItems: "center", gap: 2 },
-    statusLabel: { color: t.muted, fontSize: 10.5 },
-    statusValue: { color: t.text, fontSize: 12.5, fontWeight: "600" },
+    statusLabel: { color: t.muted, fontSize: 10.5 , fontFamily: font.regular },
+    statusValue: { color: t.text, fontSize: 12.5, fontWeight: "600", fontFamily: font.semiBold },
     statusDivider: { width: 1, height: 22, backgroundColor: t.border },
     row: { flexDirection: "row", alignItems: "center", gap: spacing.m, paddingVertical: 10, paddingHorizontal: 8 },
     rowIcon: { width: 32, height: 32, borderRadius: 10, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-    rowLabel: { color: t.text, fontSize: 14, fontWeight: "600" },
-    rowHint: { color: t.muted, fontSize: 11.5, marginTop: 2 },
+    rowLabel: { color: t.text, fontSize: 14, fontWeight: "600", fontFamily: font.semiBold },
+    rowHint: { color: t.muted, fontSize: 11.5, marginTop: 2 , fontFamily: font.regular },
     toggleWrap: { flexDirection: "row", padding: 4, borderRadius: radius.s, borderWidth: 1, gap: 4 },
     toggleOption: { flex: 1, alignItems: "center", justifyContent: "center", height: 40 },
     togglePill: {
@@ -416,7 +416,7 @@ const useStyles = (t: Palette) =>
       borderWidth: 1,
     },
     toggleInner: { flexDirection: "row", alignItems: "center", gap: 6 },
-    toggleText: { fontSize: 12.5, fontWeight: "600" },
+    toggleText: { fontSize: 12.5, fontWeight: "600", fontFamily: font.semiBold },
     stepperRow: { flexDirection: "row", gap: spacing.s },
     presetChip: {
       flex: 1,
@@ -426,7 +426,7 @@ const useStyles = (t: Palette) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    presetText: { fontSize: 13, fontWeight: "700" },
+    presetText: { fontSize: 13, fontWeight: "700", fontFamily: font.bold },
     signOut: {
       flexDirection: "row",
       alignItems: "center",
@@ -439,7 +439,7 @@ const useStyles = (t: Palette) =>
       backgroundColor: `${t.err}0D`,
       marginTop: spacing.m,
     },
-    signOutText: { color: t.err, fontSize: 13.5, fontWeight: "700" },
-    warnText: { color: t.warn, fontSize: 11.5, lineHeight: 17 },
-    version: { color: t.faint, fontSize: 11, textAlign: "center", marginTop: spacing.m },
+    signOutText: { color: t.err, fontSize: 13.5, fontWeight: "700", fontFamily: font.bold },
+    warnText: { color: t.warn, fontSize: 11.5, lineHeight: 17 , fontFamily: font.regular },
+    version: { color: t.faint, fontSize: 11, textAlign: "center", marginTop: spacing.m , fontFamily: font.regular },
   });

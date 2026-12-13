@@ -1,7 +1,16 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
+  AlertTriangle,
+  Bot,
+  CheckCircle2,
+  Cpu,
+  Info,
+  Radio,
+  ScrollText,
+  Send,
+} from "lucide-react-native";
+import { useCallback, useMemo, useState } from "react";
+import {
   FlatList,
   Pressable,
   RefreshControl,
@@ -9,13 +18,23 @@ import {
   Text,
   View,
 } from "react-native";
-import { GlassCard } from "@/components/glass";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { DetailHero } from "@/components/hero";
 import { InlineError } from "@/components/forms";
-import { EmptyState, Skeleton } from "@/components/ui";
+import { GlassSheet } from "@/components/sheet";
+import { Skeleton } from "@/components/ui";
 import { listLogs, type LogEntry } from "@/lib/account";
+import {
+  eventDetail,
+  eventTechnical,
+  eventTitle,
+  formatTime,
+  groupLabel,
+  type LogEntryGroup,
+} from "@/lib/logfmt";
 import { isLiveMode } from "@/lib/supabase";
-import { radius, spacing, useTheme, type Palette } from "@/lib/theme";
+import { Share } from "react-native";
+import { font, spacing, useTheme, type Palette } from "@/lib/theme";
 
 const LEVELS: { id: LogEntry["level"] | "all"; label: string }[] = [
   { id: "all", label: "All" },
@@ -26,14 +45,23 @@ const LEVELS: { id: LogEntry["level"] | "all"; label: string }[] = [
 
 const PAGE = 30;
 
-const SOURCE_LABEL: Record<string, string> = {
-  scraper: "Scraper",
-  uploader: "Uploader",
-  ai: "AI writer",
-  notifier: "Notifier",
-  system: "System",
-  web: "Dashboard",
-};
+function sourceIcon(log: LogEntry, color: string) {
+  const size = 16;
+  switch (log.source) {
+    case "ai":
+      return <Bot size={size} color={color} />;
+    case "uploader":
+      return <Send size={size} color={color} />;
+    case "scraper":
+      return <Radio size={size} color={color} />;
+    case "notifier":
+      return <Info size={size} color={color} />;
+    case "web":
+      return <Cpu size={size} color={color} />;
+    default:
+      return <ScrollText size={size} color={color} />;
+  }
+}
 
 export default function ActivityScreen() {
   const t = useTheme().palette;
@@ -45,6 +73,7 @@ export default function ActivityScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [selected, setSelected] = useState<LogEntry | null>(null);
 
   const load = useCallback(
     async (mode: "reset" | "more", current?: LogEntry[] | null) => {
@@ -61,12 +90,6 @@ export default function ActivityScreen() {
     },
     [level],
   );
-
-  useEffect(() => {
-    setEntries(null);
-    setHasMore(true);
-    void load("reset");
-  }, [load]);
 
   useFocusEffect(
     useCallback(() => {
@@ -87,11 +110,26 @@ export default function ActivityScreen() {
     setLoadingMore(false);
   };
 
+  /** Rows with date-group headers folded in. */
+  const rows = useMemo(() => {
+    const out: ({ kind: "header"; label: string; key: string } | { kind: "event"; log: LogEntry; key: string })[] = [];
+    let lastGroup: string | null = null;
+    for (const log of entries ?? []) {
+      const group = groupLabel(log.created_at);
+      if (group !== lastGroup) {
+        out.push({ kind: "header", label: group, key: `h-${group}-${log.id}` });
+        lastGroup = group;
+      }
+      out.push({ kind: "event", log, key: `e-${log.id}` });
+    }
+    return out;
+  }, [entries]);
+
   return (
-    <View style={s.safe}>
+    <SafeAreaView style={s.safe} edges={["top"]}>
       <DetailHero
-        title="Activity log"
-        subtitle="Scraper, uploader and AI events"
+        title="Activity"
+        subtitle="Monitor your automation events"
         onBack={() => router.back()}
       />
 
@@ -119,25 +157,27 @@ export default function ActivityScreen() {
       </View>
 
       {error ? (
-        <View style={{ paddingHorizontal: spacing.xl, paddingBottom: spacing.s }}>
+        <View style={{ paddingHorizontal: spacing.l, paddingBottom: spacing.s }}>
           <InlineError message={error} />
         </View>
       ) : null}
 
       {entries === null ? (
         <View style={s.list}>
-          {[0, 1, 2, 3].map((i) => (
+          {[0, 1, 2, 3, 4].map((i) => (
             <View key={i} style={s.skeletonRow}>
-              <Skeleton width={72} height={11} />
-              <Skeleton width="90%" height={13} />
-              <Skeleton width="40%" height={10} />
+              <Skeleton width={36} height={36} style={{ borderRadius: 18 }} />
+              <View style={{ flex: 1, gap: 7 }}>
+                <Skeleton width="62%" height={12} />
+                <Skeleton width="88%" height={11} />
+              </View>
             </View>
           ))}
         </View>
       ) : (
         <FlatList
-          data={entries}
-          keyExtractor={(item) => String(item.id)}
+          data={rows}
+          keyExtractor={(item) => item.key}
           contentContainerStyle={s.list}
           showsVerticalScrollIndicator={false}
           refreshControl={
@@ -145,50 +185,106 @@ export default function ActivityScreen() {
           }
           onEndReached={loadMore}
           onEndReachedThreshold={0.4}
-          ItemSeparatorComponent={() => <View style={{ height: spacing.s }} />}
           ListEmptyComponent={
             error ? undefined : (
-              <EmptyState
-                title={isLiveMode ? "Nothing logged yet" : "Demo mode"}
-                hint={
-                  isLiveMode
+              <View style={s.empty}>
+                <Text style={s.emptyTitle}>{isLiveMode ? "Nothing logged yet" : "Demo mode"}</Text>
+                <Text style={s.emptyBody}>
+                  {isLiveMode
                     ? "Scraper, uploader and AI events appear here as the worker runs."
-                    : "Connect your Supabase project to see real worker activity."
-                }
-              />
+                    : "Connect your Supabase project to see real worker activity."}
+                </Text>
+              </View>
             )
           }
-          ListFooterComponent={
-            loadingMore ? (
-              <View style={{ paddingVertical: spacing.l, alignItems: "center" }}>
-                <ActivityIndicator color={t.accent} />
-              </View>
-            ) : undefined
-          }
-          renderItem={({ item }) => (
-            <GlassCard padding={12}>
-              <View style={s.rowTop}>
-                <Text style={[s.source, { color: t.muted }]}>
-                  {SOURCE_LABEL[item.source] ?? item.source}
-                </Text>
-                <Text style={[s.time, { color: t.faint }]}>
-                  {new Date(item.created_at).toLocaleString()}
-                </Text>
-              </View>
-              <Text style={[s.message, { color: t.text }]}>{item.message}</Text>
-              {item.level !== "info" ? (
-                <View
-                  style={[
-                    s.levelDot,
-                    { backgroundColor: item.level === "error" ? t.err : item.level === "warning" ? t.warn : t.faint },
-                  ]}
-                />
-              ) : null}
-            </GlassCard>
-          )}
+          renderItem={({ item }) => {
+            if (item.kind === "header") {
+              return <Text style={s.groupHeader}>{item.label}</Text>;
+            }
+            const log = item.log;
+            const isError = log.level === "error";
+            const tone = isError ? t.err : log.level === "warning" ? t.warn : t.muted;
+            return (
+              <Pressable
+                onPress={() => setSelected(log)}
+                accessibilityRole="button"
+                accessibilityLabel={`${eventTitle(log)}: ${eventDetail(log)}`}
+                style={({ pressed }) => [s.eventRow, { opacity: pressed ? 0.7 : 1 }]}
+              >
+                <View style={[s.eventIcon, { backgroundColor: `${tone}12` }]}>
+                  {sourceIcon(log, tone)}
+                </View>
+                <View style={s.eventBody}>
+                  <Text style={s.eventTitle} numberOfLines={1}>
+                    {eventTitle(log)}
+                  </Text>
+                  <Text style={s.eventDetail} numberOfLines={2}>
+                    {eventDetail(log)}
+                  </Text>
+                </View>
+                <Text style={s.eventTime}>{formatTime(log.created_at)}</Text>
+              </Pressable>
+            );
+          }}
         />
       )}
-    </View>
+
+      <GlassSheet
+        open={selected != null}
+        onClose={() => setSelected(null)}
+        title={selected ? eventTitle(selected) : ""}
+        subtitle={selected ? `${selected.source} · ${selected.level}` : undefined}
+        footer={
+          <Pressable
+            onPress={() => {
+              if (!selected) return;
+              Share.share({
+                message: `${eventTitle(selected)}\n${eventTechnical(selected)}`,
+              }).catch(() => {});
+            }}
+            style={s.copyBtn}
+            accessibilityRole="button"
+          >
+            <Text style={s.copyText}>Copy technical details</Text>
+          </Pressable>
+        }
+      >
+        {selected ? (
+          <View style={{ gap: spacing.m }}>
+            <View style={s.metaRow}>
+              <Text style={s.metaLabel}>Severity</Text>
+              <Text style={[s.metaValue, { color: selected.level === "error" ? t.err : selected.level === "warning" ? t.warn : t.ok }]}>
+                {selected.level}
+              </Text>
+            </View>
+            <View style={s.metaRow}>
+              <Text style={s.metaLabel}>Time</Text>
+              <Text style={s.metaValue}>
+                {new Date(selected.created_at).toLocaleString()}
+              </Text>
+            </View>
+            <View style={s.metaRow}>
+              <Text style={s.metaLabel}>Source</Text>
+              <Text style={s.metaValue}>{selected.source}</Text>
+            </View>
+            <View>
+              <Text style={s.metaLabel}>Summary</Text>
+              <Text style={s.summary}>{eventDetail(selected)}</Text>
+            </View>
+            <View>
+              <Text style={s.metaLabel}>Technical details</Text>
+              <Text style={s.technical}>{eventTechnical(selected)}</Text>
+            </View>
+            <View style={s.hintRow}>
+              <AlertTriangle size={13} color={t.faint} />
+              <Text style={s.hint}>
+                Tokens and keys are redacted. Full identifiers stay visible for support.
+              </Text>
+            </View>
+          </View>
+        ) : null}
+      </GlassSheet>
+    </SafeAreaView>
   );
 }
 
@@ -197,32 +293,86 @@ const useStyles = (t: Palette) =>
     safe: { flex: 1, backgroundColor: t.bg },
     filterRow: {
       flexDirection: "row",
-      gap: spacing.s,
+      gap: 8,
       paddingHorizontal: spacing.l,
       paddingVertical: spacing.s,
     },
     chip: {
       paddingHorizontal: 13,
-      height: 34,
-      borderRadius: 17,
+      height: 32,
+      borderRadius: 16,
       borderWidth: 1,
       alignItems: "center",
       justifyContent: "center",
     },
-    chipText: { fontSize: 12.5, fontWeight: "600" },
-    list: { paddingHorizontal: spacing.xl, paddingBottom: 110 },
-    rowTop: { flexDirection: "row", justifyContent: "space-between", marginBottom: 6 },
-    source: { fontSize: 10.5, fontWeight: "700", letterSpacing: 0.8, textTransform: "uppercase" },
-    time: { fontSize: 10.5 },
-    message: { fontSize: 13, lineHeight: 18.5 },
-    levelDot: { position: "absolute", left: 0, top: 10, bottom: 10, width: 3, borderTopRightRadius: 2, borderBottomRightRadius: 2 },
+    chipText: { fontSize: 12, fontWeight: "500", fontFamily: font.medium },
+    list: { paddingHorizontal: spacing.l, paddingBottom: 32 },
+    groupHeader: {
+      color: t.faint,
+      fontSize: 11,
+      fontWeight: "600", fontFamily: font.semiBold,
+      letterSpacing: 0.8,
+      textTransform: "uppercase",
+      marginTop: spacing.s,
+      marginBottom: 4,
+      marginLeft: 2,
+    },
+    eventRow: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 11,
+      paddingVertical: 10,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: t.border,
+    },
+    eventIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    eventBody: { flex: 1, minWidth: 0 },
+    eventTitle: { color: t.text, fontSize: 13.5, fontWeight: "600", fontFamily: font.semiBold, lineHeight: 19 },
+    eventDetail: { color: t.muted, fontSize: 12, lineHeight: 17, marginTop: 2 , fontFamily: font.regular },
+    eventTime: { color: t.faint, fontSize: 11, paddingTop: 2 , fontFamily: font.regular },
     skeletonRow: {
-      gap: 8,
-      padding: 12,
-      borderRadius: radius.m,
+      flexDirection: "row",
+      gap: 11,
+      alignItems: "center",
+      paddingVertical: 10,
+    },
+    empty: { paddingVertical: 48, alignItems: "center", gap: 6 },
+    emptyTitle: { color: t.text, fontSize: 15, fontWeight: "600", fontFamily: font.semiBold },
+    emptyBody: { color: t.muted, fontSize: 12.5, textAlign: "center", lineHeight: 18, maxWidth: 280 , fontFamily: font.regular },
+    metaRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      gap: 12,
+    },
+    metaLabel: { color: t.faint, fontSize: 11, fontWeight: "600", fontFamily: font.semiBold, letterSpacing: 0.6, textTransform: "uppercase" },
+    metaValue: { color: t.text, fontSize: 13, fontWeight: "500", fontFamily: font.medium, textAlign: "right" },
+    summary: { color: t.text, fontSize: 13, lineHeight: 19, marginTop: 4 , fontFamily: font.regular },
+    technical: {
+      color: t.muted,
+      fontSize: 12,
+      lineHeight: 18,
+      marginTop: 6,
+      backgroundColor: t.surface2,
+      borderRadius: 10,
+      padding: 10,
+    },
+    hintRow: { flexDirection: "row", gap: 6, alignItems: "center" },
+    hint: { color: t.faint, fontSize: 11, flex: 1, lineHeight: 16 , fontFamily: font.regular },
+    copyBtn: {
+      alignItems: "center",
+      justifyContent: "center",
+      height: 46,
+      borderRadius: 10,
       borderWidth: 1,
       borderColor: t.border,
-      backgroundColor: t.surface,
-      marginBottom: spacing.s,
+      backgroundColor: t.surface2,
     },
+    copyText: { color: t.text, fontSize: 13.5, fontWeight: "600", fontFamily: font.semiBold },
   });

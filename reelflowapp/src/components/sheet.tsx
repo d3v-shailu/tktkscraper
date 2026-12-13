@@ -24,7 +24,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
-import { radius, spacing, useTheme } from "@/lib/theme";
+import { font, radius, spacing, useTheme } from "@/lib/theme";
 
 export function GlassSheet({
   open,
@@ -173,21 +173,21 @@ export function ConfirmDialog({
           ]}
         >
           <Text style={[styles.title, { color: t.text }]}>{title}</Text>
-          <Text style={{ color: t.muted, fontSize: 13.5, lineHeight: 20 }}>{message}</Text>
+          <Text style={{ color: t.muted, fontSize: 13.5, lineHeight: 20 , fontFamily: font.regular }}>{message}</Text>
           <View style={styles.dialogActions}>
             <Pressable
               onPress={onCancel}
               accessibilityRole="button"
               style={[styles.dialogBtn, { backgroundColor: t.surface2, borderColor: t.border }]}
             >
-              <Text style={{ color: t.text, fontWeight: "700", fontSize: 14 }}>Cancel</Text>
+              <Text style={{ color: t.text, fontWeight: "700", fontFamily: font.bold, fontSize: 14 }}>Cancel</Text>
             </Pressable>
             <Pressable
               onPress={onConfirm}
               accessibilityRole="button"
               style={[styles.dialogBtn, { backgroundColor: t.err }]}
             >
-              <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 14 }}>{confirmLabel}</Text>
+              <Text style={{ color: "#FFFFFF", fontWeight: "700", fontFamily: font.bold, fontSize: 14 }}>{confirmLabel}</Text>
             </Pressable>
           </View>
         </View>
@@ -219,8 +219,8 @@ const styles = StyleSheet.create({
     paddingTop: spacing.m,
     paddingBottom: spacing.s,
   },
-  title: { fontSize: 18, fontWeight: "700", letterSpacing: -0.3 },
-  subtitle: { fontSize: 12.5, marginTop: 3, lineHeight: 18 },
+  title: { fontSize: 18, fontWeight: "700", fontFamily: font.bold, letterSpacing: -0.3 },
+  subtitle: { fontSize: 12.5, marginTop: 3, lineHeight: 18 , fontFamily: font.regular },
   close: {
     width: 32,
     height: 32,

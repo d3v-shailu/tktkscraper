@@ -25,7 +25,7 @@ import {
   type QueueFilter,
   type QueueVideo,
 } from "@/lib/queue";
-import { radius, spacing, useTheme, type Palette } from "@/lib/theme";
+import { font, radius, spacing, useTheme, type Palette } from "@/lib/theme";
 
 const PLATFORM_LABEL: Record<string, string> = {
   youtube: "YT",
@@ -297,7 +297,7 @@ const makeStyles = (t: Palette) =>
       paddingHorizontal: spacing.m,
       height: 42,
     },
-    searchInput: { flex: 1, color: t.text, fontSize: 14, paddingVertical: 0 },
+    searchInput: { flex: 1, color: t.text, fontSize: 14, paddingVertical: 0 , fontFamily: font.regular },
     filterRow: {
       flexDirection: "row",
       gap: spacing.s,
@@ -312,19 +312,19 @@ const makeStyles = (t: Palette) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    chipText: { fontSize: 12.5, fontWeight: "600" },
+    chipText: { fontSize: 12.5, fontWeight: "600", fontFamily: font.semiBold },
     list: { paddingHorizontal: spacing.l, paddingBottom: 92, paddingTop: 2 },
     card: { flexDirection: "row", alignItems: "center", gap: spacing.m },
     thumbWrap: { width: 48, height: 60, borderRadius: radius.s, overflow: "hidden" },
     thumb: { width: "100%", height: "100%", backgroundColor: t.surface2 },
     thumbEmpty: { alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: t.border },
-    thumbRankBadge: { fontSize: 10.5, fontWeight: "800", color: t.accent },
-    thumbRank: { color: t.faint, fontSize: 11, fontWeight: "700" },
-    title: { color: t.text, fontSize: 14, fontWeight: "600", lineHeight: 19 },
+    thumbRankBadge: { fontSize: 10.5, fontWeight: "700", color: t.accent , fontFamily: font.regular },
+    thumbRank: { color: t.faint, fontSize: 11, fontWeight: "700", fontFamily: font.bold },
+    title: { color: t.text, fontSize: 14, fontWeight: "600", fontFamily: font.semiBold, lineHeight: 19 },
     chipRow: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
     platformChip: { flexDirection: "row", alignItems: "center", gap: 4 },
-    platformKey: { color: t.faint, fontSize: 9, fontWeight: "800", letterSpacing: 0.6 },
-    failedNote: { color: t.err, fontSize: 10.5, fontWeight: "600" },
+    platformKey: { color: t.faint, fontSize: 9, fontWeight: "700", letterSpacing: 0.6 , fontFamily: font.regular },
+    failedNote: { color: t.err, fontSize: 10.5, fontWeight: "600", fontFamily: font.semiBold },
     skeletonCard: {
       flexDirection: "row",
       gap: spacing.m,
@@ -336,5 +336,5 @@ const makeStyles = (t: Palette) =>
       padding: 12,
       marginBottom: spacing.s,
     },
-    footer: { color: t.faint, fontSize: 11.5, textAlign: "center", paddingVertical: spacing.l },
+    footer: { color: t.faint, fontSize: 11.5, textAlign: "center", paddingVertical: spacing.l , fontFamily: font.regular },
   });

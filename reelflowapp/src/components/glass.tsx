@@ -1,37 +1,110 @@
-/** Glassmorphism component system — performance-conscious.
+/** Surface system — three intentional surface types, nothing else.
  *
- *  Real blur only where it earns its cost (tab bar, headers, sheets); every
- *  glass surface keeps a translucent fallback so unsupported/low-end Android
- *  devices still render a coherent frosted look. Never stack multiple live
- *  blurs on one screen. */
+ *  TYPE A Surface   solid theme surface, 1dp border, radius 13 (cards)
+ *  TYPE B Row       transparent flat row with an optional divider (lists)
+ *  TYPE C Featured  restrained brand surface for the few hero moments
+ *
+ *  Blur is reserved for chrome that floats over content: the tab bar, the
+ *  drawer, bottom sheets and modals. Cards never blur and never nest a second
+ *  background inside themselves — the "white box inside grey box" defect came
+ *  from translucent blur layers stacked over surfaces, which this file no
+ *  longer produces. */
 
 import { BlurView } from "expo-blur";
 import { type ReactNode } from "react";
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import { useTheme, radius } from "@/lib/theme";
+import { font, spacing, useTheme } from "@/lib/theme";
 
-/** Frosted surface. On Android expo-blur's default method is the cheap
- *  tint-only path; the translucent recipe carries the glass look either way. */
+/** TYPE A — the standard surface. One background, one border, no elevation. */
+export function Surface({
+  children,
+  style,
+  padding = 0,
+  tone = "surface",
+}: {
+  children?: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  padding?: number;
+  tone?: "surface" | "subtle" | "accent" | "navy";
+}) {
+  const t = useTheme().palette;
+  const bg =
+    tone === "subtle"
+      ? t.surface2
+      : tone === "accent"
+        ? `${t.accent}0D`
+        : tone === "navy"
+          ? t.navy
+          : t.surface;
+  return (
+    <View
+      style={[
+        {
+          backgroundColor: bg,
+          borderWidth: tone === "navy" ? 0 : 1,
+          borderColor: tone === "accent" ? `${t.accent}26` : t.border,
+          borderRadius: 13,
+        },
+        padding ? { padding } : null,
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+/** Card = Surface with the standard internal padding. */
+export function Card({
+  children,
+  style,
+  padding = 14,
+  tone = "surface",
+}: {
+  children?: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  padding?: number;
+  tone?: "surface" | "subtle" | "accent" | "navy";
+}) {
+  return (
+    <Surface tone={tone} padding={padding} style={style}>
+      {children}
+    </Surface>
+  );
+}
+
+/** Backwards-compatible name used across screens. */
+export const GlassCard = Card;
+
+/** TYPE B — flat list row: transparent, divider handled by the caller. */
+export function FlatRow({
+  children,
+  style,
+}: {
+  children?: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return <View style={[styles.row, style]}>{children}</View>;
+}
+
+/** Blur chrome — floating surfaces only. */
 export function GlassView({
   children,
   style,
   intensity,
   radius: r,
-  overlay = true,
 }: {
   children?: ReactNode;
   style?: StyleProp<ViewStyle>;
   intensity?: number;
   radius?: number;
-  /** Render children above the blur layer. */
-  overlay?: boolean;
 }) {
   const t = useTheme().palette;
   return (
     <View
       style={[
         {
-          borderRadius: r ?? radius.l,
+          borderRadius: r ?? 16,
           overflow: "hidden",
           borderWidth: 1,
           backgroundColor: t.glassBg,
@@ -41,47 +114,17 @@ export function GlassView({
       ]}
     >
       <BlurView intensity={intensity ?? t.blurIntensity} tint={t.glassTint} style={StyleSheet.absoluteFill} />
-      {overlay ? <View style={styles.content}>{children}</View> : children}
+      <View style={styles.content}>{children}</View>
     </View>
   );
 }
 
-/** Elevated glass card — the standard content container. */
-export function GlassCard({
-  children,
-  style,
-  padding = 16,
-}: {
-  children: ReactNode;
-  style?: StyleProp<ViewStyle>;
-  padding?: number;
-}) {
-  const t = useTheme().palette;
-  return (
-    <GlassView
-      radius={radius.m}
-      style={[
-        { padding },
-        t.mode === "atlas"
-          ? { shadowColor: t.shadow, shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 1 }
-          : null,
-        style,
-      ]}
-    >
-      {children}
-    </GlassView>
-  );
-}
-
-/** Section header row: accent tick + title, optional trailing control. */
+/** Section heading: plain typographic, no decorative tick strip. */
 export function SectionHead({ title, right }: { title: string; right?: ReactNode }) {
   const t = useTheme().palette;
   return (
     <View style={styles.sectionHead}>
-      <View style={styles.sectionHeadLeft}>
-        <View style={[styles.sectionAccent, { backgroundColor: t.accent }]} />
-        <Text style={{ color: t.text, fontSize: 15, fontWeight: "700", letterSpacing: -0.2 }}>{title}</Text>
-      </View>
+      <Text style={[styles.sectionTitle, { color: t.text }]}>{title}</Text>
       {right}
     </View>
   );
@@ -89,13 +132,14 @@ export function SectionHead({ title, right }: { title: string; right?: ReactNode
 
 const styles = StyleSheet.create({
   content: { flex: 1 },
+  row: { backgroundColor: "transparent" },
   sectionHead: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingHorizontal: 2,
+    paddingVertical: 8,
+    minHeight: 32,
   },
-  sectionHeadLeft: { flexDirection: "row", alignItems: "center", gap: 8 },
-  sectionAccent: { width: 4, height: 16, borderRadius: 2 },
+  sectionTitle: { fontSize: 16, fontWeight: "600", fontFamily: font.semiBold, lineHeight: 22 },
 });

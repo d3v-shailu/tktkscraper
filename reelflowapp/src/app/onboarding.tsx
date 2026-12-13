@@ -18,7 +18,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { GlassCard } from "@/components/glass";
 import { Logo } from "@/components/ui";
 import { markOnboarded } from "@/lib/boot";
-import { radius, spacing, useTheme, type Palette } from "@/lib/theme";
+import { font, radius, spacing, useTheme, type Palette } from "@/lib/theme";
 
 interface Slide {
   key: string;
@@ -156,15 +156,15 @@ const useStyles = (t: Palette) =>
       paddingTop: spacing.s,
     },
     brand: { flexDirection: "row", alignItems: "center", gap: 10 },
-    brandText: { color: t.text, fontSize: 16, fontWeight: "800", letterSpacing: -0.3 },
-    skip: { color: t.muted, fontSize: 13.5, fontWeight: "600" },
+    brandText: { color: t.text, fontSize: 16, fontWeight: "700", letterSpacing: -0.3 , fontFamily: font.regular },
+    skip: { color: t.muted, fontSize: 13.5, fontWeight: "600", fontFamily: font.semiBold },
     slide: { alignItems: "center", paddingHorizontal: spacing.xl, paddingTop: 56, gap: spacing.l },
     iconCard: { width: 76, height: 76, alignItems: "center", justifyContent: "center" },
     title: {
       color: t.text,
       fontSize: 27,
       lineHeight: 34,
-      fontWeight: "800",
+      fontWeight: "700", fontFamily: font.bold,
       letterSpacing: -0.9,
       textAlign: "center",
       marginTop: spacing.s,
@@ -188,6 +188,6 @@ const useStyles = (t: Palette) =>
       borderRadius: radius.m,
       backgroundColor: t.accent,
     },
-    ctaText: { color: "#FFFFFF", fontSize: 15.5, fontWeight: "700" },
-    footnote: { color: t.faint, fontSize: 11.5, textAlign: "center" },
+    ctaText: { color: "#FFFFFF", fontSize: 15.5, fontWeight: "700", fontFamily: font.bold },
+    footnote: { color: t.faint, fontSize: 11.5, textAlign: "center" , fontFamily: font.regular },
   });

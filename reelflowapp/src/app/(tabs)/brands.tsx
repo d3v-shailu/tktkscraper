@@ -16,7 +16,7 @@ import { InlineError } from "@/components/forms";
 import { Avatar, Badge, EmptyState, Label, Reveal, Skeleton } from "@/components/ui";
 import { listBrands, setBrandPaused, type Brand } from "@/lib/brands";
 import { formatPostingTimes } from "@/lib/schedule";
-import { radius, spacing, useTheme, type Palette } from "@/lib/theme";
+import { font, radius, spacing, useTheme, type Palette } from "@/lib/theme";
 
 export default function BrandsScreen() {
   const { palette: t } = useTheme();
@@ -188,10 +188,10 @@ const useStyles = (t: Palette) =>
     content: { paddingHorizontal: spacing.l, gap: spacing.s, paddingTop: spacing.m },
     card: { gap: spacing.m },
     cardTop: { flexDirection: "row", alignItems: "center", gap: spacing.m },
-    name: { color: t.text, fontSize: 15, fontWeight: "700", letterSpacing: -0.2 },
-    meta: { color: t.muted, fontSize: 11.5 },
+    name: { color: t.text, fontSize: 15, fontWeight: "700", fontFamily: font.bold, letterSpacing: -0.2 },
+    meta: { color: t.muted, fontSize: 11.5 , fontFamily: font.regular },
     pill: { paddingHorizontal: 9, height: 24, borderRadius: 12, borderWidth: 1, justifyContent: "center" },
-    pillText: { fontSize: 10.5, fontWeight: "700", letterSpacing: 0.3 },
+    pillText: { fontSize: 10.5, fontWeight: "700", fontFamily: font.bold, letterSpacing: 0.3 },
     cardBottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
     meterTrack: {
       height: 4,
@@ -201,7 +201,7 @@ const useStyles = (t: Palette) =>
     },
     meterFill: { height: 4, borderRadius: 2 },
     platformRow: { flexDirection: "row", gap: 6 },
-    times: { color: t.muted, fontSize: 10.5 },
+    times: { color: t.muted, fontSize: 10.5 , fontFamily: font.regular },
     skeleton: {
       flexDirection: "row",
       alignItems: "center",

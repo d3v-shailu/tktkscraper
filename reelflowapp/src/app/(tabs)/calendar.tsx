@@ -7,7 +7,7 @@ import { GlassCard } from "@/components/glass";
 import { InlineError } from "@/components/forms";
 import { Label, Skeleton } from "@/components/ui";
 import { getPublishingHistory, type DayBucket } from "@/lib/calendar";
-import { spacing, useTheme, type Palette } from "@/lib/theme";
+import { font, spacing, useTheme, type Palette } from "@/lib/theme";
 
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
@@ -238,8 +238,8 @@ const makeStyles = (t: Palette) =>
       paddingTop: spacing.s,
       paddingBottom: spacing.m,
     },
-    title: { color: t.text, fontSize: 24, fontWeight: "700", letterSpacing: -0.4 },
-    subtitle: { color: t.muted, fontSize: 12.5, marginTop: 2 },
+    title: { color: t.text, fontSize: 24, fontWeight: "700", fontFamily: font.bold, letterSpacing: -0.4 },
+    subtitle: { color: t.muted, fontSize: 12.5, marginTop: 2 , fontFamily: font.regular },
     todayBtn: {
       flexDirection: "row",
       alignItems: "center",
@@ -251,7 +251,7 @@ const makeStyles = (t: Palette) =>
       height: 32,
       borderRadius: 16,
     },
-    todayText: { color: t.accent, fontSize: 11.5, fontWeight: "600" },
+    todayText: { color: t.accent, fontSize: 11.5, fontWeight: "600", fontFamily: font.semiBold },
     content: { paddingHorizontal: spacing.l, gap: spacing.s },
     monthRow: {
       flexDirection: "row",
@@ -259,18 +259,18 @@ const makeStyles = (t: Palette) =>
       justifyContent: "space-between",
       marginBottom: spacing.s,
     },
-    monthArrow: { color: t.muted, fontSize: 20, paddingHorizontal: 10 },
-    monthLabel: { color: t.text, fontSize: 14, fontWeight: "600" },
+    monthArrow: { color: t.muted, fontSize: 20, paddingHorizontal: 10 , fontFamily: font.regular },
+    monthLabel: { color: t.text, fontSize: 14, fontWeight: "600", fontFamily: font.semiBold },
     weekRow: { flexDirection: "row", marginBottom: 4 },
-    weekday: { flex: 1, textAlign: "center", color: t.faint, fontSize: 10.5, fontWeight: "600" },
+    weekday: { flex: 1, textAlign: "center", color: t.faint, fontSize: 10.5, fontWeight: "600", fontFamily: font.semiBold },
     grid: { flexDirection: "row", flexWrap: "wrap" },
     cell: { width: `${100 / 7}%`, aspectRatio: 1, alignItems: "center", justifyContent: "center" },
-    dayText: { fontSize: 12.5, fontWeight: "500" },
+    dayText: { fontSize: 12.5, fontWeight: "500", fontFamily: font.medium },
     dot: { width: 4, height: 4, borderRadius: 2, marginTop: 3 },
     row: { flexDirection: "row", alignItems: "center", gap: 8 },
-    rowTitle: { color: t.text, fontSize: 13, fontWeight: "600" },
-    rowMeta: { color: t.muted, fontSize: 11.5, textTransform: "capitalize" },
-    empty: { color: t.muted, fontSize: 12.5, lineHeight: 18 },
+    rowTitle: { color: t.text, fontSize: 13, fontWeight: "600", fontFamily: font.semiBold },
+    rowMeta: { color: t.muted, fontSize: 11.5, textTransform: "capitalize" , fontFamily: font.regular },
+    empty: { color: t.muted, fontSize: 12.5, lineHeight: 18 , fontFamily: font.regular },
     listRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -280,6 +280,6 @@ const makeStyles = (t: Palette) =>
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: t.border,
     },
-    listDay: { color: t.text, fontSize: 12.5, fontWeight: "500" },
-    listMeta: { color: t.muted, fontSize: 11.5 },
+    listDay: { color: t.text, fontSize: 12.5, fontWeight: "500", fontFamily: font.medium },
+    listMeta: { color: t.muted, fontSize: 11.5 , fontFamily: font.regular },
   });

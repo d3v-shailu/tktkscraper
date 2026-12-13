@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { Clapperboard, Mail } from "lucide-react";
+import { Mail } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/controls";
@@ -64,9 +64,8 @@ function LoginForm() {
       className="glass-strong w-full max-w-sm rounded-2xl p-7"
     >
       <div className="flex items-center gap-2.5">
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-2 text-[#0d0d0f] shadow-lg shadow-accent/25">
-          <Clapperboard size={16} />
-        </span>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/veltrix-logo.png" alt="VELTRIX logo" className="h-9 w-9 rounded-xl object-cover" />
         <div>
           <p className="kicker">VELTRIX</p>
           <h1 className="text-lg font-semibold leading-tight">

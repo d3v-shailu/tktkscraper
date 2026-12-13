@@ -11,7 +11,7 @@ import { type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { radius, spacing, useTheme } from "@/lib/theme";
+import { font, radius, spacing, useTheme } from "@/lib/theme";
 
 export function ScreenHero({
   title,
@@ -282,16 +282,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.24)",
   },
-  detailTitle: { color: "#FFFFFF", fontSize: 16, fontWeight: "800", letterSpacing: -0.3 },
-  detailSub: { color: "rgba(255,255,255,0.82)", fontSize: 11.5, marginTop: 2 },
+  detailTitle: { color: "#FFFFFF", fontSize: 16, fontWeight: "700", letterSpacing: -0.3 , fontFamily: font.regular },
+  detailSub: { color: "rgba(255,255,255,0.82)", fontSize: 11.5, marginTop: 2 , fontFamily: font.regular },
   compact: {
     paddingHorizontal: spacing.l,
     paddingBottom: spacing.s,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   compactRow: { flexDirection: "row", alignItems: "center", gap: spacing.s },
-  compactTitle: { fontSize: 20, fontWeight: "700", letterSpacing: -0.4 },
-  compactSub: { fontSize: 11.5, marginTop: 2 },
+  compactTitle: { fontSize: 20, fontWeight: "700", fontFamily: font.bold, letterSpacing: -0.4 },
+  compactSub: { fontSize: 11.5, marginTop: 2 , fontFamily: font.regular },
   compactActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   headIcon: {
     width: 34,
@@ -308,13 +308,13 @@ const styles = StyleSheet.create({
   eyebrow: {
     color: "rgba(255,255,255,0.7)",
     fontSize: 10.5,
-    fontWeight: "600",
+    fontWeight: "600", fontFamily: font.semiBold,
     letterSpacing: 1.2,
     textTransform: "uppercase",
     marginBottom: 4,
   },
-  title: { color: "#FFFFFF", fontSize: 24, fontWeight: "700", letterSpacing: -0.5, lineHeight: 30 },
-  subtitle: { color: "rgba(255,255,255,0.82)", fontSize: 12.5, marginTop: 4, lineHeight: 18 },
+  title: { color: "#FFFFFF", fontSize: 24, fontWeight: "700", fontFamily: font.bold, letterSpacing: -0.5, lineHeight: 30 },
+  subtitle: { color: "rgba(255,255,255,0.82)", fontSize: 12.5, marginTop: 4, lineHeight: 18 , fontFamily: font.regular },
   right: { flexDirection: "row", alignItems: "center", gap: spacing.s, paddingTop: 2 },
   body: { marginTop: spacing.l },
   action: {
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 18,
   },
-  pillText: { color: "#08132D", fontSize: 12.5, fontWeight: "700", letterSpacing: 0.1 },
+  pillText: { color: "#08132D", fontSize: 12.5, fontWeight: "700", fontFamily: font.bold, letterSpacing: 0.1 },
   stat: {
     flex: 1,
     minWidth: 0,
@@ -348,11 +348,11 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.16)",
     gap: 2,
   },
-  statValue: { color: "#FFFFFF", fontSize: 19, fontWeight: "700", letterSpacing: -0.3 },
+  statValue: { color: "#FFFFFF", fontSize: 19, fontWeight: "700", fontFamily: font.bold, letterSpacing: -0.3 },
   statLabel: {
     color: "rgba(255,255,255,0.75)",
     fontSize: 10,
-    fontWeight: "600",
+    fontWeight: "600", fontFamily: font.semiBold,
     letterSpacing: 0.3,
   },
 });

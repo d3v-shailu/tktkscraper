@@ -6,7 +6,6 @@ import { motion } from "framer-motion";
 import {
   Activity,
   BookOpen,
-  Clapperboard,
   CreditCard,
   Film,
   LayoutDashboard,
@@ -124,9 +123,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       {/* ------------------------------------------------- desktop sidebar -- */}
       <aside className="sticky top-0 flex h-dvh w-56 shrink-0 flex-col gap-5 border-r border-border/60 bg-surface/60 px-3 py-4 max-md:hidden">
         <Link href="/" className="flex items-center gap-2 px-1.5 text-sm font-semibold tracking-tight" aria-label="VELTRIX home">
-          <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-2 text-[#0d0d0f] shadow-lg shadow-accent/25">
-            <Clapperboard size={15} aria-hidden />
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/veltrix-logo.png" alt="" className="h-8 w-8 rounded-xl object-cover" />
           VELTRIX
         </Link>
         <div className="flex-1 space-y-5 overflow-y-auto">{navBody()}</div>
@@ -145,7 +143,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-border/60 bg-bg/80 px-4 backdrop-blur-md md:px-6">
           <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-muted">
             <Link href="/" className="md:hidden" aria-label="VELTRIX home">
-              <Clapperboard size={15} className="text-accent" aria-hidden />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/veltrix-logo.png" alt="" className="h-5 w-5 rounded object-cover" />
             </Link>
             {group ? <span>{group.label}</span> : null}
             <span className="text-faint">/</span>

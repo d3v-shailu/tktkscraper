@@ -19,6 +19,8 @@ export interface QueueItem {
   facebook: string | null;
   tiktok: string | null;
   fully_done: boolean;
+  /** Present when the project's queue_view exposes the cover image. */
+  thumbnail_url?: string | null;
 }
 
 export interface Brand {
@@ -99,6 +101,7 @@ function toQueueItems(rows: Awaited<ReturnType<typeof listVideos>>): QueueItem[]
     facebook: r.facebook,
     tiktok: r.tiktok,
     fully_done: r.fully_done,
+    thumbnail_url: r.thumbnail_url,
   }));
 }
 

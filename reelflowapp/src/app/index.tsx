@@ -5,10 +5,17 @@ import { getSessionEmail } from "@/lib/api";
 import { hasSeenOnboarding, useBoot } from "@/lib/boot";
 import { useTheme } from "@/lib/theme";
 
-type Destination = "onboarding" | "login" | "app";
+type Destination = "onboarding" | "welcome";
 
-/** Route gate. Resolves session + first-run flag, then hands control to the
- *  right destination and releases the animated launch screen. */
+/**
+ * Route gate.
+ *
+ * Cold launch always resolves to the product landing page first — the user
+ * explicitly chooses "Open Dashboard" or "Get Started" there. Only a
+ * never-onboarded install is sent straight to onboarding. Sessions are
+ * restored here (not discarded), so authenticated users never see login again
+ * and the landing page shows "Open Dashboard".
+ */
 export default function Gate() {
   const { palette } = useTheme();
   const { setReady } = useBoot();
@@ -17,12 +24,12 @@ export default function Gate() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [email, onboarded] = await Promise.all([
+      const [, onboarded] = await Promise.all([
         getSessionEmail().catch(() => null),
         hasSeenOnboarding().catch(() => true),
       ]);
       if (cancelled) return;
-      setTarget(email ? "app" : onboarded ? "login" : "onboarding");
+      setTarget(onboarded ? "welcome" : "onboarding");
       setReady(true);
     })();
     return () => {
@@ -32,8 +39,7 @@ export default function Gate() {
 
   if (!target) return <View style={[styles.fill, { backgroundColor: palette.bg }]} />;
   if (target === "onboarding") return <Redirect href="/onboarding" />;
-  if (target === "login") return <Redirect href="/login" />;
-  return <Redirect href="/(tabs)" />;
+  return <Redirect href="/welcome" />;
 }
 
 const styles = StyleSheet.create({

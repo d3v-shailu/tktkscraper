@@ -12,7 +12,7 @@ import { sendPasswordReset } from "@/lib/account";
 import { getSessionEmail, signOut } from "@/lib/api";
 import { webRoutes } from "@/lib/config";
 import { isLiveMode } from "@/lib/supabase";
-import { radius, spacing, useTheme, type Palette } from "@/lib/theme";
+import { font, radius, spacing, useTheme, type Palette } from "@/lib/theme";
 
 export default function AccountScreen() {
   const t = useTheme().palette;
@@ -151,9 +151,9 @@ const useStyles = (t: Palette) =>
     content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.s, paddingTop: spacing.l },
     identity: { flexDirection: "row", alignItems: "center", gap: spacing.m },
     avatar: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-    avatarText: { color: t.accent, fontSize: 18, fontWeight: "800" },
-    email: { color: t.text, fontSize: 14.5, fontWeight: "700" },
-    meta: { color: t.muted, fontSize: 11.5, marginTop: 2 },
+    avatarText: { color: t.accent, fontSize: 18, fontWeight: "700", fontFamily: font.bold },
+    email: { color: t.text, fontSize: 14.5, fontWeight: "700", fontFamily: font.bold },
+    meta: { color: t.muted, fontSize: 11.5, marginTop: 2 , fontFamily: font.regular },
     readonlyRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -166,11 +166,11 @@ const useStyles = (t: Palette) =>
       paddingHorizontal: spacing.m,
       height: 46,
     },
-    readonlyValue: { color: t.text, fontSize: 13.5 },
-    hint: { color: t.muted, fontSize: 12, lineHeight: 18, marginTop: spacing.s },
-    bullet: { color: t.muted, fontSize: 12.5, lineHeight: 19, flex: 1 },
+    readonlyValue: { color: t.text, fontSize: 13.5 , fontFamily: font.regular },
+    hint: { color: t.muted, fontSize: 12, lineHeight: 18, marginTop: spacing.s , fontFamily: font.regular },
+    bullet: { color: t.muted, fontSize: 12.5, lineHeight: 19, flex: 1 , fontFamily: font.regular },
     aboutRow: { flexDirection: "row", alignItems: "center", gap: spacing.s },
-    version: { color: t.faint, fontSize: 11.5 },
+    version: { color: t.faint, fontSize: 11.5 , fontFamily: font.regular },
     signOut: {
       flexDirection: "row",
       alignItems: "center",
@@ -183,5 +183,5 @@ const useStyles = (t: Palette) =>
       backgroundColor: `${t.err}0D`,
       marginTop: spacing.m,
     },
-    signOutText: { color: t.err, fontSize: 13.5, fontWeight: "700" },
+    signOutText: { color: t.err, fontSize: 13.5, fontWeight: "700", fontFamily: font.bold },
   });

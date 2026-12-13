@@ -20,7 +20,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { Logo } from "@/components/ui";
-import { spacing, TAGLINE, useTheme } from "@/lib/theme";
+import { font, spacing, TAGLINE, useTheme } from "@/lib/theme";
 
 export function LaunchScreen({ ready, onDone }: { ready: boolean; onDone?: () => void }) {
   const t = useTheme().palette;
@@ -116,8 +116,8 @@ const styles = StyleSheet.create({
   glow: { position: "absolute", opacity: 0.35 },
   center: { alignItems: "center", gap: spacing.xl },
   wordBlock: { alignItems: "center", gap: 6 },
-  wordmark: { fontSize: 30, fontWeight: "800", letterSpacing: -1 },
-  tagline: { fontSize: 13, fontWeight: "500", letterSpacing: 0.2 },
+  wordmark: { fontSize: 30, fontWeight: "700", letterSpacing: -1 , fontFamily: font.regular },
+  tagline: { fontSize: 13, fontWeight: "500", fontFamily: font.medium, letterSpacing: 0.2 },
   footer: { position: "absolute", bottom: 56 },
-  footerText: { fontSize: 11, letterSpacing: 0.6 },
+  footerText: { fontSize: 11, letterSpacing: 0.6 , fontFamily: font.regular },
 });

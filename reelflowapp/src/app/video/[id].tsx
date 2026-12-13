@@ -19,7 +19,7 @@ import { ConfirmDialog, GlassSheet } from "@/components/sheet";
 import { Label, StatusChip } from "@/components/ui";
 import { deleteVideo, getVideo, saveCaption, type VideoDetail } from "@/lib/queue";
 import { isLiveMode } from "@/lib/supabase";
-import { radius, spacing, useTheme, type Palette } from "@/lib/theme";
+import { font, radius, spacing, useTheme, type Palette } from "@/lib/theme";
 
 const PLATFORM_NAME: Record<string, string> = {
   youtube: "YouTube",
@@ -132,7 +132,7 @@ export default function VideoScreen() {
         onBack={() => router.back()}
         right={
           video.thumbnail_url ? undefined : (
-            <Text style={{ color: "rgba(255,255,255,0.75)", fontSize: 11 }}>no cover</Text>
+            <Text style={{ color: "rgba(255,255,255,0.75)", fontSize: 11 , fontFamily: font.regular }}>no cover</Text>
           )
         }
       />
@@ -316,7 +316,7 @@ const useStyles = (t: Palette) =>
       backgroundColor: t.surface2,
     },
     thumbPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center", padding: 6 },
-    thumbPlaceholderText: { color: t.faint, fontSize: 10.5, textAlign: "center" },
+    thumbPlaceholderText: { color: t.faint, fontSize: 10.5, textAlign: "center" , fontFamily: font.regular },
     previewMeta: { flex: 1, gap: spacing.s },
     inlineRow: { flexDirection: "row", gap: spacing.s, flexWrap: "wrap" },
     ghostBtn: {
@@ -330,14 +330,14 @@ const useStyles = (t: Palette) =>
       borderColor: t.border,
       backgroundColor: t.surface,
     },
-    ghostText: { color: t.text, fontSize: 11.5, fontWeight: "600" },
+    ghostText: { color: t.text, fontSize: 11.5, fontWeight: "600", fontFamily: font.semiBold },
     platformRow: { flexDirection: "row", alignItems: "center", gap: spacing.m },
-    platformName: { color: t.text, fontSize: 13.5, fontWeight: "600" },
-    platformMeta: { color: t.faint, fontSize: 11, marginTop: 2 },
-    platformError: { color: t.err, fontSize: 11, marginTop: 2, lineHeight: 15 },
-    retryHint: { color: t.muted, fontSize: 11.5, lineHeight: 17, marginTop: spacing.m },
+    platformName: { color: t.text, fontSize: 13.5, fontWeight: "600", fontFamily: font.semiBold },
+    platformMeta: { color: t.faint, fontSize: 11, marginTop: 2 , fontFamily: font.regular },
+    platformError: { color: t.err, fontSize: 11, marginTop: 2, lineHeight: 15 , fontFamily: font.regular },
+    retryHint: { color: t.muted, fontSize: 11.5, lineHeight: 17, marginTop: spacing.m , fontFamily: font.regular },
     multiline: { minHeight: 120, textAlignVertical: "top", paddingTop: 12 },
-    dangerText: { color: t.muted, fontSize: 12.5, lineHeight: 18 },
-    demoNote: { color: t.warn, fontSize: 11.5, textAlign: "center", marginTop: spacing.m },
-    sheetUrl: { color: t.muted, fontSize: 12, lineHeight: 18 },
+    dangerText: { color: t.muted, fontSize: 12.5, lineHeight: 18 , fontFamily: font.regular },
+    demoNote: { color: t.warn, fontSize: 11.5, textAlign: "center", marginTop: spacing.m , fontFamily: font.regular },
+    sheetUrl: { color: t.muted, fontSize: 12, lineHeight: 18 , fontFamily: font.regular },
   });
