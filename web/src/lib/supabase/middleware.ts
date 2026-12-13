@@ -29,29 +29,33 @@ export async function updateSession(request: NextRequest) {
   );
 
   // Email-confirmation links land back on the app with ?code=...; exchange it
-  // here so the user is signed in immediately instead of seeing a logged-out page.
+  // here so the user is signed in immediately instead of seeing a logged-out
+  // page. NEVER touch API routes: the Google/Meta OAuth callbacks also arrive
+  // with ?code=... (their authorization code) and must pass through untouched -
+  // stripping it there broke platform connecting entirely.
+  const path = request.nextUrl.pathname;
   const confirmCode = request.nextUrl.searchParams.get("code");
-  if (confirmCode) {
+  if (confirmCode && !path.startsWith("/api/")) {
     const { error } = await supabase.auth.exchangeCodeForSession(confirmCode);
-    const url = request.nextUrl.clone();
-    url.searchParams.delete("code");
     if (!error) {
+      const url = request.nextUrl.clone();
+      url.searchParams.delete("code");
       const next = url.searchParams.get("next") || "/dashboard";
       url.pathname = next.startsWith("/") ? next : "/dashboard";
       url.searchParams.delete("next");
+      const redirected = NextResponse.redirect(url);
+      for (const cookie of response.cookies.getAll()) {
+        redirected.cookies.set(cookie.name, cookie.value, cookie as never);
+      }
+      return redirected;
     }
-    const redirected = NextResponse.redirect(url);
-    for (const cookie of response.cookies.getAll()) {
-      redirected.cookies.set(cookie.name, cookie.value, cookie as never);
-    }
-    return redirected;
+    // Exchange failed (used/expired code) - load the page as-is instead of
+    // redirecting, so error pages and login keep working.
   }
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
-
-  const path = request.nextUrl.pathname;
   if (!user && PROTECTED.some((p) => path.startsWith(p))) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
