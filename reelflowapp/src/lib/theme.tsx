@@ -5,7 +5,7 @@
  *  values. Light-first per the design brief, dark mode fully supported. */
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import * as SecureStore from "expo-secure-store";
+import { storage } from "./storage";
 
 export interface Palette {
   mode: "atlas" | "eclipse";
@@ -100,7 +100,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<Mode>("atlas");
 
   useEffect(() => {
-    SecureStore.getItemAsync(KEY)
+    storage.getItem(KEY)
       .then((v) => {
         if (v === "atlas" || v === "eclipse" || v === "solar" || v === "lunar") {
           setModeState(v === "atlas" || v === "solar" ? "atlas" : "eclipse");
@@ -115,7 +115,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       mode,
       setMode: (m) => {
         setModeState(m);
-        SecureStore.setItemAsync(KEY, m).catch(() => {});
+        void storage.setItem(KEY, m);
       },
       toggle: () => undefined,
     }),

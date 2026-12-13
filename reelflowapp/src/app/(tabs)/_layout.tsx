@@ -1,7 +1,7 @@
 import { Tabs } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { BlurView } from "expo-blur";
-import { Film, Home, Settings, Store } from "lucide-react-native";
+import { Film, Home, ScrollText, Settings, Store } from "lucide-react-native";
 import { Platform, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { useMemo } from "react";
@@ -37,12 +37,29 @@ export default function TabsLayout() {
         tabPress: () => Haptics.selectionAsync().catch(() => {}),
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Home", tabBarIcon: ({ color, focused }) => <TabIcon color={color as string} focused={focused}><Home size={22} strokeWidth={focused ? 2.4 : 1.8} /></TabIcon> }} />
-      <Tabs.Screen name="queue" options={{ title: "Queue", tabBarIcon: ({ color, focused }) => <TabIcon color={color as string} focused={focused}><Film size={22} strokeWidth={focused ? 2.4 : 1.8} /></TabIcon> }} />
-      <Tabs.Screen name="brands" options={{ title: "Brands", tabBarIcon: ({ color, focused }) => <TabIcon color={color as string} focused={focused}><Store size={22} strokeWidth={focused ? 2.4 : 1.8} /></TabIcon> }} />
-      <Tabs.Screen name="settings" options={{ title: "Settings", tabBarIcon: ({ color, focused }) => <TabIcon color={color as string} focused={focused}><Settings size={22} strokeWidth={focused ? 2.4 : 1.8} /></TabIcon> }} />
+      <Tabs.Screen name="index" options={icon("Home", (p) => <Home {...p} />)} />
+      <Tabs.Screen name="queue" options={icon("Queue", (p) => <Film {...p} />)} />
+      <Tabs.Screen name="brands" options={icon("Brands", (p) => <Store {...p} />)} />
+      <Tabs.Screen name="activity" options={icon("Activity", (p) => <ScrollText {...p} />)} />
+      <Tabs.Screen name="settings" options={icon("Settings", (p) => <Settings {...p} />)} />
     </Tabs>
   );
+}
+
+/** Shared tab options: icon-only, animated pill, accessible label. */
+function icon(
+  title: string,
+  render: (p: { size: number; strokeWidth: number }) => React.ReactNode,
+) {
+  return {
+    title,
+    tabBarAccessibilityLabel: title,
+    tabBarIcon: ({ color, focused }: { color: unknown; focused: boolean }) => (
+      <TabIcon color={color as string} focused={focused}>
+        {render({ size: 21, strokeWidth: focused ? 2.4 : 1.8 })}
+      </TabIcon>
+    ),
+  };
 }
 
 /** Animated active pill behind the focused icon. */
@@ -78,7 +95,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     elevation: 0,
   },
-  slot: { alignItems: "center", justifyContent: "center", width: 52, height: 44 },
+  slot: { alignItems: "center", justifyContent: "center", width: 44, height: 44 },
   pill: { position: "absolute", width: 44, height: 36, borderRadius: 12, borderWidth: 1 },
   icon: { alignItems: "center", justifyContent: "center" },
 });

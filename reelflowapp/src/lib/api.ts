@@ -201,18 +201,6 @@ export function getBrands(): Promise<Brand[]> {
   return liveBrands();
 }
 
-export async function toggleBrandPaused(brand: Brand): Promise<Brand> {
-  const paused = !brand.paused;
-  if (!isLiveMode) {
-    await sleep(250);
-    brand.paused = paused;
-    return { ...brand, paused };
-  }
-  const { error } = await supabase!.from("accounts").update({ paused }).eq("id", brand.id);
-  if (error) throw new Error(error.message);
-  return { ...brand, paused };
-}
-
 export async function getWorkerStatus(): Promise<WorkerStatus> {
   if (!isLiveMode) {
     return sleep(200).then(() => ({ seenSeconds: 124, schemaVersion: "7" }));

@@ -1,12 +1,14 @@
 import { router, useFocusEffect } from "expo-router";
 import { Activity, AlertTriangle, CheckCircle2, Moon, Play, Radio, RefreshCw, Sun } from "lucide-react-native";
 import { useCallback, useState, useMemo } from "react";
+import * as Haptics from "expo-haptics";
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { GlassCard, GlassView, SectionHead } from "@/components/glass";
 import { Avatar, EmptyState, IconBtn, Label, PulseDot, PressableScale, Reveal, Skeleton, StatusChip } from "@/components/ui";
 import { getBrands, getOverview, getQueue, getWorkerStatus, type Brand, type Overview, type QueueItem, type WorkerStatus } from "@/lib/api";
+import { requestRun } from "@/lib/account";
 import { useTheme, spacing, type Palette } from "@/lib/theme";
 
 /** Compact stat tile used in the hero grid. */
@@ -30,6 +32,8 @@ export default function HomeScreen() {
   const [brands, setBrands] = useState<Brand[]>([]);
   const [worker, setWorker] = useState<WorkerStatus | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [runBusy, setRunBusy] = useState(false);
+  const [runNote, setRunNote] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -53,6 +57,20 @@ export default function HomeScreen() {
     setRefreshing(true);
     await load();
     setRefreshing(false);
+  }
+
+  async function runNow() {
+    setRunBusy(true);
+    setRunNote("");
+    try {
+      await requestRun();
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setRunNote("Run requested — the worker starts within a minute when online.");
+    } catch (err) {
+      setRunNote(err instanceof Error ? err.message : String(err));
+    } finally {
+      setRunBusy(false);
+    }
   }
 
   const workerLive = worker?.seenSeconds != null && worker.seenSeconds <= 900;
@@ -105,10 +123,10 @@ export default function HomeScreen() {
                       {overview ? `${overview.brands} brand${overview.brands === 1 ? "" : "s"} · ${overview.queued} in queue` : "loading…"}
                     </Text>
                   </View>
-                  <PressableScale onPress={() => router.push("/(tabs)/queue")}>
-                    <View style={[s.heroBtn, { backgroundColor: t.accent }]}>
+                  <PressableScale onPress={runNow} disabled={runBusy}>
+                    <View style={[s.heroBtn, { backgroundColor: t.accent, opacity: runBusy ? 0.6 : 1 }]}>
                       <Play size={13} color="#FFFFFF" fill="#FFFFFF" />
-                      <Text style={s.heroBtnText}>Queue</Text>
+                      <Text style={s.heroBtnText}>{runBusy ? "…" : "Run now"}</Text>
                     </View>
                   </PressableScale>
                 </View>
@@ -156,6 +174,11 @@ export default function HomeScreen() {
                     ? `Last heartbeat ${Math.round(worker.seenSeconds / 60)} min ago${worker.schemaVersion ? ` · schema v${worker.schemaVersion}` : ""}`
                     : "The worker has not reported yet — start it to begin automating."}
                 </Text>
+                {runNote ? (
+                  <Text style={[s.workerHint, { color: runNote.startsWith("Run requested") ? t.ok : t.err, marginTop: 6 }]}>
+                    {runNote}
+                  </Text>
+                ) : null}
               </GlassCard>
             </Animated.View>
 
@@ -173,7 +196,7 @@ export default function HomeScreen() {
                 <View style={s.brandStrip}>
                   {brands.slice(0, 6).map((b, i) => (
                     <Reveal key={b.id} delay={i * 40} style={s.brandItem}>
-                      <PressableScale onPress={() => router.push("/(tabs)/brands")}>
+                      <PressableScale onPress={() => router.push(`/brand/${b.id}`)}>
                         <Avatar name={b.name} size={52} />
                         <Text numberOfLines={1} style={s.brandName}>{b.name.split(" ")[0]}</Text>
                         <View style={[s.brandDot, { backgroundColor: b.paused ? t.warn : t.ok }]} />
@@ -197,7 +220,7 @@ export default function HomeScreen() {
         }
         renderItem={({ item, index }) => (
           <Reveal delay={Math.min(index * 40, 240)} style={s.item}>
-            <PressableScale onPress={() => router.push("/(tabs)/queue")}>
+            <PressableScale onPress={() => router.push(`/video/${item.id}`)}>
               <GlassCard padding={14}>
                 <View style={s.itemRow}>
                   <Avatar name={item.title || "RF"} size={40} ring={false} />

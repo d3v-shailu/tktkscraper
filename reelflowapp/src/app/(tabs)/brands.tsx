@@ -1,30 +1,39 @@
-import { useFocusEffect } from "expo-router";
-import { Globe } from "lucide-react-native";
-import { useCallback, useState, useMemo } from "react";
-import { Alert, FlatList, RefreshControl, StyleSheet, Switch, Text, View } from "react-native";
+import { useFocusEffect, useRouter } from "expo-router";
+import * as Haptics from "expo-haptics";
+import { ChevronRight, Plus } from "lucide-react-native";
+import { useCallback, useState } from "react";
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { GlassCard } from "@/components/glass";
-import { Avatar, EmptyState, Label, Reveal, Skeleton } from "@/components/ui";
-import { getBrands, toggleBrandPaused, type Brand } from "@/lib/api";
+import { InlineError } from "@/components/forms";
+import { Avatar, Badge, EmptyState, Label, Reveal, Skeleton } from "@/components/ui";
+import { listBrands, setBrandPaused, type Brand } from "@/lib/brands";
 import { formatPostingTimes } from "@/lib/schedule";
-import { useTheme, spacing, type Palette } from "@/lib/theme";
-
-const PLATFORM_LABEL: Record<string, string> = { youtube: "YouTube", instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok" };
+import { radius, spacing, useTheme, type Palette } from "@/lib/theme";
 
 export default function BrandsScreen() {
   const { palette: t } = useTheme();
-  const s = useMemo(() => makeStyles(t), [t]);
+  const s = useStyles(t);
+  const router = useRouter();
+
   const [brands, setBrands] = useState<Brand[] | null>(null);
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
-  const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
       setError("");
-      setBrands(await getBrands());
+      setBrands(await listBrands());
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+      setBrands([]);
     }
   }, []);
 
@@ -34,139 +43,173 @@ export default function BrandsScreen() {
     }, [load]),
   );
 
-  async function refresh() {
+  const refresh = async () => {
     setRefreshing(true);
     await load();
     setRefreshing(false);
-  }
+  };
 
   async function toggle(brand: Brand) {
-    setBusyId(brand.id);
+    Haptics.selectionAsync().catch(() => {});
+    const next = !brand.paused;
+    setBrands((prev) => prev?.map((b) => (b.id === brand.id ? { ...b, paused: next } : b)) ?? prev);
     try {
-      const updated = await toggleBrandPaused(brand);
-      setBrands((prev) => prev?.map((b) => (b.id === updated.id ? updated : b)) ?? null);
+      await setBrandPaused(brand.id, next);
     } catch (err) {
-      Alert.alert("Could not update brand", err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusyId(null);
+      setBrands((prev) => prev?.map((b) => (b.id === brand.id ? { ...b, paused: !next } : b)) ?? prev);
+      setError(err instanceof Error ? err.message : String(err));
     }
   }
+
+  const active = (brands ?? []).filter((b) => !b.paused).length;
 
   return (
     <SafeAreaView style={s.safe} edges={["top"]}>
       <View style={s.header}>
-        <Text style={s.screenTitle}>Brands</Text>
-        <Label>{brands ? `${brands.filter((b) => !b.paused).length}/${brands.length} active` : "…"}</Label>
+        <View>
+          <Text style={s.screenTitle}>Brands</Text>
+          <Text style={s.headerSub}>
+            {brands ? `${active} active · ${brands.length - active} paused` : "Loading brands"}
+          </Text>
+        </View>
+        <Pressable
+          onPress={() => router.push("/brand/new")}
+          accessibilityRole="button"
+          accessibilityLabel="Create brand"
+          style={s.addBtn}
+        >
+          <Plus size={17} color="#FFFFFF" strokeWidth={2.6} />
+        </Pressable>
       </View>
 
-      {error ? (
-        <GlassCard padding={14} style={s.errorBox}>
-          <Text style={s.errorText}>{error}</Text>
-        </GlassCard>
-      ) : (
-        <FlatList
-          data={brands ?? []}
-          keyExtractor={(b) => b.id}
-          contentContainerStyle={s.content}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.accent} />}
-          renderItem={({ item, index }) => (
-            <Reveal delay={Math.min(index * 40, 240)} style={s.item}>
-              <GlassCard padding={14}>
-                <View style={s.row}>
-                  <Avatar name={item.name} size={46} />
-                  <View style={s.rowBody}>
-                    <View style={s.nameRow}>
-                      <Text style={s.name}>{item.name}</Text>
-                      <View style={[s.stateDot, { backgroundColor: item.paused ? t.warn : t.ok }]} />
-                    </View>
-                    <Text style={s.meta} numberOfLines={1}>
-                      {item.videos_per_day}/day · {item.posting_times.length > 0 ? formatPostingTimes(item.posting_times) : "even spread"}
-                    </Text>
-                    <Text style={s.platforms} numberOfLines={1}>
-                      {item.enabled_platforms.map((p) => PLATFORM_LABEL[p] ?? p).join(" · ")}
-                    </Text>
-                  </View>
-                  <Switch
-                    value={!item.paused}
-                    onValueChange={() => void toggle(item)}
-                    disabled={busyId === item.id}
-                    trackColor={{ true: t.accent, false: t.surface2 }}
-                    thumbColor={item.paused ? t.faint : "#FFFFFF"}
-                    ios_backgroundColor={t.surface2}
-                  />
-                </View>
-                <View style={s.footer}>
-                  <Globe size={12} color={t.faint} />
-                  <Text style={s.footerText}>
-                    {item.timezone} · {item.queue_mode.replace(/_/g, " ")}
-                  </Text>
-                  <Text style={[s.stateText, { color: item.paused ? t.warn : t.ok }]}>
-                    {item.paused ? "paused" : "active"}
-                  </Text>
-                </View>
-              </GlassCard>
-            </Reveal>
-          )}
-          ListEmptyComponent={
-            brands === null ? (
-              <View style={s.item}>
-                {[0, 1].map((i) => (
-                  <GlassCard key={i} padding={14} style={{ marginBottom: 10 }}>
-                    <View style={s.row}>
-                      <Skeleton width={46} height={46} style={{ borderRadius: 23 }} />
-                      <View style={s.rowBody}>
-                        <Skeleton height={13} />
-                        <Skeleton height={10} style={{ marginTop: 8, width: "70%" }} />
-                      </View>
-                    </View>
-                  </GlassCard>
-                ))}
+      <ScrollView
+        contentContainerStyle={s.content}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.accent} colors={[t.accent]} />
+        }
+      >
+        {error ? <InlineError message={error} /> : null}
+
+        {brands === null ? (
+          [0, 1, 2].map((i) => (
+            <View key={i} style={s.skeleton}>
+              <Skeleton width={44} height={44} />
+              <View style={{ flex: 1, gap: 8 }}>
+                <Skeleton width="60%" height={13} />
+                <Skeleton width="35%" height={11} />
               </View>
-            ) : (
-              <EmptyState
-                title="No brands yet"
-                hint="Run the onboarding wizard in the web dashboard to create your first brand."
-              />
-            )
-          }
-        />
-      )}
+            </View>
+          ))
+        ) : brands.length === 0 ? (
+          <EmptyState
+            title="No brands yet"
+            hint="A brand groups TikTok profiles with its own posting plan and platforms."
+          />
+        ) : (
+          brands.map((brand, index) => (
+            <Reveal key={brand.id} delay={Math.min(index, 6) * 30}>
+              <Pressable
+                onPress={() => router.push(`/brand/${brand.id}`)}
+                accessibilityRole="button"
+                accessibilityLabel={`Edit ${brand.name}`}
+                style={({ pressed }) => ({ opacity: pressed ? 0.88 : 1 })}
+              >
+                <GlassCard padding={14} style={s.card}>
+                  <View style={s.cardTop}>
+                    <Avatar name={brand.name} size={42} />
+                    <View style={{ flex: 1, gap: 3 }}>
+                      <Text style={s.name} numberOfLines={1}>
+                        {brand.name}
+                      </Text>
+                      <Text style={s.meta}>
+                        {brand.videos_per_day}/day · {formatPostingTimes(brand.posting_times) || "no times set"}
+                      </Text>
+                    </View>
+                    <Pressable
+                      onPress={() => toggle(brand)}
+                      hitSlop={8}
+                      accessibilityRole="switch"
+                      accessibilityState={{ checked: !brand.paused }}
+                      accessibilityLabel={`${brand.paused ? "Resume" : "Pause"} ${brand.name}`}
+                    >
+                      <View
+                        style={[
+                          s.pill,
+                          {
+                            backgroundColor: brand.paused ? `${t.warn}18` : `${t.ok}18`,
+                            borderColor: brand.paused ? `${t.warn}55` : `${t.ok}55`,
+                          },
+                        ]}
+                      >
+                        <Text style={[s.pillText, { color: brand.paused ? t.warn : t.ok }]}>
+                          {brand.paused ? "Paused" : "Live"}
+                        </Text>
+                      </View>
+                    </Pressable>
+                    <ChevronRight size={16} color={t.faint} />
+                  </View>
+
+                  <View style={s.cardBottom}>
+                    <View style={s.platformRow}>
+                      {brand.enabled_platforms.map((p) => (
+                        <Badge key={p} tone="neutral">
+                          {p === "youtube" ? "YT" : p === "instagram" ? "IG" : p === "facebook" ? "FB" : "TT"}
+                        </Badge>
+                      ))}
+                    </View>
+                    <Label>{brand.timezone}</Label>
+                  </View>
+                </GlassCard>
+              </Pressable>
+            </Reveal>
+          ))
+        )}
+
+        <View style={{ height: 110 }} />
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
-const makeStyles = (t: Palette) =>
+const useStyles = (t: Palette) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: t.bg },
     header: {
       flexDirection: "row",
-      alignItems: "baseline",
+      alignItems: "flex-end",
       justifyContent: "space-between",
-      paddingHorizontal: spacing.l,
-      paddingTop: spacing.m,
-      paddingBottom: spacing.s,
+      paddingHorizontal: spacing.xl,
+      paddingTop: spacing.s,
+      paddingBottom: spacing.l,
     },
-    screenTitle: { color: t.text, fontSize: 26, fontWeight: "700", letterSpacing: -0.6 },
-    content: { paddingBottom: 96 },
-    item: { paddingHorizontal: spacing.l, paddingVertical: 5 },
-    row: { flexDirection: "row", alignItems: "center", gap: spacing.m },
-    rowBody: { flex: 1 },
-    nameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-    name: { color: t.text, fontSize: 15, fontWeight: "700" },
-    stateDot: { width: 7, height: 7, borderRadius: 4 },
-    meta: { color: t.muted, fontSize: 11.5, marginTop: 2 },
-    platforms: { color: t.accent, fontSize: 11, marginTop: 3, fontWeight: "600" },
-    footer: {
+    screenTitle: { color: t.text, fontSize: 26, fontWeight: "800", letterSpacing: -0.8 },
+    headerSub: { color: t.muted, fontSize: 12.5, marginTop: 3 },
+    addBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: t.accent,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    content: { paddingHorizontal: spacing.xl, gap: spacing.s },
+    card: { gap: spacing.m },
+    cardTop: { flexDirection: "row", alignItems: "center", gap: spacing.m },
+    name: { color: t.text, fontSize: 15, fontWeight: "700", letterSpacing: -0.2 },
+    meta: { color: t.muted, fontSize: 11.5 },
+    pill: { paddingHorizontal: 9, height: 24, borderRadius: 12, borderWidth: 1, justifyContent: "center" },
+    pillText: { fontSize: 10.5, fontWeight: "700", letterSpacing: 0.3 },
+    cardBottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+    platformRow: { flexDirection: "row", gap: 6 },
+    skeleton: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 6,
-      marginTop: 12,
-      paddingTop: 10,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: t.border,
+      gap: spacing.m,
+      padding: 14,
+      borderRadius: radius.m,
+      borderWidth: 1,
+      borderColor: t.border,
+      backgroundColor: t.surface,
     },
-    footerText: { color: t.faint, fontSize: 11, flex: 1 },
-    stateText: { fontSize: 10.5, fontWeight: "700" },
-    errorBox: { margin: spacing.l, borderColor: `${t.err}44` },
-    errorText: { color: t.err, fontSize: 13 },
   });

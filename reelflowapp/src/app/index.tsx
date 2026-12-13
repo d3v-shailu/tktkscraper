@@ -1,31 +1,41 @@
 import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { getSessionEmail } from "@/lib/api";
+import { hasSeenOnboarding, useBoot } from "@/lib/boot";
 import { useTheme } from "@/lib/theme";
 
-/** Auth gate: session → tabs, no session → login. */
+type Destination = "onboarding" | "login" | "app";
+
+/** Route gate. Resolves session + first-run flag, then hands control to the
+ *  right destination and releases the animated launch screen. */
 export default function Gate() {
   const { palette } = useTheme();
-  const [state, setState] = useState<"checking" | "in" | "out">("checking");
+  const { setReady } = useBoot();
+  const [target, setTarget] = useState<Destination | null>(null);
 
   useEffect(() => {
-    getSessionEmail()
-      .then((email) => setState(email ? "in" : "out"))
-      .catch(() => setState("out"));
-  }, []);
+    let cancelled = false;
+    (async () => {
+      const [email, onboarded] = await Promise.all([
+        getSessionEmail().catch(() => null),
+        hasSeenOnboarding().catch(() => true),
+      ]);
+      if (cancelled) return;
+      setTarget(email ? "app" : onboarded ? "login" : "onboarding");
+      setReady(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [setReady]);
 
-  if (state === "checking") {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator color={palette.accent} />
-      </View>
-    );
-  }
-  if (state === "in") return <Redirect href="/(tabs)" />;
-  return <Redirect href="/login" />;
+  if (!target) return <View style={[styles.fill, { backgroundColor: palette.bg }]} />;
+  if (target === "onboarding") return <Redirect href="/onboarding" />;
+  if (target === "login") return <Redirect href="/login" />;
+  return <Redirect href="/(tabs)" />;
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  fill: { flex: 1 },
 });
