@@ -10,8 +10,8 @@ import {
   Text,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { GlassCard } from "@/components/glass";
+import { HeroPill, ScreenHero } from "@/components/hero";
 import { InlineError } from "@/components/forms";
 import { Avatar, Badge, EmptyState, Label, Reveal, Skeleton } from "@/components/ui";
 import { listBrands, setBrandPaused, type Brand } from "@/lib/brands";
@@ -64,23 +64,23 @@ export default function BrandsScreen() {
   const active = (brands ?? []).filter((b) => !b.paused).length;
 
   return (
-    <SafeAreaView style={s.safe} edges={["top"]}>
-      <View style={s.header}>
-        <View>
-          <Text style={s.screenTitle}>Brands</Text>
-          <Text style={s.headerSub}>
-            {brands ? `${active} active · ${brands.length - active} paused` : "Loading brands"}
-          </Text>
-        </View>
-        <Pressable
-          onPress={() => router.push("/brand/new")}
-          accessibilityRole="button"
-          accessibilityLabel="Create brand"
-          style={s.addBtn}
-        >
-          <Plus size={17} color="#FFFFFF" strokeWidth={2.6} />
-        </Pressable>
-      </View>
+    <View style={s.safe}>
+      <ScreenHero
+        eyebrow="Workspaces"
+        title="Brands"
+        subtitle={
+          brands
+            ? `${active} active · ${brands.length - active} paused · ${brands.length} total`
+            : "Loading brands"
+        }
+        right={
+          <HeroPill
+            label="New"
+            onPress={() => router.push("/brand/new")}
+            icon={<Plus size={14} color="#3B2FA8" strokeWidth={3} />}
+          />
+        }
+      />
 
       <ScrollView
         contentContainerStyle={s.content}
@@ -150,6 +150,18 @@ export default function BrandsScreen() {
                     <ChevronRight size={16} color={t.faint} />
                   </View>
 
+                  <View style={s.meterTrack}>
+                    <View
+                      style={[
+                        s.meterFill,
+                        {
+                          width: `${Math.min(100, (brand.videos_per_day / 6) * 100)}%`,
+                          backgroundColor: brand.paused ? t.warn : t.accent,
+                        },
+                      ]}
+                    />
+                  </View>
+
                   <View style={s.cardBottom}>
                     <View style={s.platformRow}>
                       {brand.enabled_platforms.map((p) => (
@@ -158,6 +170,7 @@ export default function BrandsScreen() {
                         </Badge>
                       ))}
                     </View>
+                    <Text style={s.times}>{formatPostingTimes(brand.posting_times) || "auto"}</Text>
                     <Label>{brand.timezone}</Label>
                   </View>
                 </GlassCard>
@@ -168,32 +181,14 @@ export default function BrandsScreen() {
 
         <View style={{ height: 110 }} />
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const useStyles = (t: Palette) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: t.bg },
-    header: {
-      flexDirection: "row",
-      alignItems: "flex-end",
-      justifyContent: "space-between",
-      paddingHorizontal: spacing.xl,
-      paddingTop: spacing.s,
-      paddingBottom: spacing.l,
-    },
-    screenTitle: { color: t.text, fontSize: 26, fontWeight: "800", letterSpacing: -0.8 },
-    headerSub: { color: t.muted, fontSize: 12.5, marginTop: 3 },
-    addBtn: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: t.accent,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    content: { paddingHorizontal: spacing.xl, gap: spacing.s },
+    content: { paddingHorizontal: spacing.xl, gap: spacing.s, paddingTop: spacing.l },
     card: { gap: spacing.m },
     cardTop: { flexDirection: "row", alignItems: "center", gap: spacing.m },
     name: { color: t.text, fontSize: 15, fontWeight: "700", letterSpacing: -0.2 },
@@ -201,7 +196,15 @@ const useStyles = (t: Palette) =>
     pill: { paddingHorizontal: 9, height: 24, borderRadius: 12, borderWidth: 1, justifyContent: "center" },
     pillText: { fontSize: 10.5, fontWeight: "700", letterSpacing: 0.3 },
     cardBottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+    meterTrack: {
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: t.surface2,
+      overflow: "hidden",
+    },
+    meterFill: { height: 4, borderRadius: 2 },
     platformRow: { flexDirection: "row", gap: 6 },
+    times: { color: t.muted, fontSize: 10.5 },
     skeleton: {
       flexDirection: "row",
       alignItems: "center",

@@ -1,13 +1,13 @@
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { ArrowLeft, ExternalLink, KeyRound, LogOut, Mail, ShieldCheck } from "lucide-react-native";
+import { ExternalLink, KeyRound, LogOut, Mail, ShieldCheck } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { GlassCard, SectionHead } from "@/components/glass";
 import { InlineError, InlineNotice, PrimaryButton } from "@/components/forms";
 import { Badge, Label } from "@/components/ui";
+import { DetailHero } from "@/components/hero";
 import { sendPasswordReset } from "@/lib/account";
 import { getSessionEmail, signOut } from "@/lib/api";
 import { webRoutes } from "@/lib/config";
@@ -51,14 +51,12 @@ export default function AccountScreen() {
   }
 
   return (
-    <SafeAreaView style={s.safe} edges={["top"]}>
-      <View style={s.header}>
-        <Pressable onPress={() => router.back()} style={s.back} hitSlop={10} accessibilityLabel="Go back">
-          <ArrowLeft size={18} color={t.text} />
-        </Pressable>
-        <Text style={s.headerTitle}>Profile & security</Text>
-        <View style={{ width: 38 }} />
-      </View>
+    <View style={s.safe}>
+      <DetailHero
+        title="Profile & security"
+        subtitle={email ?? "Not signed in"}
+        onBack={() => router.back()}
+      />
 
       <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
         <GlassCard padding={16}>
@@ -143,32 +141,14 @@ export default function AccountScreen() {
           <Text style={s.signOutText}>Sign out</Text>
         </Pressable>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const useStyles = (t: Palette) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: t.bg },
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      paddingHorizontal: spacing.l,
-      paddingVertical: spacing.s,
-    },
-    back: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: t.surface,
-      borderWidth: 1,
-      borderColor: t.border,
-    },
-    headerTitle: { color: t.text, fontSize: 15, fontWeight: "700" },
-    content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.s },
+    content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.s, paddingTop: spacing.l },
     identity: { flexDirection: "row", alignItems: "center", gap: spacing.m },
     avatar: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: "center", justifyContent: "center" },
     avatarText: { color: t.accent, fontSize: 18, fontWeight: "800" },

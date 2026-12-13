@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { ArrowLeft, Plus, Trash2, X } from "lucide-react-native";
+import { Plus, Trash2, X } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -10,7 +10,6 @@ import {
   Text,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { GlassCard, SectionHead } from "@/components/glass";
 import {
   CheckRow,
@@ -23,6 +22,7 @@ import {
   TextField,
   ToggleRow,
 } from "@/components/forms";
+import { DetailHero } from "@/components/hero";
 import { ConfirmDialog, GlassSheet } from "@/components/sheet";
 import { Badge, Label } from "@/components/ui";
 import {
@@ -264,30 +264,38 @@ export default function BrandScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={s.safe}>
-        <Header title="Brand" onBack={() => router.back()} />
+      <View style={s.safe}>
+        <DetailHero title="Brand" onBack={() => router.back()} />
         <View style={s.center}>
           <ActivityIndicator color={t.accent} />
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   if (loadError) {
     return (
-      <SafeAreaView style={s.safe}>
-        <Header title="Brand" onBack={() => router.back()} />
+      <View style={s.safe}>
+        <DetailHero title="Brand" onBack={() => router.back()} />
         <View style={{ padding: spacing.xl, gap: spacing.m }}>
           <InlineError message={loadError} />
           <PrimaryButton label="Try again" tone="quiet" onPress={() => void load()} />
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={s.safe} edges={["top"]}>
-      <Header title={isNew ? "New brand" : form.name || "Brand"} onBack={() => router.back()} />
+    <View style={s.safe}>
+      <DetailHero
+        title={isNew ? "New brand" : form.name || "Brand"}
+        subtitle={
+          isNew
+            ? "Set the publishing plan, then add TikTok profiles"
+            : `${form.videos_per_day}/day · ${form.timezone} · ${form.enabled_platforms.length} platforms`
+        }
+        onBack={() => router.back()}
+      />
 
       <ScrollView
         contentContainerStyle={s.content}
@@ -550,22 +558,6 @@ export default function BrandScreen() {
         onConfirm={removeBrand}
         onCancel={() => setConfirmDelete(false)}
       />
-    </SafeAreaView>
-  );
-}
-
-function Header({ title, onBack }: { title: string; onBack: () => void }) {
-  const t = useTheme().palette;
-  const s = useStyles(t);
-  return (
-    <View style={s.header}>
-      <Pressable onPress={onBack} style={s.back} hitSlop={10} accessibilityLabel="Go back">
-        <ArrowLeft size={18} color={t.text} />
-      </Pressable>
-      <Text style={s.headerTitle} numberOfLines={1}>
-        {title}
-      </Text>
-      <View style={{ width: 38 }} />
     </View>
   );
 }
@@ -574,25 +566,7 @@ const useStyles = (t: Palette) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: t.bg },
     center: { flex: 1, alignItems: "center", justifyContent: "center" },
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      paddingHorizontal: spacing.l,
-      paddingVertical: spacing.s,
-    },
-    back: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: t.surface,
-      borderWidth: 1,
-      borderColor: t.border,
-    },
-    headerTitle: { color: t.text, fontSize: 15, fontWeight: "700", letterSpacing: -0.2 },
-    content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.s },
+    content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.s, paddingTop: spacing.l },
     readonly: { color: t.muted },
     timesHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
     link: { color: t.accent, fontSize: 12, fontWeight: "700" },

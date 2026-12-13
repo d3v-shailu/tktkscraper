@@ -31,6 +31,23 @@ Glass recipes: `glassBg`, `glassBorder`, `glassTint`, `blurIntensity`
 * Type: `type.title`, `.section`, `.body`, `.caption`, `.label`, `.data`.
 * Motion: 140 / 220 / 320 ms with a shared spring `{ damping: 18, stiffness: 260 }`.
 
+## Hero bands (`components/hero.tsx`)
+
+Every top-level screen opens with a saturated gradient band
+(`accent → #8B7CF8` in light, `accent → #3F3A82` in dark) that bleeds under the
+status bar and carries the screen title, an eyebrow, optional actions and
+floating translucent stat tiles. Pushed screens use the compact `DetailHero`
+(back circle + title + subtitle).
+
+* `ScreenHero` — tab screens
+* `DetailHero` — pushed screens
+* `HeroAction` — frosted round icon button
+* `HeroPill` — white primary CTA on the band
+* `HeroStat` — translucent KPI tile
+
+The band is a static gradient with two decorative translucent orbs — no blur, no
+animated gradient — so it costs nothing per frame.
+
 ## Component library
 
 `components/glass.tsx` — `GlassView`, `GlassCard`, `SectionHead`
@@ -41,6 +58,7 @@ Glass recipes: `glassBg`, `glassBorder`, `glassTint`, `blurIntensity`
 `ToggleRow`, `Stepper`, `CheckRow`, `InlineError`, `InlineNotice`
 `components/sheet.tsx` — `GlassSheet`, `ConfirmDialog`
 `components/launch.tsx` — animated launch screen
+`components/hero.tsx` — ScreenHero, DetailHero, HeroAction, HeroPill, HeroStat
 
 ## Glassmorphism rules
 

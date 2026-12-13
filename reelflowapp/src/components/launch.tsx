@@ -8,6 +8,7 @@
  *  so it can disappear after one frame on a warm start. */
 
 import { useEffect } from "react";
+import { LinearGradient } from "expo-linear-gradient";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Animated, {
   Easing,
@@ -68,10 +69,16 @@ export function LaunchScreen({ ready, onDone }: { ready: boolean; onDone?: () =>
   const markSize = Math.min(96, Math.round(width * 0.24));
 
   return (
-    <Animated.View
-      pointerEvents="none"
-      style={[styles.fill, { backgroundColor: t.bg }, layerStyle]}
-    >
+    <Animated.View pointerEvents="none" style={[styles.fill, layerStyle]}>
+      <LinearGradient
+        colors={
+          t.mode === "atlas"
+            ? ["#F7F8FD", `${t.accent}1A`, "#F5F7FB"]
+            : ["#0C0B12", `${t.accent}26`, "#0C0B12"]
+        }
+        locations={[0, 0.45, 1]}
+        style={StyleSheet.absoluteFill}
+      />
       <Animated.View
         style={[
           styles.glow,

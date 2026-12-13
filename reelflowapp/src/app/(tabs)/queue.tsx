@@ -1,6 +1,7 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { Image } from "expo-image";
-import { ChevronRight, Search, X } from "lucide-react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { ChevronRight, RefreshCw, Search, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -12,8 +13,8 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { GlassCard } from "@/components/glass";
+import { HeroAction, ScreenHero } from "@/components/hero";
 import { InlineError } from "@/components/forms";
 import { EmptyState, Reveal, Skeleton, StatusChip } from "@/components/ui";
 import {
@@ -113,15 +114,21 @@ export default function QueueScreen() {
   const published = (items ?? []).filter((i) => i.fully_done).length;
 
   return (
-    <SafeAreaView style={s.safe} edges={["top"]}>
-      <View style={s.header}>
-        <View>
-          <Text style={s.screenTitle}>Queue</Text>
-          <Text style={s.headerSub}>
-            {items ? `${published} published · ${items.length} loaded` : "Loading your pipeline"}
-          </Text>
-        </View>
-      </View>
+    <View style={s.safe}>
+      <ScreenHero
+        eyebrow="Pipeline"
+        title="Queue"
+        subtitle={
+          items
+            ? `${published} published · ${items.length} loaded`
+            : "Loading your pipeline"
+        }
+        right={
+          <HeroAction label="Refresh queue" onPress={refresh}>
+            <RefreshCw size={16} color="#FFFFFF" />
+          </HeroAction>
+        }
+      />
 
       <View style={s.searchWrap}>
         <View style={s.search}>
@@ -235,6 +242,12 @@ export default function QueueScreen() {
                       />
                     ) : (
                       <View style={[s.thumb, s.thumbEmpty]}>
+                        <LinearGradient
+                          colors={[`${t.accent}2E`, `${t.accent3}14`]}
+                          start={{ x: 0, y: 0 }}
+                          end={{ x: 1, y: 1 }}
+                          style={StyleSheet.absoluteFill}
+                        />
                         <Text style={s.thumbRank}>#{item.queue_rank}</Text>
                       </View>
                     )}
@@ -266,24 +279,14 @@ export default function QueueScreen() {
           )}
         />
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 
 const makeStyles = (t: Palette) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: t.bg },
-    header: {
-      flexDirection: "row",
-      alignItems: "flex-end",
-      justifyContent: "space-between",
-      paddingHorizontal: spacing.xl,
-      paddingTop: spacing.s,
-      paddingBottom: spacing.m,
-    },
-    screenTitle: { color: t.text, fontSize: 26, fontWeight: "800", letterSpacing: -0.8 },
-    headerSub: { color: t.muted, fontSize: 12.5, marginTop: 3 },
-    searchWrap: { paddingHorizontal: spacing.xl, paddingBottom: spacing.m },
+    searchWrap: { paddingHorizontal: spacing.xl, paddingBottom: spacing.m, marginTop: -18 },
     search: {
       flexDirection: "row",
       alignItems: "center",
@@ -291,9 +294,14 @@ const makeStyles = (t: Palette) =>
       backgroundColor: t.surface,
       borderWidth: 1,
       borderColor: t.border,
-      borderRadius: radius.s,
+      borderRadius: radius.m,
       paddingHorizontal: spacing.m,
-      height: 44,
+      height: 48,
+      shadowColor: t.shadow,
+      shadowOpacity: 0.08,
+      shadowRadius: 14,
+      shadowOffset: { width: 0, height: 6 },
+      elevation: 3,
     },
     searchInput: { flex: 1, color: t.text, fontSize: 14, paddingVertical: 0 },
     filterRow: {
@@ -316,6 +324,7 @@ const makeStyles = (t: Palette) =>
     thumbWrap: { width: 48, height: 60, borderRadius: radius.s, overflow: "hidden" },
     thumb: { width: "100%", height: "100%", backgroundColor: t.surface2 },
     thumbEmpty: { alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: t.border },
+    thumbRankBadge: { fontSize: 10.5, fontWeight: "800", color: t.accent },
     thumbRank: { color: t.faint, fontSize: 11, fontWeight: "700" },
     title: { color: t.text, fontSize: 14, fontWeight: "600", lineHeight: 19 },
     chipRow: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },

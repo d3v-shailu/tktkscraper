@@ -5,9 +5,14 @@
  *  `update (title, description)` and `delete` on `public.videos` to
  *  authenticated users. Per-platform status rows are read-only to the client:
  *  toggling platforms and retrying failed uploads needs the service role, so
- *  those actions live in the web dashboard. */
+ *  those actions live in the web dashboard.
+ *
+ *  Schema tolerance: projects migrate independently, so `queue_view` may or may
+ *  not expose `thumbnail_url` (migration 0015) and `tiktok` (migration 0006).
+ *  We probe the column sets once and reuse whichever the server accepts instead
+ *  of failing the whole screen with "column does not exist". */
 
-import { getQueue } from "./api";
+import { DEMO_QUEUE } from "./demo";
 import { assertWritable, readError } from "./config";
 import { isLiveMode, supabase } from "./supabase";
 
@@ -54,10 +59,31 @@ export const FILTERS: { id: QueueFilter; label: string }[] = [
 
 export const PAGE_SIZE = 20;
 
-const COLS =
-  "id,title,video_url,queue_rank,created_at,youtube,instagram,facebook,tiktok,fully_done";
-/** 0015 adds the cover image; read it when the migration is applied. */
-const COLS_WITH_THUMB = COLS.replace("id,", "id,thumbnail_url,");
+/** Column sets from newest to oldest schema, first match wins. */
+const COLUMN_SETS: { cols: string; thumb: boolean; tiktok: boolean }[] = [
+  {
+    cols: "id,thumbnail_url,title,description,video_url,queue_rank,created_at,youtube,instagram,facebook,tiktok,fully_done",
+    thumb: true,
+    tiktok: true,
+  },
+  {
+    cols: "id,thumbnail_url,title,description,video_url,queue_rank,created_at,youtube,instagram,facebook,fully_done",
+    thumb: true,
+    tiktok: false,
+  },
+  {
+    cols: "id,title,description,video_url,queue_rank,created_at,youtube,instagram,facebook,tiktok,fully_done",
+    thumb: false,
+    tiktok: true,
+  },
+  {
+    cols: "id,title,description,video_url,queue_rank,created_at,youtube,instagram,facebook,fully_done",
+    thumb: false,
+    tiktok: false,
+  },
+];
+
+let activeSet: number | null = null;
 
 export function platformStatus(video: QueueVideo, platform: Platform): string | null {
   return video[platform];
@@ -67,8 +93,6 @@ export function isFailed(video: QueueVideo): boolean {
   return PLATFORMS.some((p) => video[p] === "failed");
 }
 
-/* ------------------------------------------------------------- live mode -- */
-
 type Query = {
   filter?: QueueFilter;
   search?: string;
@@ -76,32 +100,56 @@ type Query = {
   to?: number;
 };
 
-async function liveList(cols: string, opts: Query): Promise<QueueVideo[]> {
+async function liveList(setIndex: number, opts: Query): Promise<QueueVideo[]> {
+  const spec = COLUMN_SETS[setIndex];
   let q = supabase!
     .from("queue_view")
-    .select(cols)
+    .select(spec.cols)
     .order("queue_rank", { ascending: true })
     .range(opts.from ?? 0, opts.to ?? (opts.from ?? 0) + PAGE_SIZE - 1);
 
   if (opts.filter === "waiting") q = q.eq("fully_done", false);
   if (opts.filter === "published") q = q.eq("fully_done", true);
   if (opts.filter === "failed") {
-    q = q.or(
-      "youtube.eq.failed,instagram.eq.failed,facebook.eq.failed,tiktok.eq.failed",
-    );
+    // Older schemas have no tiktok column — filter only the columns we selected,
+    // otherwise PostgREST rejects the whole request.
+    const parts = ["youtube.eq.failed", "instagram.eq.failed", "facebook.eq.failed"];
+    if (spec.tiktok) parts.push("tiktok.eq.failed");
+    q = q.or(parts.join(","));
   }
   const term = opts.search?.trim();
   if (term) q = q.ilike("title", `%${term.replace(/[%_]/g, "")}%`);
 
   const { data, error } = await q;
-  if (error) throw new Error(readError(error, "Could not load the queue."));
-  return (data ?? []) as unknown as QueueVideo[];
+  if (error) throw new Error(`${error.code ?? ""} ${error.message}`.trim());
+
+  return (data ?? []).map((row) => {
+    const r = row as unknown as Partial<QueueVideo>;
+    return {
+      id: r.id ?? "",
+      title: r.title ?? null,
+      description: r.description ?? null,
+      video_url: r.video_url ?? null,
+      thumbnail_url: spec.thumb ? r.thumbnail_url ?? null : null,
+      queue_rank: r.queue_rank ?? 0,
+      created_at: r.created_at ?? "",
+      youtube: r.youtube ?? null,
+      instagram: r.instagram ?? null,
+      facebook: r.facebook ?? null,
+      tiktok: spec.tiktok ? r.tiktok ?? null : null,
+      fully_done: Boolean(r.fully_done),
+    };
+  });
+}
+
+function isMissingColumn(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /42703|PGRST204|does not exist|Could not find the .* column/i.test(message);
 }
 
 export async function listVideos(opts: Query = {}): Promise<QueueVideo[]> {
   if (!isLiveMode) {
-    const rows = await getQueue();
-    const base: QueueVideo[] = rows.map((r) => ({
+    const base: QueueVideo[] = DEMO_QUEUE.map((r) => ({
       ...r,
       description: null,
       thumbnail_url: null,
@@ -118,20 +166,40 @@ export async function listVideos(opts: Query = {}): Promise<QueueVideo[]> {
     return filtered.slice(from, from + PAGE_SIZE);
   }
 
-  try {
-    return await liveList(COLS_WITH_THUMB, opts);
-  } catch {
-    return liveList(COLS, opts).then((rows) =>
-      rows.map((r) => ({ ...r, thumbnail_url: null })),
-    );
+  // Already-known working column set: use it directly.
+  if (activeSet !== null) {
+    try {
+      return await liveList(activeSet, opts);
+    } catch (err) {
+      if (!isMissingColumn(err)) throw new Error(readError({ message: String(err) }, "Could not load the queue."));
+      activeSet = null;
+    }
   }
+
+  let lastError: unknown = null;
+  for (let i = 0; i < COLUMN_SETS.length; i += 1) {
+    try {
+      const rows = await liveList(i, opts);
+      activeSet = i;
+      return rows;
+    } catch (err) {
+      lastError = err;
+      if (!isMissingColumn(err)) break;
+    }
+  }
+  throw new Error(
+    readError(
+      { message: lastError instanceof Error ? lastError.message : String(lastError) },
+      "Could not load the queue.",
+    ),
+  );
 }
 
 export async function getVideo(id: string): Promise<VideoDetail> {
   if (!isLiveMode) {
-    const rows = (await listVideos({ from: 0, to: 500 })).filter((r) => r.id === id);
-    if (!rows.length) throw new Error("That video is not in the demo queue.");
-    const row = rows[0];
+    const rows = await listVideos({ from: 0, to: 500 });
+    const row = rows.find((r) => r.id === id);
+    if (!row) throw new Error("That video is not in the demo queue.");
     return {
       ...row,
       platforms: PLATFORMS.map((platform) => ({
@@ -146,11 +214,23 @@ export async function getVideo(id: string): Promise<VideoDetail> {
   }
 
   const db = supabase!;
-  const { data, error } = await db
+  const baseCols = "id,title,description,video_url,queue_rank,created_at";
+  let data: Record<string, unknown> | null = null;
+  let error: { message: string; code?: string } | null = null;
+
+  const withThumb = await db
     .from("videos")
-    .select("id,title,description,video_url,thumbnail_url,queue_rank,created_at")
+    .select(`${baseCols},thumbnail_url`)
     .eq("id", id)
     .maybeSingle();
+  if (withThumb.error) {
+    const withoutThumb = await db.from("videos").select(baseCols).eq("id", id).maybeSingle();
+    data = (withoutThumb.data as Record<string, unknown> | null) ?? null;
+    error = withoutThumb.error;
+  } else {
+    data = (withThumb.data as Record<string, unknown> | null) ?? null;
+    error = null;
+  }
   if (error) throw new Error(readError(error, "Could not load this video."));
   if (!data) throw new Error("This video no longer exists.");
 
@@ -173,17 +253,19 @@ export async function getVideo(id: string): Promise<VideoDetail> {
       },
   );
 
-  const video = data as unknown as QueueVideo;
   return {
-    ...video,
-    thumbnail_url: video.thumbnail_url ?? null,
+    id: String(data.id),
+    title: (data.title as string | null) ?? null,
+    description: (data.description as string | null) ?? null,
+    video_url: (data.video_url as string | null) ?? null,
+    thumbnail_url: (data.thumbnail_url as string | null) ?? null,
+    queue_rank: Number(data.queue_rank ?? 0),
+    created_at: String(data.created_at ?? ""),
     youtube: byPlatform.get("youtube")?.status ?? null,
     instagram: byPlatform.get("instagram")?.status ?? null,
     facebook: byPlatform.get("facebook")?.status ?? null,
     tiktok: byPlatform.get("tiktok")?.status ?? null,
-    fully_done: platforms.every(
-      (p) => p.status === "uploaded" || p.status === "skipped",
-    ),
+    fully_done: platforms.every((p) => p.status === "uploaded" || p.status === "skipped"),
     platforms,
   };
 }

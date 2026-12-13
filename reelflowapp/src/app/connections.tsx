@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { ArrowLeft, ExternalLink, RefreshCw } from "lucide-react-native";
+import { ExternalLink, RefreshCw } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -10,10 +10,10 @@ import {
   Text,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { GlassCard, SectionHead } from "@/components/glass";
 import { InlineError, PrimaryButton } from "@/components/forms";
 import { Badge, EmptyState, Label } from "@/components/ui";
+import { DetailHero, HeroAction } from "@/components/hero";
 import { getConnections, type Connection } from "@/lib/account";
 import { webRoutes } from "@/lib/config";
 import { isLiveMode } from "@/lib/supabase";
@@ -69,16 +69,21 @@ export default function ConnectionsScreen() {
   const broken = (rows ?? []).filter((r) => r.status !== "connected");
 
   return (
-    <SafeAreaView style={s.safe} edges={["top"]}>
-      <View style={s.header}>
-        <Pressable onPress={() => router.back()} style={s.back} hitSlop={10} accessibilityLabel="Go back">
-          <ArrowLeft size={18} color={t.text} />
-        </Pressable>
-        <Text style={s.headerTitle}>Connections</Text>
-        <Pressable onPress={reload} style={s.back} hitSlop={10} accessibilityLabel="Refresh connections">
-          {busy ? <ActivityIndicator color={t.muted} size="small" /> : <RefreshCw size={15} color={t.text} />}
-        </Pressable>
-      </View>
+    <View style={s.safe}>
+      <DetailHero
+        title="Connections"
+        subtitle={rows ? `${rows.length} configured · ${broken.length} need attention` : "Reading connection health"}
+        onBack={() => router.back()}
+        right={
+          <HeroAction label="Refresh connections" onPress={reload}>
+            {busy ? (
+              <ActivityIndicator color="#FFFFFF" size="small" />
+            ) : (
+              <RefreshCw size={15} color="#FFFFFF" />
+            )}
+          </HeroAction>
+        }
+      />
 
       <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
         <Text style={s.intro}>
@@ -142,32 +147,14 @@ export default function ConnectionsScreen() {
           Opens {webRoutes.connections.replace(/^https?:\/\//, "")} in your browser.
         </Text>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const useStyles = (t: Palette) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: t.bg },
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      paddingHorizontal: spacing.l,
-      paddingVertical: spacing.s,
-    },
-    back: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: t.surface,
-      borderWidth: 1,
-      borderColor: t.border,
-    },
-    headerTitle: { color: t.text, fontSize: 15, fontWeight: "700" },
-    content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.m },
+    content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.m, paddingTop: spacing.l },
     intro: { color: t.muted, fontSize: 12.5, lineHeight: 19 },
     row: { flexDirection: "row", alignItems: "center", gap: spacing.m },
     kind: { color: t.text, fontSize: 13.5, fontWeight: "700" },

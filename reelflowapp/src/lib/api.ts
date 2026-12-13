@@ -4,6 +4,8 @@
  *  - demo mode: bundled sample data so the app is fully explorable without
  *    a backend. Clearly labelled in the UI. */
 
+import { DAY_MS_VALUE, DEMO_BRANDS, DEMO_QUEUE, demoSession, sleep } from "./demo";
+import { listVideos } from "./queue";
 import { isLiveMode, supabase } from "./supabase";
 
 export interface QueueItem {
@@ -47,47 +49,6 @@ export interface Overview {
 
 /* ------------------------------------------------------------------ demo -- */
 
-const DAY_MS = 86_400_000;
-const now = Date.now();
-
-const DEMO_BRANDS: Brand[] = [
-  {
-    id: "a1", name: "Street Food India", timezone: "Asia/Kolkata", videos_per_day: 2,
-    posting_times: ["00:00", "12:00"], enabled_platforms: ["youtube", "instagram"], queue_mode: "newest_first", paused: false,
-  },
-  {
-    id: "a2", name: "Fitness Shorts", timezone: "America/New_York", videos_per_day: 3,
-    posting_times: ["00:00", "08:00", "16:00"], enabled_platforms: ["youtube", "facebook", "instagram"], queue_mode: "oldest_first", paused: false,
-  },
-  {
-    id: "a3", name: "Tech Unboxed", timezone: "UTC", videos_per_day: 1,
-    posting_times: [], enabled_platforms: ["youtube"], queue_mode: "newest_first", paused: true,
-  },
-];
-
-const DEMO_QUEUE: QueueItem[] = [
-  ["morning routine that rewired my focus", "uploaded", true],
-  ["3 camera tricks every creator steals", "queued", false],
-  ["why your edits feel slow (fix in 10s)", "uploading", false],
-  ["the posting schedule nobody talks about", "queued", false],
-  ["5 b-roll ideas you can film today", "failed", false],
-  ["how i edit 10x faster", "queued", false],
-  ["this lens changed my videos", "queued", false],
-].map(([title, youtube, done], i) => ({
-  id: `q${i}`,
-  title: title as string,
-  video_url: "https://example.com/v.mp4",
-  queue_rank: 1024 + i * 512,
-  created_at: new Date(now - (i + 1) * 3 * 3_600_000).toISOString(),
-  youtube: youtube as string,
-  instagram: i % 2 === 0 ? (youtube as string) : "pending",
-  facebook: i % 3 === 0 ? (youtube as string) : "pending",
-  tiktok: null,
-  fully_done: done as boolean,
-}));
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
 /* ------------------------------------------------------------- live mode -- */
 
 async function liveOverview(): Promise<Overview> {
@@ -100,7 +61,7 @@ async function liveOverview(): Promise<Overview> {
   const accs = accounts ?? [];
   const vids = videos ?? [];
   const sts = (status ?? []) as { video_id: string; status: string; uploaded_at: string | null }[];
-  const dayAgo = new Date(Date.now() - DAY_MS).toISOString();
+  const dayAgo = new Date(Date.now() - DAY_MS_VALUE).toISOString();
   const uploadedAll = sts.filter((r) => r.status === "uploaded").length;
   const uploadedToday = sts.filter((r) => r.status === "uploaded" && r.uploaded_at && r.uploaded_at > dayAgo).length;
   const failed = sts.filter((r) => r.status === "failed").length;
@@ -116,15 +77,6 @@ async function liveOverview(): Promise<Overview> {
   };
 }
 
-async function liveQueue(): Promise<QueueItem[]> {
-  const { data, error } = await supabase!
-    .from("queue_view")
-    .select("id,title,video_url,queue_rank,created_at,youtube,instagram,facebook,tiktok,fully_done")
-    .order("queue_rank");
-  if (error) throw new Error(error.message);
-  return (data ?? []) as QueueItem[];
-}
-
 async function liveBrands(): Promise<Brand[]> {
   const { data, error } = await supabase!
     .from("accounts")
@@ -134,9 +86,23 @@ async function liveBrands(): Promise<Brand[]> {
   return (data ?? []) as Brand[];
 }
 
-/* --------------------------------------------------------------- public -- */
+/** queue_view row -> the legacy QueueItem shape used by the home screen. */
+function toQueueItems(rows: Awaited<ReturnType<typeof listVideos>>): QueueItem[] {
+  return rows.map((r) => ({
+    id: r.id,
+    title: r.title,
+    video_url: r.video_url,
+    queue_rank: r.queue_rank,
+    created_at: r.created_at,
+    youtube: r.youtube,
+    instagram: r.instagram,
+    facebook: r.facebook,
+    tiktok: r.tiktok,
+    fully_done: r.fully_done,
+  }));
+}
 
-export const demoSession = { active: false, email: "" };
+/* --------------------------------------------------------------- public -- */
 
 export async function getSessionEmail(): Promise<string | null> {
   if (!isLiveMode) return demoSession.active ? demoSession.email : null;
@@ -193,7 +159,7 @@ export function getOverview(): Promise<Overview> {
 
 export function getQueue(): Promise<QueueItem[]> {
   if (!isLiveMode) return sleep(350).then(() => [...DEMO_QUEUE]);
-  return liveQueue();
+  return listVideos({ from: 0, to: 199 }).then(toQueueItems);
 }
 
 export function getBrands(): Promise<Brand[]> {
@@ -211,4 +177,4 @@ export async function getWorkerStatus(): Promise<WorkerStatus> {
   return { seenSeconds: row?.worker_seen_seconds ?? null, schemaVersion: row?.schema_version ?? null };
 }
 
-export { isLiveMode };
+export { demoSession, isLiveMode };

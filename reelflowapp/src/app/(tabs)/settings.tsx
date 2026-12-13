@@ -16,8 +16,8 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { GlassCard, SectionHead } from "@/components/glass";
+import { HeroStat, ScreenHero } from "@/components/hero";
 import {
   Field,
   InlineError,
@@ -26,7 +26,7 @@ import {
   Segmented,
   TextField,
 } from "@/components/forms";
-import { Badge, Divider, Label, PulseDot, Reveal } from "@/components/ui";
+import { Divider, Label } from "@/components/ui";
 import {
   DEFAULT_SETTINGS,
   getSettings,
@@ -37,7 +37,7 @@ import {
 import { getSessionEmail, getWorkerStatus, signOut, type WorkerStatus } from "@/lib/api";
 import { webRoutes } from "@/lib/config";
 import { isLiveMode } from "@/lib/supabase";
-import { radius, spacing, TAGLINE, useTheme, type Palette } from "@/lib/theme";
+import { radius, spacing, useTheme, type Palette } from "@/lib/theme";
 
 function ThemeToggle() {
   const { palette: t, mode, setMode } = useTheme();
@@ -200,34 +200,20 @@ export default function SettingsScreen() {
   }, [worker?.seenSeconds]);
 
   return (
-    <SafeAreaView style={s.safe} edges={["top"]}>
-      <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
-        <View style={s.header}>
-          <Text style={s.screenTitle}>Settings</Text>
-          <Text style={s.headerSub}>{TAGLINE}</Text>
+    <View style={s.safe}>
+      <ScreenHero
+        eyebrow={isLiveMode ? "Your workspace" : "Demo workspace"}
+        title="Settings"
+        subtitle={email ?? (isLiveMode ? "Session expired — sign in again" : "Explore with sample data")}
+      >
+        <View style={s.heroStats}>
+          <HeroStat label="Worker" value={workerLive ? "Online" : "Offline"} />
+          <HeroStat label="Last seen" value={heartbeat.replace(" ago", "")} />
+          <HeroStat label="Schema" value={worker?.schemaVersion ? `v${worker.schemaVersion}` : "—"} />
         </View>
+      </ScreenHero>
 
-        <Reveal>
-          <GlassCard padding={14}>
-            <View style={s.accountRow}>
-              <View style={[s.avatar, { backgroundColor: `${t.accent}1F`, borderColor: `${t.accent}3D` }]}>
-                <Text style={s.avatarText}>{(email ?? "?").slice(0, 1).toUpperCase()}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={s.email} numberOfLines={1}>
-                  {email ?? (isLiveMode ? "Session expired" : "Demo session")}
-                </Text>
-                <View style={s.statusRow}>
-                  <PulseDot color={workerLive ? t.ok : t.warn} size={6} />
-                  <Text style={s.statusText}>
-                    Worker {workerLive ? "online" : "offline"} · last seen {heartbeat}
-                  </Text>
-                </View>
-              </View>
-              {worker?.schemaVersion ? <Badge tone="neutral">v{worker.schemaVersion}</Badge> : null}
-            </View>
-          </GlassCard>
-        </Reveal>
+      <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
 
         <SectionHead title="Automation" />
         <GlassCard padding={14}>
@@ -361,23 +347,15 @@ export default function SettingsScreen() {
         </Text>
         <View style={{ height: 110 }} />
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const useStyles = (t: Palette) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: t.bg },
-    content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, gap: spacing.s },
-    header: { paddingTop: spacing.s, paddingBottom: spacing.m },
-    screenTitle: { color: t.text, fontSize: 26, fontWeight: "800", letterSpacing: -0.8 },
-    headerSub: { color: t.muted, fontSize: 12.5, marginTop: 3 },
-    accountRow: { flexDirection: "row", alignItems: "center", gap: spacing.m },
-    avatar: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-    avatarText: { color: t.accent, fontSize: 17, fontWeight: "800" },
-    email: { color: t.text, fontSize: 14, fontWeight: "700" },
-    statusRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 3 },
-    statusText: { color: t.muted, fontSize: 11.5 },
+    content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, gap: spacing.s, paddingTop: spacing.s },
+    heroStats: { flexDirection: "row", gap: spacing.s },
     row: { flexDirection: "row", alignItems: "center", gap: spacing.m, paddingVertical: 10, paddingHorizontal: 8 },
     rowIcon: { width: 32, height: 32, borderRadius: 10, borderWidth: 1, alignItems: "center", justifyContent: "center" },
     rowLabel: { color: t.text, fontSize: 14, fontWeight: "600" },

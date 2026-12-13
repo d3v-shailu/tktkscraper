@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 import { GlassCard } from "@/components/glass";
 import { InlineError, InlineNotice, PrimaryButton } from "@/components/forms";
 import { Logo, PulseDot, Reveal } from "@/components/ui";
@@ -79,6 +80,13 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={s.safe}>
+      <LinearGradient
+        colors={[`${t.accent}1F`, `${t.accent3}0A`, "transparent"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0.6, y: 0.75 }}
+        pointerEvents="none"
+        style={StyleSheet.absoluteFill}
+      />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={{ flex: 1 }}

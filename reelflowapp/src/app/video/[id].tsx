@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Image } from "expo-image";
-import { ArrowLeft, ExternalLink, Save, Share2, Trash2 } from "lucide-react-native";
+import { ExternalLink, Save, Share2, Trash2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -12,9 +12,9 @@ import {
   Text,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { GlassCard, SectionHead } from "@/components/glass";
 import { Field, InlineError, InlineNotice, PrimaryButton, TextField } from "@/components/forms";
+import { DetailHero } from "@/components/hero";
 import { ConfirmDialog, GlassSheet } from "@/components/sheet";
 import { Label, StatusChip } from "@/components/ui";
 import { deleteVideo, getVideo, saveCaption, type VideoDetail } from "@/lib/queue";
@@ -102,31 +102,40 @@ export default function VideoScreen() {
 
   if (error) {
     return (
-      <SafeAreaView style={s.safe}>
-        <Header onBack={() => router.back()} title="Video" />
+      <View style={s.safe}>
+        <DetailHero title="Video" onBack={() => router.back()} />
         <View style={{ padding: spacing.xl }}>
           <InlineError message={error} />
           <View style={{ height: spacing.m }} />
           <PrimaryButton label="Try again" tone="quiet" onPress={() => void load()} />
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   if (!video) {
     return (
-      <SafeAreaView style={s.safe}>
-        <Header onBack={() => router.back()} title="Video" />
+      <View style={s.safe}>
+        <DetailHero title="Video" onBack={() => router.back()} />
         <View style={s.loading}>
           <ActivityIndicator color={t.accent} />
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={s.safe} edges={["top"]}>
-      <Header onBack={() => router.back()} title={`Rank #${video.queue_rank}`} />
+    <View style={s.safe}>
+      <DetailHero
+        title={`Queue rank #${video.queue_rank}`}
+        subtitle={`Queued ${new Date(video.created_at).toLocaleDateString()}`}
+        onBack={() => router.back()}
+        right={
+          video.thumbnail_url ? undefined : (
+            <Text style={{ color: "rgba(255,255,255,0.75)", fontSize: 11 }}>no cover</Text>
+          )
+        }
+      />
 
       <ScrollView
         contentContainerStyle={s.content}
@@ -289,22 +298,6 @@ export default function VideoScreen() {
         </Text>
         <PrimaryButton label="Close" tone="quiet" onPress={() => setSheetOpen(false)} />
       </GlassSheet>
-    </SafeAreaView>
-  );
-}
-
-function Header({ onBack, title }: { onBack: () => void; title: string }) {
-  const t = useTheme().palette;
-  const s = useStyles(t);
-  return (
-    <View style={s.header}>
-      <Pressable onPress={onBack} style={s.back} hitSlop={10} accessibilityLabel="Go back">
-        <ArrowLeft size={18} color={t.text} />
-      </Pressable>
-      <Text style={s.headerTitle} numberOfLines={1}>
-        {title}
-      </Text>
-      <View style={{ width: 38 }} />
     </View>
   );
 }
@@ -312,26 +305,8 @@ function Header({ onBack, title }: { onBack: () => void; title: string }) {
 const useStyles = (t: Palette) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: t.bg },
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      paddingHorizontal: spacing.l,
-      paddingVertical: spacing.s,
-    },
-    back: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: t.surface,
-      borderWidth: 1,
-      borderColor: t.border,
-    },
-    headerTitle: { color: t.text, fontSize: 15, fontWeight: "700", letterSpacing: -0.2 },
     loading: { flex: 1, alignItems: "center", justifyContent: "center" },
-    content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxxl, gap: spacing.s },
+    content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxxl, gap: spacing.s, paddingTop: spacing.l },
     preview: { flexDirection: "row", gap: spacing.m, alignItems: "center" },
     thumb: {
       width: 84,

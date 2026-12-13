@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 import { GlassCard } from "@/components/glass";
 import { Logo } from "@/components/ui";
 import { markOnboarded } from "@/lib/boot";
@@ -79,6 +80,13 @@ export default function Onboarding() {
 
   return (
     <SafeAreaView style={s.safe}>
+      <LinearGradient
+        colors={[`${t.accent}22`, "transparent"]}
+        start={{ x: 0.2, y: 0 }}
+        end={{ x: 0.4, y: 0.6 }}
+        pointerEvents="none"
+        style={StyleSheet.absoluteFill}
+      />
       <View style={s.top}>
         <View style={s.brand}>
           <Logo size={34} glow={false} />

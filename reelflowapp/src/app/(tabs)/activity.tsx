@@ -9,8 +9,8 @@ import {
   Text,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { GlassCard } from "@/components/glass";
+import { ScreenHero } from "@/components/hero";
 import { InlineError } from "@/components/forms";
 import { EmptyState, Skeleton } from "@/components/ui";
 import { listLogs, type LogEntry } from "@/lib/account";
@@ -87,11 +87,12 @@ export default function ActivityScreen() {
   };
 
   return (
-    <SafeAreaView style={s.safe} edges={["top"]}>
-      <View style={s.header}>
-        <Text style={s.screenTitle}>Activity</Text>
-        <Text style={s.headerSub}>Everything the worker and dashboard did</Text>
-      </View>
+    <View style={s.safe}>
+      <ScreenHero
+        eyebrow="Logs"
+        title="Activity"
+        subtitle="Scraper, uploader and AI events in one timeline"
+      />
 
       <View style={s.filterRow}>
         {LEVELS.map((l) => {
@@ -186,25 +187,19 @@ export default function ActivityScreen() {
           )}
         />
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 
 const useStyles = (t: Palette) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: t.bg },
-    header: {
-      paddingHorizontal: spacing.xl,
-      paddingTop: spacing.s,
-      paddingBottom: spacing.m,
-    },
-    screenTitle: { color: t.text, fontSize: 26, fontWeight: "800", letterSpacing: -0.8 },
-    headerSub: { color: t.muted, fontSize: 12.5, marginTop: 3 },
     filterRow: {
       flexDirection: "row",
       gap: spacing.s,
       paddingHorizontal: spacing.xl,
       paddingBottom: spacing.m,
+      marginTop: -18,
     },
     chip: {
       paddingHorizontal: 13,

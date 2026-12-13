@@ -7,11 +7,22 @@ Commands executed in `reelflowapp/` on this machine (Windows, Expo SDK 58).
 | TypeScript | `npx tsc --noEmit` | clean, 0 errors |
 | Android bundle | `npx expo export --platform android` | success — Hermes bundle 7.7 MB in `dist/` |
 | Dependency health | `npx expo-doctor` | 2 pre-existing advisories (8 packages behind SDK patch versions); no new issues introduced |
-| Web render (dev preview) | `npx expo start --web --port 8082`, GET `/`, `/login`, `/onboarding` | HTTP 200, SSR renders with no exceptions |
+| Web render (dev preview) | `npx expo start --web`, GET `/`, `/login`, `/onboarding`, `/connections`, `/account` | HTTP 200, SSR renders with no exceptions, expected copy present in the HTML |
 
 The web preview surfaced a real bug that is now fixed: `expo-secure-store` has no
 web implementation, so the Supabase session adapter crashed during render.
 `lib/storage.ts` now uses Keychain/Keystore on device and `localStorage` on web.
+
+## Schema resilience (production bug fixed)
+
+A production project reported `queue_view.tiktok does not exist` — that project
+had not applied migration 0006, so the view had no TikTok column and the whole
+queue screen failed. `lib/queue.ts` now probes four column sets (with/without
+`thumbnail_url`, with/without `tiktok`), caches the first one the server accepts,
+normalises missing columns to `null`, and omits `tiktok` from the failed-upload
+filter when the column is unavailable. The same tolerance applies to
+`videos.thumbnail_url` in the video detail query. Result: the app works on old
+and new schemas instead of showing a PostgREST error.
 
 ## What was NOT verified — stated plainly
 
