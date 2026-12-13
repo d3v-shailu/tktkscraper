@@ -3,14 +3,22 @@ export async function GET() {
   let database = false;
   let workerSeenSeconds: number | null = null;
   let schemaVersion: string | null = null;
+  let totals: { videos?: number; uploads?: number } | null = null;
   try {
     const admin = await import("@/lib/supabase/admin").then((m) => m.supabaseAdmin());
     const { data, error } = await admin.rpc("public_status");
     if (!error) {
       database = true;
-      const row = (data as { worker_seen_seconds: number | null; schema_version: string }[] | null)?.[0];
+      const row = (
+        data as {
+          worker_seen_seconds: number | null;
+          schema_version: string;
+          totals: { videos?: number; uploads?: number } | null;
+        }[] | null
+      )?.[0];
       workerSeenSeconds = row?.worker_seen_seconds ?? null;
       schemaVersion = row?.schema_version ?? null;
+      totals = row?.totals ?? null;
     }
   } catch {
     database = false;
@@ -21,6 +29,7 @@ export async function GET() {
       database: database ? "ok" : "unavailable",
       worker_seen_seconds: workerSeenSeconds,
       schema_version: schemaVersion,
+      totals,
       checked_at: new Date().toISOString(),
     },
     { headers: { "cache-control": "no-store" } },

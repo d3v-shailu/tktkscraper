@@ -2,7 +2,7 @@ import type { HTMLAttributes, InputHTMLAttributes, SelectHTMLAttributes } from "
 
 export function Card({ className = "", ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={`glass rounded-xl p-5 ${className}`} {...props} />
+    <div className={`glass rounded-2xl p-5 ${className}`} {...props} />
   );
 }
 

@@ -18,7 +18,7 @@ export async function GET() {
   const auth = await requireUser();
   if (!auth) return unauthorized();
 
-  const [accountsRes, videosRes, runsRes, logsRes, connectionsRes, metricsRes] = await Promise.all([
+  const [accountsRes, videosRes, runsRes, logsRes, connectionsRes, metricsRes, scrapedRes] = await Promise.all([
     auth.db.from("accounts").select("id,name,paused,timezone,videos_per_day,enabled_platforms"),
     auth.db
       .from("videos")
@@ -39,10 +39,11 @@ export async function GET() {
       .from("connections")
       .select("id,kind,label,status,account_id"),
     auth.db.from("video_metrics").select("views,likes,comments,shares").limit(2000),
+    auth.db.from("videos").select("id", { count: "exact", head: true }),
   ]);
 
   const error =
-    accountsRes.error || videosRes.error || runsRes.error || logsRes.error || connectionsRes.error;
+    accountsRes.error || videosRes.error || runsRes.error || logsRes.error || connectionsRes.error || scrapedRes.error;
   if (error) return serverError(error.message);
 
   // dead-man switch: when did a worker last heartbeat? (service-role table)
@@ -87,6 +88,7 @@ export async function GET() {
     stats: {
       accounts: (accountsRes.data ?? []).length,
       paused: (accountsRes.data ?? []).filter((a) => a.paused).length,
+      scraped: scrapedRes.count ?? (videosRes.data ?? []).length,
       queued: byStatus["pending"] ?? 0,
       uploaded: done,
       failed: byStatus["failed"] ?? 0,

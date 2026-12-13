@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Link2, Play, Plug, Square, Trash2, Webhook, BrainCircuit, Send, Music2 } from "lucide-react";
 import { FacebookIcon, InstagramIcon, YoutubeIcon } from "@/components/ui/brand-icons";
 import { Button } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardTitle, Field, Input, Select } from "@/components/ui/controls";
 import { EmptyState, ErrorNote, FadeIn, PageHeader, Spinner } from "@/components/ui/feedback";
@@ -205,12 +206,89 @@ export default function ConnectionsPage() {
   if (accounts.error) return <ErrorNote>{accounts.error}</ErrorNote>;
   if (conns.error) return <ErrorNote>{conns.error}</ErrorNote>;
 
+  const platformStatus = (kind: string) => connList.filter((c) => c.kind === kind);
+
   return (
     <div>
       <PageHeader
         title="Connections"
         subtitle="API keys and platform tokens. Secrets are encrypted with AES-256-GCM and never shown again."
       />
+
+      {/* ------------------------------------------------ platform cards -- */}
+      <div className="mb-5 grid gap-3 md:grid-cols-3">
+        {[
+          {
+            kind: "youtube",
+            icon: <YoutubeIcon className="h-4 w-4 text-err" />,
+            name: "YouTube",
+            steps: "1. Create a brand · 2. Click Connect with Google · 3. Grant upload access",
+          },
+          {
+            kind: "instagram",
+            icon: <InstagramIcon className="h-4 w-4 text-accent-2" />,
+            name: "Instagram",
+            steps: "1. Business/creator account · 2. Linked to a Facebook page · 3. Connect with Meta",
+          },
+          {
+            kind: "facebook",
+            icon: <FacebookIcon className="h-4 w-4 text-accent" />,
+            name: "Facebook",
+            steps: "1. A Facebook page · 2. Click Connect with Meta · 3. Pick the page to publish to",
+          },
+        ].map((p) => {
+          const connsForKind = platformStatus(p.kind);
+          const ok = connsForKind.some((c) => c.status === "connected");
+          const bad = connsForKind.filter((c) => c.status !== "connected");
+          return (
+            <FadeIn key={p.kind}>
+              <Card className="glass-hover flex h-full flex-col gap-2 p-4">
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2 text-sm font-medium">
+                    {p.icon}
+                    {p.name}
+                  </span>
+                  <Badge tone={ok ? "ok" : connsForKind.length ? "warn" : "neutral"}>
+                    {ok ? "connected" : connsForKind.length ? connsForKind[0]!.status : "not connected"}
+                  </Badge>
+                </div>
+                <p className="text-[11px] leading-relaxed text-muted">{p.steps}</p>
+                <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
+                  {oauthButtons(
+                    kindSpec(p.kind as ConnectionKind)!,
+                    accountId || accountList[0]?.id || "",
+                    accountList,
+                    oauth.data,
+                  )}
+                  {bad.map((c) => (
+                    <ConfirmButton
+                      key={c.id}
+                      size="sm"
+                      variant="ghost"
+                      confirmLabel="Disconnect?"
+                      onConfirm={() => void remove(c)}
+                    >
+                      Disconnect
+                    </ConfirmButton>
+                  ))}
+                  {!ok && bad.length === 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setKind(p.kind as ConnectionKind);
+                        document.getElementById("add-connection")?.scrollIntoView({ behavior: "smooth" });
+                      }}
+                      className="text-[11px] text-accent hover:underline"
+                    >
+                      Set up manually →
+                    </button>
+                  ) : null}
+                </div>
+              </Card>
+            </FadeIn>
+          );
+        })}
+      </div>
       <FadeIn>
         <Card className="glass-strong mb-4 flex items-center justify-between gap-3 p-4">
           <div className="min-w-0">
@@ -262,7 +340,7 @@ export default function ConnectionsPage() {
       </FadeIn>
       <div className="grid gap-4 md:grid-cols-2">
         <FadeIn>
-          <Card className="glass-strong">
+          <Card className="glass-strong" id="add-connection">
             <form onSubmit={add} className="space-y-3">
               <CardTitle className="flex items-center gap-2">
                 <Plug size={14} className="text-accent" /> Add a connection

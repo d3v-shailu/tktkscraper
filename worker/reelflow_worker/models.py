@@ -111,6 +111,7 @@ class ScrapedItem:
     tiktok_video_id: str | None
     video_url: str
     caption: str = ""
+    thumbnail_url: str = ""
 
 
 @dataclass(frozen=True)

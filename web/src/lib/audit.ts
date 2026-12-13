@@ -10,6 +10,7 @@ export type AuditAction =
   | "team.removed"
   | "video.deleted"
   | "video.updated"
+  | "video.platforms_updated"
   | "billing.checkout"
   | "account.deleted";
 

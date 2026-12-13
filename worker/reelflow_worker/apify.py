@@ -29,6 +29,9 @@ APIFY_API = "https://api.apify.com/v2"
 _URL_KEYS = ("webVideoUrl", "url", "videoUrl", "shareUrl")
 _ID_KEYS = ("id", "videoId", "tiktokId")
 _CAPTION_KEYS = ("text", "desc", "caption", "description")
+_THUMB_KEYS = (
+    "coverUrl", "videoCover", "thumbnailUrl", "thumbnail", "imageUrl", "cover", "image",
+)
 
 
 class ApifyError(ReelflowError):
@@ -81,11 +84,13 @@ class ApifyScraper:
                 continue
             video_id = _first(entry, _ID_KEYS)
             caption = _first(entry, _CAPTION_KEYS)
+            thumbnail = _first(entry, _THUMB_KEYS)
             items.append(
                 ScrapedItem(
                     tiktok_video_id=str(video_id) if video_id else None,
                     video_url=str(url),
                     caption=str(caption) if caption else "",
+                    thumbnail_url=str(thumbnail) if thumbnail else "",
                 )
             )
         return items

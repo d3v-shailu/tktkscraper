@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { ThemeProvider } from "@/components/theme-provider";
+import { ToastProvider } from "@/components/ui/feedback";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -19,11 +20,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="min-h-dvh font-sans antialiased">
         <ThemeProvider>
-          <div aria-hidden className="aurora">
-            <div className="aurora-grid" />
-            <div className="aurora-blob" />
-          </div>
-          {children}
+          <ToastProvider>
+            <div aria-hidden className="aurora">
+              <div className="aurora-grid" />
+              <div className="aurora-blob" />
+            </div>
+            {children}
+          </ToastProvider>
         </ThemeProvider>
       </body>
     </html>

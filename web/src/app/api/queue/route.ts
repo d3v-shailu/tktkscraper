@@ -14,7 +14,7 @@ export async function GET(request: Request) {
 
   let query = auth.db
     .from("videos")
-    .select("id,account_id,title,description,video_url,queue_rank,created_at,video_platform_status(status,platform,attempts,last_error,external_url,uploaded_at),video_metrics(views,likes)")
+    .select("id,account_id,title,description,thumbnail_url,video_url,queue_rank,created_at,video_platform_status(status,platform,attempts,last_error,external_url,uploaded_at),video_metrics(views,likes)")
     .order("queue_rank", { ascending: true })
     .limit(limit);
   if (accountId) query = query.eq("account_id", accountId);
@@ -66,8 +66,13 @@ export async function POST(request: Request) {
   return NextResponse.json({ ok: true });
 }
 
-/** PATCH {id, title?, description?}: edit a queued video before it publishes.
- *  The database grant only allows these two columns. */
+const PLATFORMS = new Set(["youtube", "instagram", "facebook", "tiktok"]);
+
+/** PATCH {id, title?, description?, platforms?}: edit a queued video before it
+ *  publishes. title/description go through the user grant; platforms toggles
+ *  are written with the service role after an ownership check (the status
+ *  table has no user-facing write policy). Uploaded rows are never deleted —
+ *  disabling a platform only drops work that is still pending. */
 export async function PATCH(request: Request) {
   const auth = await requireUser();
   if (!auth) return unauthorized();
@@ -75,8 +80,79 @@ export async function PATCH(request: Request) {
     id?: unknown;
     title?: unknown;
     description?: unknown;
+    platforms?: unknown;
   } | null;
   if (!body || typeof body.id !== "string") return badRequest("id is required");
+
+  if (Array.isArray(body.platforms)) {
+    const platforms = body.platforms;
+    if (
+      platforms.length === 0 ||
+      platforms.some((p) => typeof p !== "string" || !PLATFORMS.has(p))
+    ) {
+      return badRequest("platforms must be a non-empty list of youtube/instagram/facebook/tiktok");
+    }
+    const { data: owned } = await auth.db
+      .from("videos")
+      .select("id,account_id")
+      .eq("id", body.id)
+      .maybeSingle();
+    if (!owned) return badRequest("video not found for this user");
+    const admin = await import("@/lib/supabase/admin").then((m) => m.supabaseAdmin());
+    const wanted = platforms as string[];
+    const { data: existing } = await admin
+      .from("video_platform_status")
+      .select("platform,status")
+      .eq("video_id", body.id);
+    const current = new Set((existing ?? []).map((r: { platform: string }) => r.platform));
+    const uploaded = new Set(
+      (existing ?? [])
+        .filter((r: { status: string }) => r.status === "uploaded")
+        .map((r: { platform: string }) => r.platform),
+    );
+    const toAdd = wanted.filter((p) => !current.has(p));
+    const toRemove = [...current].filter((p) => !wanted.includes(p));
+    const { data: accountRow } = await admin
+      .from("accounts")
+      .select("enabled_platforms")
+      .eq("id", (owned as { account_id: string }).account_id)
+      .maybeSingle();
+    const enabled = new Set(
+      ((accountRow as { enabled_platforms?: string[] } | null)?.enabled_platforms ?? []) as string[],
+    );
+    if (toAdd.length > 0) {
+      const { error: insertError } = await admin.from("video_platform_status").upsert(
+        toAdd.map((platform) => ({
+          video_id: body.id,
+          user_id: auth.userId,
+          platform,
+          status: "pending",
+        })),
+        { onConflict: "video_id,platform", ignoreDuplicates: true },
+      );
+      if (insertError) return serverError(insertError.message);
+    }
+    const removable = toRemove.filter((p) => !uploaded.has(p));
+    if (removable.length > 0) {
+      const { error: deleteError } = await admin
+        .from("video_platform_status")
+        .delete()
+        .eq("video_id", body.id)
+        .in("platform", removable)
+        .in("status", ["pending", "failed", "skipped"]);
+      if (deleteError) return serverError(deleteError.message);
+    }
+    const skippedEnabled = [...wanted].filter((p) => !enabled.has(p));
+    const { audit } = await import("@/lib/audit");
+    await audit(admin, {
+      userId: auth.userId,
+      action: "video.platforms_updated",
+      target: String(body.id),
+      detail: { added: toAdd, removed: removable, not_account_enabled: skippedEnabled },
+    });
+    return NextResponse.json({ ok: true, platforms: wanted });
+  }
+
   const values: Record<string, string> = {};
   if (body.title !== undefined) {
     const title = String(body.title).trim();

@@ -16,7 +16,7 @@
 -- ---------- enums -------------------------------------------------------------
 create type public.platform          as enum ('youtube', 'instagram', 'facebook');
 create type public.upload_status     as enum ('pending', 'uploading', 'uploaded', 'failed', 'skipped');
-create type public.connection_kind   as enum ('apify', 'openrouter', 'nvidia', 'groq', 'telegram', 'youtube', 'facebook', 'instagram');
+create type public.connection_kind   as enum ('apify', 'openrouter', 'nvidia', 'telegram', 'youtube', 'facebook', 'instagram');
 create type public.connection_status as enum ('connected', 'error', 'expired', 'revoked');
 create type public.queue_mode        as enum ('newest_first', 'oldest_first');
 create type public.run_status        as enum ('running', 'succeeded', 'partial', 'failed');
@@ -989,7 +989,10 @@ alter table public.connections
   add constraint connections_scope
   check ((kind in ('youtube', 'facebook', 'instagram', 'tiktok')) = (account_id is not null));
 
-create or replace view public.queue_view with (security_invoker = true) as
+-- create or replace cannot rename existing view columns, so recreate the view
+-- instead of altering it in place.
+drop view public.queue_view;
+create view public.queue_view with (security_invoker = true) as
 select v.id, v.user_id, v.account_id, v.tiktok_profile_id, v.video_url, v.title, v.description,
        v.queue_rank, v.created_at,
        (array_agg(s.status) filter (where s.platform = 'youtube'))[1]   as youtube,
@@ -1000,6 +1003,8 @@ select v.id, v.user_id, v.account_id, v.tiktok_profile_id, v.video_url, v.title,
   from public.videos v
   left join public.video_platform_status s on s.video_id = v.id
  group by v.id;
+
+grant select on public.queue_view to authenticated;
 
 update public.app_meta set value = '5' where key = 'schema_version';
 
@@ -1088,5 +1093,259 @@ grant select on public.audit_log to authenticated;
 grant execute on function public.public_status() to anon, authenticated, service_role;
 
 update public.app_meta set value = '7' where key = 'schema_version';
+
+
+-- >>> 0009_run_requests.sql
+-- Dashboard "run now" requests.
+--
+-- The web app inserts a row when the user presses "Run now" (RLS: own rows
+-- only). The worker's fast tick claims pending rows with the service role and
+-- runs one full pipeline pass (scrape -> describe -> publish -> connections),
+-- then stores the summary so the button can show the outcome.
+
+create table if not exists public.run_requests (
+  id uuid primary key default gen_random_uuid(),
+  requested_by uuid not null references auth.users (id) on delete cascade,
+  status text not null default 'pending'
+    check (status in ('pending', 'running', 'done', 'error')),
+  requested_at timestamptz not null default now(),
+  started_at timestamptz,
+  finished_at timestamptz,
+  summary jsonb,
+  error text
+);
+
+alter table public.run_requests enable row level security;
+
+create policy "users insert own run requests"
+  on public.run_requests
+  for insert
+  to authenticated
+  with check (auth.uid() = requested_by);
+
+create policy "users read own run requests"
+  on public.run_requests
+  for select
+  to authenticated
+  using (auth.uid() = requested_by);
+
+-- This project is default-revoke / explicit-grant (0001 revokes all tables in
+-- schema public from anon+authenticated; later migrations re-grant exactly
+-- what each consumer needs). Match that: the web app inserts and reads its own
+-- rows; the service role gets full access for administrative paths. RLS
+-- policies above still scope every row to its owner.
+revoke all on public.run_requests from anon;
+grant select, insert on public.run_requests to authenticated;
+grant all on public.run_requests to service_role;
+
+create index if not exists run_requests_pending_idx
+  on public.run_requests (requested_at)
+  where status = 'pending';
+
+-- Service role only: atomically claim pending requests (skip locked so two
+-- worker containers never run the same request).
+create or replace function public.claim_run_requests(p_limit int default 1)
+returns setof public.run_requests
+language sql
+volatile
+security definer
+set search_path = public
+as $$
+  with claimed as (
+    update public.run_requests
+       set status = 'running',
+           started_at = now()
+     where id in (
+       select id
+         from public.run_requests
+        where status = 'pending'
+        order by requested_at
+        limit greatest(p_limit, 1)
+        for update skip locked
+     )
+     returning *
+  )
+  select * from claimed;
+$$;
+
+revoke execute on function public.claim_run_requests(int) from anon, authenticated;
+
+-- Service role only: store the outcome of a claimed run.
+create or replace function public.finish_run_request(
+  p_id uuid,
+  p_status text,
+  p_summary jsonb default null,
+  p_error text default null
+)
+returns void
+language sql
+volatile
+security definer
+set search_path = public
+as $$
+  update public.run_requests
+     set status = p_status,
+         finished_at = now(),
+         summary = p_summary,
+         error = p_error
+   where id = p_id;
+$$;
+
+revoke execute on function public.finish_run_request(uuid, text, jsonb, text)
+  from anon, authenticated;
+
+-- NOTE: purely additive — public.app_meta.schema_version is intentionally left
+-- untouched so the worker's REQUIRED_SCHEMA_VERSION check keeps passing. Bump
+-- it here only if your convention bumps it on every migration.
+
+
+-- >>> 0010_service_role_grants.sql
+-- The worker authenticates as service_role, which bypasses RLS but still needs
+-- table privileges. Stock Supabase grants those via default privileges; this
+-- project's database does not (proved by run_requests needing explicit grants
+-- for authenticated too), so the worker's first table touch failed with
+-- "permission denied for table accounts [42501] (HTTP 403)".
+--
+-- Grant the role explicitly AND set default privileges so every future table
+-- is covered without another migration.
+
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+
+alter default privileges in schema public
+  grant select, insert, update, delete on tables to service_role;
+
+alter default privileges in schema public
+  grant all on sequences to service_role;
+
+
+-- >>> 0011_service_role_function_grants.sql
+-- enqueue_video (granted to service_role) calls the internal helper
+-- _compute_queue_rank, which is SECURITY INVOKER — the inner call runs with the
+-- caller's privileges. 0002 revoked EXECUTE on all schema functions from
+-- `public` (which strips the default every role normally inherits,
+-- service_role included) and only re-granted the top-level RPCs, so any
+-- internal helper called mid-transaction fails with 42501.
+--
+-- Restore stock Supabase behavior for the backend role only: service_role may
+-- execute every function in the schema, now and in the future.
+-- anon/authenticated stay least-privilege per the project's convention.
+
+grant execute on all functions in schema public to service_role;
+
+alter default privileges in schema public
+  grant execute on functions to service_role;
+
+
+-- >>> 0012_video_metrics_fk.sql
+-- The queue route embeds video_metrics through its foreign key:
+--   .select("...,video_metrics(views,likes)")
+-- That relationship only resolves if the FK exists. Drift (table created
+-- before its constraint, e.g. by a partial bundle apply) leaves the table in
+-- place without the FK, and PostgREST then returns
+--   PGRST200 "Could not find a relationship between 'videos' and 'video_metrics'"
+-- on every queue load — permanently, until the FK exists.
+--
+-- Idempotent: only adds the constraint when it is genuinely missing.
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.video_metrics'::regclass
+      and contype = 'f'
+      and confrelid = 'public.videos'::regclass
+  ) then
+    alter table public.video_metrics
+      add constraint video_metrics_video_id_user_id_fkey
+      foreign key (video_id, user_id) references public.videos (id, user_id)
+      on delete cascade;
+  end if;
+end $$;
+
+
+-- >>> 0013_video_metrics_table.sql
+-- video_metrics is missing entirely from this database: migration 0007 was
+-- never applied. Effects:
+--   * queue route embed fails with "Could not find a relationship between
+--     'videos' and 'video_metrics'" — an embed of a non-existent table
+--     surfaces as a missing relationship (PGRST200), not a missing table
+--   * the 0012 repair failed with 42P01 because ::regclass errors when the
+--     relation itself is absent
+--   * the worker's metrics cycle cannot write analytics snapshots
+--
+-- Recreates 0007 exactly, minus the app_meta.schema_version bump: the database
+-- is already past that version, and lowering it would trip the worker's
+-- REQUIRED_SCHEMA_VERSION readiness check. Run this INSTEAD of 0012 — the
+-- composite FK ships inline, so 0012 is moot.
+
+create table if not exists public.video_metrics (
+  video_id   uuid not null,
+  platform   public.platform not null,
+  user_id    uuid not null,
+  views      bigint not null default 0 check (views >= 0),
+  likes      bigint not null default 0 check (likes >= 0),
+  comments   bigint not null default 0 check (comments >= 0),
+  shares     bigint not null default 0 check (shares >= 0),
+  fetched_at timestamptz not null default now(),
+  primary key (video_id, platform),
+  foreign key (video_id, user_id) references public.videos (id, user_id) on delete cascade
+);
+
+create index if not exists video_metrics_recent
+  on public.video_metrics (user_id, fetched_at desc);
+
+alter table public.video_metrics enable row level security;
+
+drop policy if exists video_metrics_select on public.video_metrics;
+create policy video_metrics_select on public.video_metrics for select to authenticated
+  using (public.can_access_user(user_id));
+
+revoke all on public.video_metrics from anon, authenticated;
+grant select on public.video_metrics to authenticated;
+grant all on public.video_metrics to service_role;
+
+
+-- >>> 0014_groq_connection_kind.sql
+-- 0014_groq_connection_kind.sql
+-- New connection kind for the transcription (Whisper) API: the describe cycle
+-- downloads each video's audio track, transcribes it with a groq key, and feeds
+-- the transcript to the AI title/description pass. Caption-only fallback when
+-- no groq key is connected.
+alter type public.connection_kind add value if not exists 'groq';
+
+
+-- >>> 0015_video_thumbnails.sql
+-- 0015: video thumbnails + aggregate public status counts.
+--
+-- * videos.thumbnail_url: the Apify actor returns a cover image per video; the
+--   worker stores it after enqueue so the web UI can show real thumbnails.
+-- * public_status() gains aggregate-only counts (no row data) for the public
+--   landing page's live stats strip.
+--   Postgres cannot change a function's return type in place (the row type is
+--   defined by its OUT parameters), so it must be dropped and recreated — and
+--   the execute grant from 0008 re-applied.
+
+alter table public.videos
+  add column if not exists thumbnail_url text not null default '';
+
+drop function if exists public.public_status();
+
+create function public.public_status()
+returns table (worker_seen_seconds integer, schema_version text, totals jsonb)
+language sql stable security definer set search_path = '' as $$
+  select
+    coalesce(
+      extract(epoch from (now() - (select heartbeat_at from public.worker_status where id)))::integer,
+      null
+    ),
+    (select value from public.app_meta where key = 'schema_version'),
+    (select jsonb_build_object(
+      'videos', (select count(*) from public.videos),
+      'uploads', (select count(*) from public.video_platform_status where status = 'uploaded')
+    ))
+$$;
+
+grant execute on function public.public_status() to anon, authenticated, service_role;
 
 

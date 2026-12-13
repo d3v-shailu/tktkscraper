@@ -1,8 +1,16 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { AlertTriangle, Inbox } from "lucide-react";
-import type { ReactNode } from "react";
+import { AlertTriangle, CheckCircle2, Inbox, Info, X } from "lucide-react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 
 export function FadeIn({
   children,
@@ -73,9 +81,110 @@ export function ErrorNote({ children }: { children: ReactNode }) {
 
 export function Spinner({ label }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+    <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted" role="status" aria-live="polite">
+      <span className="h-4 w-4 animate-spin rounded-full border-2 border-accent border-t-transparent" aria-hidden />
       {label ?? "Loading…"}
     </div>
+  );
+}
+
+/* ------------------------------------------------------- skeleton loaders -- */
+
+export function Skeleton({ className = "" }: { className?: string }) {
+  return <div aria-hidden className={`skeleton ${className}`} />;
+}
+
+/** Full-page loading placeholder matching the overview stat band + panels. */
+export function PageSkeleton({ cards = 4 }: { cards?: number }) {
+  return (
+    <div role="status" aria-label="Loading content" className="space-y-4">
+      <Skeleton className="h-36 w-full rounded-2xl" />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {Array.from({ length: cards }, (_, i) => (
+          <Skeleton key={i} className="h-28 rounded-2xl" />
+        ))}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Skeleton className="h-48 rounded-2xl lg:col-span-2" />
+        <Skeleton className="h-48 rounded-2xl" />
+      </div>
+    </div>
+  );
+}
+
+/* --------------------------------------------------------------- toasts -- */
+
+type ToastTone = "ok" | "err" | "info";
+interface ToastItem {
+  id: number;
+  tone: ToastTone;
+  message: string;
+}
+
+const ToastContext = createContext<((tone: ToastTone, message: string) => void) | null>(null);
+const TOAST_MS = 5000;
+
+/** App-level provider (already mounted in the root layout). Call `toast()`. */
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [items, setItems] = useState<ToastItem[]>([]);
+  const dismiss = useCallback((id: number) => {
+    setItems((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const push = useCallback(
+    (tone: ToastTone, message: string) => {
+      const id = Date.now() + Math.random();
+      setItems((prev) => [...prev.slice(-3), { id, tone, message }]);
+      setTimeout(() => dismiss(id), TOAST_MS);
+    },
+    [dismiss],
+  );
+
+  const value = useMemo(() => push, [push]);
+  const icon: Record<ToastTone, ReactNode> = {
+    ok: <CheckCircle2 size={14} className="mt-0.5 shrink-0" />,
+    err: <AlertTriangle size={14} className="mt-0.5 shrink-0" />,
+    info: <Info size={14} className="mt-0.5 shrink-0" />,
+  };
+
+  return (
+    <ToastContext.Provider value={value}>
+      {children}
+      <div className="toast-viewport" aria-live="polite" aria-label="Notifications">
+        {items.map((t) => (
+          <motion.div
+            key={t.id}
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0 }}
+            data-tone={t.tone}
+            role="status"
+            className="toast-item border"
+          >
+            {icon[t.tone]}
+            <span className="min-w-0 flex-1">{t.message}</span>
+            <button
+              type="button"
+              onClick={() => dismiss(t.id)}
+              className="shrink-0 opacity-60 transition-opacity hover:opacity-100"
+              aria-label="Dismiss notification"
+            >
+              <X size={12} />
+            </button>
+          </motion.div>
+        ))}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+
+export function useToast() {
+  const push = useContext(ToastContext);
+  return useCallback(
+    (tone: ToastTone, message: string) => {
+      if (push) push(tone, message);
+      else console.log(`[${tone}] ${message}`); // no provider (tests) — don't crash
+    },
+    [push],
   );
 }

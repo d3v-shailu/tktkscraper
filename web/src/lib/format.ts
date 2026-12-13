@@ -24,3 +24,9 @@ export function pct(part: number, total: number): string {
   if (total <= 0) return "—";
   return `${Math.round((part / total) * 100)}%`;
 }
+
+export function compactNumber(value: number): string {
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
+  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}k`;
+  return String(value);
+}

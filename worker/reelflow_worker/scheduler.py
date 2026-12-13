@@ -181,7 +181,18 @@ def _scrape_profile(
                 tiktok_profile_id=profile.id,
                 tiktok_video_id=item.tiktok_video_id,
             )
-            new += 1 if result.inserted else 0
+            if result.inserted:
+                new += 1
+                if item.thumbnail_url:
+                    # Best effort: a missing cover must never fail the scrape.
+                    try:
+                        db.update(
+                            "videos",
+                            {"thumbnail_url": item.thumbnail_url[:1000]},
+                            filters={"id": f"eq.{result.video_id}"},
+                        )
+                    except ReelflowError as exc:
+                        log.warning("could not store thumbnail for %s: %s", item.video_url, exc)
         finish_scrape_run(db, run_id, status="succeeded", videos_found=len(items), videos_new=new)
         mark_profile_scraped(db, profile.id)
         logs.write(

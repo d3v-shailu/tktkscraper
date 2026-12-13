@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardTitle } from "@/components/ui/controls";
-import { ErrorNote, FadeIn, Spinner } from "@/components/ui/feedback";
+import { ErrorNote, FadeIn, PageSkeleton } from "@/components/ui/feedback";
 import { pct, timeAgo } from "@/lib/format";
 import { apiSend, useApi } from "@/lib/use-api";
 
@@ -27,6 +27,7 @@ interface OverviewData {
   stats: {
     accounts: number;
     paused: number;
+    scraped: number;
     queued: number;
     uploaded: number;
     failed: number;
@@ -151,7 +152,7 @@ export default function OverviewPage() {
     }
   }
 
-  if (loading) return <Spinner />;
+  if (loading) return <PageSkeleton />;
   if (error) return <ErrorNote>{error}</ErrorNote>;
   if (!data) return null;
 
@@ -226,34 +227,41 @@ export default function OverviewPage() {
       {/* -------------------------------------------------------- stat band -- */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
-          label="In queue"
-          value={String(s.queued)}
+          label="Videos scraped"
+          value={compactNumber(s.scraped)}
           icon={<Film size={16} />}
-          hint="videos waiting to publish"
-          href="/dashboard/queue"
+          hint="all-time library size"
+          href="/dashboard/videos"
           delay={0.02}
         />
         <Stat
-          label="Last 24h"
-          value={String(s.uploaded_today)}
+          label="Published"
+          value={compactNumber(s.uploaded)}
           tone="text-accent"
           icon={<CheckCircle2 size={16} />}
-          hint={`${s.uploaded} all-time uploads`}
+          hint={`${s.uploaded_today} in the last 24h`}
+          href="/dashboard/videos"
           delay={0.06}
         />
         <Stat
-          label="Success rate"
-          value={s.success_rate === null ? "—" : pct(Math.round(s.success_rate * 100), 100)}
+          label="Pending"
+          value={String(s.queued)}
           icon={<Activity size={16} />}
-          hint={`${s.failed} failed uploads all-time`}
+          hint="waiting to publish"
+          href="/dashboard/queue"
           delay={0.1}
         />
         <Stat
-          label="Brands"
-          value={String(s.accounts)}
-          icon={<Store size={16} />}
-          hint={s.paused ? `${s.paused} paused — all others active` : "all brands active"}
-          href="/dashboard/profiles"
+          label="Failed"
+          value={String(s.failed)}
+          tone={s.failed > 0 ? "text-err" : "text-ok"}
+          icon={<ShieldAlert size={16} />}
+          hint={
+            s.success_rate === null
+              ? `${s.accounts} brands · ${s.paused} paused`
+              : `${pct(Math.round(s.success_rate * 100), 100)} success rate`
+          }
+          href="/dashboard/queue"
           delay={0.14}
         />
       </div>

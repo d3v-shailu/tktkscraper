@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import {
@@ -15,6 +16,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { FadeIn } from "@/components/ui/feedback";
+import { compactNumber } from "@/lib/format";
 import { ThemeToggle, useTheme } from "@/components/theme-provider";
 import { TiltCard } from "@/components/ui/glass";
 import { FacebookIcon, InstagramIcon, YoutubeIcon } from "@/components/ui/brand-icons";
@@ -159,6 +161,58 @@ function Marquee() {
   );
 }
 
+/* ------------------------------------------------------- live status strip -- */
+
+interface PublicStatus {
+  database: string;
+  worker_seen_seconds: number | null;
+  totals?: { videos?: number; uploads?: number } | null;
+}
+
+function LiveStats() {
+  const [status, setStatus] = useState<PublicStatus | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/status", { cache: "no-store" })
+      .then((r) => r.json() as Promise<PublicStatus>)
+      .then((s) => {
+        if (!cancelled) setStatus(s);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const workerLive = status?.worker_seen_seconds !== null && (status?.worker_seen_seconds ?? Infinity) < 900;
+  const stats: { label: string; value: string }[] = [
+    { label: "videos processed", value: status?.totals?.videos != null ? compactNumber(status.totals.videos) : "—" },
+    { label: "posts published", value: status?.totals?.uploads != null ? compactNumber(status.totals.uploads) : "—" },
+    { label: "worker", value: status === null ? "…" : workerLive ? "live" : "idle" },
+    { label: "database", value: status === null ? "…" : status.database === "ok" ? "healthy" : "down" },
+  ];
+  return (
+    <section aria-label="Live platform stats" className="mx-auto max-w-6xl px-6 pb-4">
+      <FadeIn>
+        <div className="glass mx-auto grid max-w-4xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-muted/10 sm:grid-cols-4">
+          {stats.map((s) => (
+            <div key={s.label} className="bg-bg px-5 py-4 text-center">
+              <p
+                className={`text-xl font-semibold tracking-tight tabular-nums ${
+                  s.label === "worker" && workerLive ? "text-ok" : ""
+                }`}
+              >
+                {s.value}
+              </p>
+              <p className="mt-0.5 font-mono text-[10px] uppercase tracking-widest text-muted">{s.label}</p>
+            </div>
+          ))}
+        </div>
+      </FadeIn>
+    </section>
+  );
+}
+
 export default function Landing({ loggedIn }: { loggedIn: boolean }) {
   const reduce = useReducedMotion();
   const { mode } = useTheme();
@@ -207,7 +261,7 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
 
         <div className="grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr]">
           {/* left: copy */}
-          <div>
+          <div className="min-w-0">
             <motion.div variants={rise} initial="hidden" animate="show" custom={0}>
               <span className="glass-chip inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-mono text-[11px] tracking-wide text-muted">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
@@ -273,7 +327,7 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
             initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.4, ease: [0.21, 0.6, 0.35, 1] }}
-            className="relative"
+            className="relative min-w-0"
           >
             <div aria-hidden className="absolute -inset-6 rounded-3xl bg-accent/[0.06] blur-2xl" />
             <div className={reduce ? "" : "float-slow"}>
@@ -286,6 +340,9 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
           <Marquee />
         </div>
       </section>
+
+      {/* -------------------------------------------------- live stats strip -- */}
+      <LiveStats />
 
       {/* --------------------------------------------------- how: editorial rows -- */}
       <section id="how" className="mx-auto max-w-6xl scroll-mt-24 px-6 py-24">
@@ -377,6 +434,24 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
             <p className="mx-auto mt-4 max-w-md text-sm text-muted">
               Set it up once — profiles, themes, posting windows — and let the worker do the rest.
             </p>
+
+            {/* free-forever pricing */}
+            <div className="glass mx-auto mt-8 max-w-sm rounded-2xl p-5 text-left">
+              <div className="flex items-baseline justify-between">
+                <p className="text-sm font-semibold">Open source</p>
+                <p className="text-3xl font-semibold tracking-tight">
+                  $0<span className="text-sm font-normal text-muted">/forever</span>
+                </p>
+              </div>
+              <ul className="mt-3 space-y-1.5 text-xs text-muted">
+                {["Unlimited brands & profiles", "All platforms included", "Your own API keys — you pay providers directly", "Self-hosted or one-click deploy"].map((line) => (
+                  <li key={line} className="flex items-center gap-2">
+                    <CheckCircle2 size={12} className="shrink-0 text-ok" aria-hidden /> {line}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
             <Link
               href={loggedIn ? "/dashboard" : "/login"}
               className="btn-glass mt-8 inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm"

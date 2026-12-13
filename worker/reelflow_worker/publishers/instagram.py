@@ -20,7 +20,7 @@ import httpx
 
 from ..errors import PublishError
 from ..models import DownloadedVideo
-from .base import PublishResult, parse_secret_json
+from .base import PublishResult, parse_secret_json, retry_wait_seconds
 
 GRAPH = "https://graph.facebook.com/v21.0"
 
@@ -57,7 +57,7 @@ class InstagramPublisher:
 
     def publish(self, video: DownloadedVideo, *, title: str, description: str) -> PublishResult:
         caption = f"{title}\n\n{description}".strip()[:2200]
-        create = self._client.post(
+        create = self._post_with_retry(
             f"/{self._ig_user_id}/media",
             data={
                 "media_type": "REELS",
@@ -65,9 +65,8 @@ class InstagramPublisher:
                 "caption": caption,
                 "share_to_feed": "true",
             },
+            what="media create",
         )
-        if create.status_code >= 400:
-            raise PublishError(f"instagram media create failed (HTTP {create.status_code})")
         try:
             creation_id = str(create.json().get("id") or "")
         except ValueError as exc:
@@ -75,11 +74,11 @@ class InstagramPublisher:
         if not creation_id:
             raise PublishError("instagram media create returned no id")
         self._wait_until_ready(creation_id)
-        publish = self._client.post(
-            f"/{self._ig_user_id}/media_publish", data={"creation_id": creation_id}
+        publish = self._post_with_retry(
+            f"/{self._ig_user_id}/media_publish",
+            data={"creation_id": creation_id},
+            what="media_publish",
         )
-        if publish.status_code >= 400:
-            raise PublishError(f"instagram media_publish failed (HTTP {publish.status_code})")
         try:
             media_id = str(publish.json().get("id") or "")
         except ValueError as exc:
@@ -87,8 +86,41 @@ class InstagramPublisher:
         if not media_id:
             raise PublishError("instagram media_publish returned no id")
         return PublishResult(
-            external_id=media_id, external_url=f"https://www.instagram.com/reel/{media_id}/"
+            external_id=media_id, external_url=self._permalink(media_id)
         )
+
+    def _post_with_retry(
+        self, path: str, *, data: dict[str, str], what: str, max_retries: int = 2
+    ) -> httpx.Response:
+        """POST with a couple of retries on transient HTTP 5xx responses."""
+        for attempt in range(max_retries + 1):
+            response = self._client.post(path, data=data)
+            if response.status_code < 500:
+                if response.status_code >= 400:
+                    raise PublishError(f"instagram {what} failed (HTTP {response.status_code})")
+                return response
+            if attempt >= max_retries:
+                raise PublishError(f"instagram {what} failed (HTTP {response.status_code})")
+            self._sleep(retry_wait_seconds(attempt))
+        raise PublishError(f"instagram {what} failed")  # pragma: no cover - unreachable
+
+    def _permalink(self, media_id: str) -> str:
+        """The real permalink (like the reference script) - the publish response
+        id alone does not build a working reel URL."""
+        fallback = f"https://www.instagram.com/reel/{media_id}/"
+        try:
+            response = self._client.get(
+                f"/{media_id}", params={"fields": "permalink"}
+            )
+            if response.status_code < 400:
+                permalink = str(response.json().get("permalink") or "")
+                if permalink:
+                    return permalink if permalink.startswith("http") else (
+                        f"https://www.instagram.com{permalink}"
+                    )
+        except (httpx.HTTPError, ValueError):
+            pass
+        return fallback
 
     def _wait_until_ready(self, creation_id: str) -> None:
         deadline = time.monotonic() + self._max_wait_seconds

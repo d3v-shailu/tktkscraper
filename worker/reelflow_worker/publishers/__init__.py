@@ -38,7 +38,7 @@ def build_publisher(
         if platform == "youtube":
             return YouTubePublisher.from_connection(secret, metadata)
         if platform == "facebook":
-            return FacebookPublisher.from_connection(secret, metadata)
+            return FacebookPublisher.from_connection(secret, metadata, secret_saver=secret_saver)
         if platform == "instagram":
             if storage is None or not object_name:
                 raise PublisherError("instagram publishing requires Supabase Storage")
