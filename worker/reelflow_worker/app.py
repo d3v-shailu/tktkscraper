@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -28,6 +29,18 @@ def check_schema(db: SupabaseRest) -> int:
         raise ReelflowError("schema_version is not a number") from exc
 
 
+# The scheduled describe/upload jobs and the fast "runnow" tick are separate
+# APScheduler jobs, so they can overlap and process the same pending video
+# twice concurrently - each pass's download cleanup then deletes the other
+# pass's in-flight yt-dlp .part file ("Unable to rename file ..."). Serialize
+# every pipeline cycle in-process so a pass finishes before the next starts.
+_CYCLE_LOCK = threading.Lock()
+_PIPELINE_KINDS = frozenset({"scrape", "describe", "upload", "runnow"})
+# How long a skipped-over pass waits for the running one before giving up; the
+# next poll tick retries anyway (a skipped runnow request is not consumed).
+_CYCLE_LOCK_WAIT_SECONDS = 2.0
+
+
 def _run_job(settings: Settings, kind: str) -> None:
     """Job entry point: fresh DB client per run so a hung request cannot poison the next."""
     import time as _time
@@ -43,7 +56,17 @@ def _run_job(settings: Settings, kind: str) -> None:
         timeout=settings.request_timeout_seconds,
     )
     started = _time.monotonic()
+    locked_here = False
     try:
+        if kind in _PIPELINE_KINDS:
+            # Serialize pipeline passes; see _CYCLE_LOCK.
+            if not _CYCLE_LOCK.acquire(timeout=_CYCLE_LOCK_WAIT_SECONDS):
+                log.warning(
+                    "cycle %s skipped - another pipeline pass is still running",
+                    kind,
+                )
+                return
+            locked_here = True
         if kind == "scrape":
             summary: object = scrape_cycle(settings, db)
         elif kind == "describe":
@@ -68,6 +91,8 @@ def _run_job(settings: Settings, kind: str) -> None:
     except Exception:  # noqa: BLE001 - a job must never kill the scheduler
         log.exception("cycle %s crashed", kind)
     finally:
+        if locked_here:
+            _CYCLE_LOCK.release()
         record_heartbeat(db, __version__)
         db.close()
 
