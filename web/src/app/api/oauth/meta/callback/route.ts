@@ -43,7 +43,13 @@ export async function GET(request: Request) {
   const code = url.searchParams.get("code");
   const state = verifyState(readStateCookie(request), "meta");
   if (!code || !state) {
-    return doneRedirect(origin, "oauth=error", "missing or expired OAuth state - try again");
+    // Distinguish the two failure modes so users (and we) can tell a blocked
+    // cookie from a slow/expired consent flow.
+    const hadCookie = Boolean(readStateCookie(request));
+    const detail = hadCookie
+      ? "OAuth state expired (consent took over 10 min) or the deployment key changed - try again"
+      : "OAuth cookie missing - your browser blocked it - try again in a normal (not private) window";
+    return doneRedirect(origin, "oauth=error", detail);
   }
   const auth = await requireUser();
   if (!auth || auth.userId !== state.u) {
