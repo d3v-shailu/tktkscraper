@@ -106,6 +106,32 @@ def parse_model_output(text: str) -> GeneratedMeta:
     return GeneratedMeta(title=title, description=description[:2000])
 
 
+def normalise_model_id(kind: str, model: str | None) -> str | None:
+    """Translate a model id into the provider's own namespace.
+
+    OpenRouter ids carry a vendor prefix and a pricing suffix
+    (``nvidia/nemotron-3.5-lightning:free``); NVIDIA NIM rejects both with a
+    bare HTTP 404 "model not found", which is what the dashboard used to show.
+    Stripping the suffix for ``kind == "nvidia"`` turns that 404 into a working
+    request whenever the model actually exists on NIM, and leaves OpenRouter and
+    NVIDIA-only ids untouched.
+    """
+    if not model:
+        return None
+    cleaned = model.strip()
+    if not cleaned:
+        return None
+    if kind == "nvidia":
+        if ":" in cleaned:  # OpenRouter price/variant suffix, never valid on NIM
+            cleaned = cleaned.split(":", 1)[0]
+        # NIM publishes ids without the OpenRouter vendor prefix for its own models
+        if cleaned.lower().startswith("nvidia/"):
+            stripped = cleaned.split("/", 1)[1]
+            if stripped:
+                cleaned = stripped
+    return cleaned or None
+
+
 class OpenAICompatibleProvider:
     """Works with OpenRouter (https://openrouter.ai/api/v1) and NVIDIA
     (https://integrate.api.nvidia.com/v1) alike."""
@@ -163,7 +189,14 @@ class OpenAICompatibleProvider:
                 detail = str(body.get("error", {}).get("message") or body.get("detail") or "")
             except ValueError:
                 pass
-            raise AIError(f"{self.name}: HTTP {response.status_code} {detail}".strip())
+            message = f"{self.name}: HTTP {response.status_code} {detail}".strip()
+            if response.status_code == 404:
+                message += (
+                    " — the model id does not exist on this provider."
+                    " NVIDIA NIM uses ids like 'meta/llama-3.1-8b-instruct';"
+                    " OpenRouter ids such as 'vendor/model:free' only work with provider=openrouter."
+                )
+            raise AIError(message)
         try:
             message = response.json()["choices"][0]["message"]
         except (ValueError, KeyError, IndexError, TypeError) as exc:

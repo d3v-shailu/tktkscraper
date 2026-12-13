@@ -14,7 +14,7 @@ from collections.abc import Callable
 from typing import Any
 from uuid import UUID
 
-from .ai import AIError, DescriptionProvider, OpenAICompatibleProvider
+from .ai import AIError, DescriptionProvider, OpenAICompatibleProvider, normalise_model_id
 from .apify import ApifyError, ApifyScraper
 from .config import Settings
 from .downloads import (
@@ -366,6 +366,7 @@ def describe_cycle(
 def _default_provider_factory(
     kind: str, api_key: str, model: str | None, settings: Settings
 ) -> DescriptionProvider:
+    model = normalise_model_id(kind, model)
     if kind == "nvidia":
         return OpenAICompatibleProvider(
             "nvidia", settings.nvidia_base_url, api_key, model or settings.default_nvidia_model

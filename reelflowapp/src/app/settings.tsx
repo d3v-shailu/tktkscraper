@@ -144,6 +144,13 @@ export default function SettingsScreen() {
   }, []);
 
   const workerLive = worker?.seenSeconds != null && worker.seenSeconds <= 900;
+  const primaryModel = draft.ai_primary_model?.trim() ?? "";
+  const modelTouchesWrongProvider = primaryModel
+    ? draft.ai_provider === "nvidia"
+      ? primaryModel.includes(":") || primaryModel.startsWith("nvidia/")
+      : !primaryModel.includes("/")
+    : false;
+
   const dirty = Boolean(
     settings &&
       (settings.ai_provider !== draft.ai_provider ||
@@ -285,7 +292,11 @@ export default function SettingsScreen() {
             </Field>
             <Field
               label="Primary model"
-              hint="Free-tier IDs work, e.g. nvidia/nemotron-3.5-lightning:free."
+              hint={
+                draft.ai_provider === "nvidia"
+                  ? "NVIDIA NIM ids look like meta/llama-3.1-8b-instruct — no vendor prefix, no :free suffix."
+                  : "OpenRouter ids look like nvidia/nemotron-3.5-lightning:free."
+              }
             >
               <TextField
                 value={draft.ai_primary_model ?? ""}
@@ -296,6 +307,13 @@ export default function SettingsScreen() {
                 accessibilityLabel="Primary AI model"
               />
             </Field>
+            {modelTouchesWrongProvider ? (
+              <Text style={s.warnText}>
+                {draft.ai_provider === "nvidia"
+                  ? "This id is an OpenRouter id. NVIDIA NIM answers HTTP 404 for it — pick a NIM model id or switch the provider."
+                  : "This looks like a NVIDIA NIM id. OpenRouter needs vendor/model (optionally :free)."}
+              </Text>
+            ) : null}
             <Field label="Fallback model" hint="Used when the primary is rate-limited.">
               <TextField
                 value={draft.ai_fallback_model ?? ""}
@@ -422,5 +440,6 @@ const useStyles = (t: Palette) =>
       marginTop: spacing.m,
     },
     signOutText: { color: t.err, fontSize: 13.5, fontWeight: "700" },
+    warnText: { color: t.warn, fontSize: 11.5, lineHeight: 17 },
     version: { color: t.faint, fontSize: 11, textAlign: "center", marginTop: spacing.m },
   });
