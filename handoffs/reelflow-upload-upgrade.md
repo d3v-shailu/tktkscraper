@@ -82,3 +82,19 @@ Rewrote the worker publishers to mirror the uploadAutomation reference script
   demo@reelflow.test / demo-pass-123 seeded with one video + statuses +
   metrics + logs. Migration 0015 verified against a real reset (drop+create
   of public_status was required - OUT-parameter row types cannot be altered).
+
+## Free-model live picker (2026, third pass)
+- New GET /api/models?provider=openrouter|nvidia: live catalog fetch,
+  FREE-only filter (OpenRouter zero/zero pricing; NVIDIA hosted trial minus
+  non-chat endpoints), one ⭐ recommended per provider (preference list:
+  nemotron-3.5-lightning first on both).
+- Settings UI: ModelPicker component for primary + fallback - dropdown of
+  free models with context size, ⭐ recommended auto-picked for the primary,
+  "Custom model id…" escape hatch, reload button, requires the matching
+  connection key first (clear message otherwise).
+- Worker defaults updated (dead models): openrouter ->
+  nvidia/nemotron-3.5-lightning:free, nvidia ->
+  nvidia/nemotron-3.5-lightning-30b-a3b.
+- Verified live with demo user: openrouter connection -> 12 free models
+  listed, nvidia -> 17, recommended auto-picked, save persisted to
+  user_settings. tsc/vitest/build/worker tests all green.

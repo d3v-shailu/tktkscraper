@@ -42,8 +42,8 @@ class Settings(BaseSettings):
 
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
-    default_openrouter_model: str = "openai/gpt-4o-mini"
-    default_nvidia_model: str = "meta/llama-3.1-70b-instruct"
+    default_openrouter_model: str = "nvidia/nemotron-3.5-lightning:free"
+    default_nvidia_model: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
 
     scheduler_enabled: bool = False
     scrape_poll_seconds: int = 300

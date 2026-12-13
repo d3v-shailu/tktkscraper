@@ -5,6 +5,7 @@ import { BrainCircuit, Download, Save, SlidersHorizontal, Trash2 } from "lucide-
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle, Field, Input, Select } from "@/components/ui/controls";
 import { ErrorNote, FadeIn, PageHeader, Spinner } from "@/components/ui/feedback";
+import { ModelPicker } from "@/components/dashboard/model-picker";
 import { apiSend, useApi } from "@/lib/use-api";
 
 interface Settings {
@@ -98,20 +99,19 @@ export default function SettingsPage() {
                     <option value="nvidia">NVIDIA NIM</option>
                   </Select>
                 </Field>
-                <Field label="Primary model">
-                  <Input
-                    value={s.ai_primary_model ?? ""}
-                    onChange={(e) => set("ai_primary_model", e.target.value)}
-                    placeholder="openai/gpt-4o-mini"
-                  />
-                </Field>
-                <Field label="Fallback model">
-                  <Input
-                    value={s.ai_fallback_model ?? ""}
-                    onChange={(e) => set("ai_fallback_model", e.target.value)}
-                    placeholder="meta/llama-3.1-70b-instruct"
-                  />
-                </Field>
+                <ModelPicker
+                  provider={s.ai_provider ?? "openrouter"}
+                  label="Primary model (free models)"
+                  value={s.ai_primary_model ?? ""}
+                  onChange={(m) => set("ai_primary_model", m)}
+                  autoPick
+                />
+                <ModelPicker
+                  provider={s.ai_provider ?? "openrouter"}
+                  label="Fallback model (free models)"
+                  value={s.ai_fallback_model ?? ""}
+                  onChange={(m) => set("ai_fallback_model", m)}
+                />
                 <Field label="Requests per minute">
                   <Input
                     type="number"
