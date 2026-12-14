@@ -172,7 +172,7 @@ export function VideoCard({
       {/* body */}
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium" title={video.title || undefined}>
+          <p className="line-clamp-2 text-sm font-medium" title={video.title || undefined}>
             {video.title || "(untitled)"}
           </p>
           {video.description ? (

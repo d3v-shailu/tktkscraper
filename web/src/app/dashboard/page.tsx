@@ -372,11 +372,11 @@ export default function OverviewPage() {
                   <p className="text-xs text-muted">Nothing logged yet.</p>
                 ) : (
                   data.logs.map((l) => (
-                    <div key={l.id} className="flex items-baseline gap-2 border-b border-border/60 pb-1.5 last:border-0">
+                    <div key={l.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 border-b border-border/60 pb-1.5 last:border-0">
                       <Badge tone={l.level === "error" ? "err" : l.level === "warn" ? "warn" : "neutral"}>
                         {l.level}
                       </Badge>
-                      <span className="min-w-0 flex-1 truncate text-xs">
+                      <span className="min-w-0 flex-1 break-words text-xs [overflow-wrap:anywhere]">
                         <span className="text-muted">{l.source}</span> {l.message}
                       </span>
                       <span className="shrink-0 font-mono text-[10px] text-muted">{timeAgo(l.created_at)}</span>

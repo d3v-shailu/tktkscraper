@@ -194,7 +194,7 @@ export default function OnboardingPage() {
                   : "bg-muted/15"
               }`}
             />
-            <span className={`text-[10px] ${i === step ? "text-text" : "text-muted"}`}>{t}</span>
+            <span className={`hidden max-sm:text-[9px] sm:block ${i === step ? "text-text" : "text-muted"}`}>{t}</span>
           </div>
         ))}
       </div>
