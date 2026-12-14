@@ -49,7 +49,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
       type="button"
       onClick={toggle}
       aria-label={mode === "solar" ? "Switch to Lunar (dark) mode" : "Switch to Solar (light) mode"}
-      className={`grid h-8 w-8 place-items-center rounded-lg border border-border text-muted transition-colors hover:border-accent/50 hover:text-text ${className}`}
+      className={`grid h-10 w-10 place-items-center rounded-lg border border-border text-muted transition-colors hover:border-accent/50 hover:text-text ${className}`}
     >
       <AnimatePresence mode="wait" initial={false}>
         <motion.span

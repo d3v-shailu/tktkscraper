@@ -233,7 +233,7 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
             <img src="/veltrix-logo.png" alt="VELTRIX logo" className="h-8 w-8 rounded-lg object-cover" />
             VELTRIX
           </Link>
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-3 sm:gap-5">
             <a href="#how" className="hidden text-sm text-muted transition-colors hover:text-text sm:block">How it works</a>
             <a href="#features" className="hidden text-sm text-muted transition-colors hover:text-text sm:block">Features</a>
             <Link href="/docs" className="hidden text-sm text-muted transition-colors hover:text-text sm:block">Docs</Link>
@@ -315,7 +315,7 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
               initial="hidden"
               animate="show"
               custom={4}
-              className="mt-8 font-mono text-[11px] tracking-widest text-muted uppercase"
+              className="mt-8 font-mono text-[10px] leading-relaxed tracking-widest text-muted uppercase [text-wrap:balance] sm:text-[11px]"
             >
               SQL-owned queue · AES-256-GCM · your own Supabase
             </motion.p>
