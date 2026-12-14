@@ -33,6 +33,7 @@ interface OverviewData {
     failed: number;
     uploaded_today: number;
     success_rate: number | null;
+    ai_errors_30d?: number;
   };
   metrics: { views: number; likes: number; comments: number; shares: number } | null;
   recent_runs: { status: string; uploaded: number; failed: number; skipped: number; started_at: string }[];
@@ -270,6 +271,12 @@ export default function OverviewPage() {
           delay={0.14}
         />
       </div>
+
+      <p className="mt-2 text-[10.5px] leading-relaxed text-muted">
+        Success rate counts upload attempts and AI generation failures from the last 30 days
+        {typeof s.ai_errors_30d === "number" ? ` (${s.ai_errors_30d} AI errors)` : ""} — so 100% is
+        only real when nothing failed anywhere.
+      </p>
 
       {/* ------------------------------------------------------ bento grid -- */}
       <div className="mt-4 grid gap-4 lg:grid-cols-3">

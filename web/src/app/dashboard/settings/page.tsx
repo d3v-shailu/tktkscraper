@@ -186,8 +186,12 @@ export default function SettingsPage() {
                   placeholder='type "DELETE"'
                   className="max-w-[140px]"
                 />
-                <Button variant="danger" disabled={dangerBusy} onClick={() => void deleteAccount()}>
-                  {dangerBusy ? "Deleting…" : "Delete my account"}
+                <Button
+                  variant="danger"
+                  disabled={dangerBusy || confirmText.trim() !== "DELETE"}
+                  onClick={() => void deleteAccount()}
+                >
+                  {dangerBusy ? "Deleting…" : confirmText.trim() === "DELETE" ? "Delete my account" : 'Type "DELETE" to enable'}
                 </Button>
               </div>
             </div>

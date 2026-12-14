@@ -16,7 +16,11 @@ interface Account {
 }
 
 export default function QueuePage() {
-  const { data, error, loading, refetch, setError } = useApi<{ videos: VideoRow[] }>("/api/queue?limit=200");
+  const { data, error, loading, refetch, setError } = useApi<{
+    videos: VideoRow[];
+    total?: number | null;
+    capped?: boolean;
+  }>("/api/queue?limit=200");
   const accounts = useApi<{ accounts: Account[] }>("/api/accounts");
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -180,11 +184,12 @@ export default function QueuePage() {
     <div>
       <PageHeader
         title="Queue"
-        subtitle="Videos publish in queue order at each brand's posting window. Toggle platforms, edit metadata, or remove entries."
+        subtitle={data?.capped && data.total ? `Showing the first ${videos.length} of ${data.total} queued videos, oldest rank first. Use search to narrow the list.` : "Videos publish in queue order at each brand's posting window. Toggle platforms, edit metadata, or remove entries."}
         actions={
           <span className="glass-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs text-muted">
             <Film size={12} className="text-accent" aria-hidden />
             {videos.length} video{videos.length === 1 ? "" : "s"}
+            {data?.capped && data.total ? ` of ${data.total}` : ""}
           </span>
         }
       />

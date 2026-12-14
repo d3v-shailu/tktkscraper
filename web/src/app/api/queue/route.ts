@@ -18,9 +18,16 @@ export async function GET(request: Request) {
     .order("queue_rank", { ascending: true })
     .limit(limit);
   if (accountId) query = query.eq("account_id", accountId);
-  const { data, error } = await query;
+  const [{ data, error }, { count: total, error: totalError }] = await Promise.all([
+    query,
+    auth.db.from("videos").select("id", { count: "exact", head: true }),
+  ]);
   if (error) return serverError(error.message);
-  return NextResponse.json({ videos: data ?? [] });
+  return NextResponse.json({
+    videos: data ?? [],
+    total: totalError ? null : total ?? null,
+    capped: (data?.length ?? 0) < (total ?? 0),
+  });
 }
 
 /** POST: retry failed uploads — for an account, or one video (service-role RPC,

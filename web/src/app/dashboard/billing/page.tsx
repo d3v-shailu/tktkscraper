@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { CreditCard, Sparkles, TrendingUp } from "lucide-react";
+import { CreditCard, RotateCcw, Sparkles, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardTitle } from "@/components/ui/controls";
@@ -84,7 +84,30 @@ export default function BillingPage() {
   }
 
   if (billing.loading) return <Spinner />;
-  if (billing.error) return <ErrorNote>{billing.error}</ErrorNote>;
+  if (billing.error)
+    return (
+      <div>
+        <PageHeader
+          title="Billing"
+          subtitle="Your plan, your usage this month, and where to upgrade."
+        />
+        <div className="glass rounded-2xl border border-err/25 p-5 text-center">
+          <p className="text-sm font-medium text-err">Billing could not be loaded</p>
+          <p className="mx-auto mt-1 max-w-md text-[12px] leading-relaxed text-muted">
+            {billing.error === "permission denied for view org_usage"
+              ? "Your project is missing one database grant (0017_org_usage_grant.sql). Run that migration in Supabase, then retry."
+              : billing.error}
+          </p>
+          <button
+            type="button"
+            onClick={() => void billing.refetch()}
+            className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-border bg-muted/10 px-4 py-2 text-xs font-medium transition-colors hover:bg-muted/20"
+          >
+            <RotateCcw size={13} /> Retry
+          </button>
+        </div>
+      </div>
+    );
   if (!data) return null;
 
   return (

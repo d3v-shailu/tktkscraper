@@ -18,7 +18,7 @@ export async function GET() {
   const auth = await requireUser();
   if (!auth) return unauthorized();
 
-  const [accountsRes, videosRes, runsRes, logsRes, connectionsRes, metricsRes, scrapedRes] = await Promise.all([
+  const [accountsRes, videosRes, runsRes, logsRes, aiErrRes, connectionsRes, metricsRes, scrapedRes] = await Promise.all([
     auth.db.from("accounts").select("id,name,paused,timezone,videos_per_day,enabled_platforms"),
     auth.db
       .from("videos")
@@ -36,6 +36,12 @@ export async function GET() {
       .order("created_at", { ascending: false })
       .limit(12),
     auth.db
+      .from("activity_logs")
+      .select("id", { count: "exact", head: true })
+      .eq("source", "ai")
+      .eq("level", "error")
+      .gte("created_at", new Date(Date.now() - 30 * 86_400_000).toISOString()),
+    auth.db
       .from("connections")
       .select("id,kind,label,status,account_id"),
     auth.db.from("video_metrics").select("views,likes,comments,shares").limit(2000),
@@ -43,7 +49,7 @@ export async function GET() {
   ]);
 
   const error =
-    accountsRes.error || videosRes.error || runsRes.error || logsRes.error || connectionsRes.error || scrapedRes.error;
+    accountsRes.error || videosRes.error || runsRes.error || logsRes.error || aiErrRes.error || connectionsRes.error || scrapedRes.error;
   if (error) return serverError(error.message);
 
   // dead-man switch: when did a worker last heartbeat? (service-role table)
@@ -82,7 +88,9 @@ export async function GET() {
     }
   }
   const done = statuses.filter((s) => s.status === "uploaded").length;
-  const attempted = done + statuses.filter((s) => s.status === "failed").length;
+  const aiErrors = aiErrRes.count ?? 0;
+  // Success rate is honest: AI generation failures count as pipeline failures.
+  const attempted = done + statuses.filter((s) => s.status === "failed").length + aiErrors;
 
   return NextResponse.json({
     stats: {
@@ -94,6 +102,7 @@ export async function GET() {
       failed: byStatus["failed"] ?? 0,
       uploaded_today: uploadedToday,
       success_rate: attempted > 0 ? done / attempted : null,
+      ai_errors_30d: aiErrors,
     },
     recent_runs: runsRes.data ?? [],
     logs: logsRes.data ?? [],

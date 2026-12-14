@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { ThemeToggle } from "@/components/theme-provider";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 const NAV_GROUPS: {
   label: string;
@@ -71,6 +71,14 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const page = currentPage(pathname);
   const group = NAV_GROUPS.find((g) => g.items.some((i) => isActive(pathname, i.href)));
   const [menuOpen, setMenuOpen] = useState(false);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    supabaseBrowser()
+      .auth.getUser()
+      .then(({ data }) => setUserEmail(data.user?.email ?? null))
+      .catch(() => setUserEmail(null));
+  }, []);
 
   async function signOut() {
     await supabaseBrowser().auth.signOut();
@@ -172,14 +180,53 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        {/* mobile nav panel */}
+        {/* mobile nav: full-screen overlay, works at any scroll position */}
         {menuOpen ? (
           <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="glass-strong fixed inset-x-3 top-16 z-40 max-h-[80dvh] space-y-4 overflow-y-auto rounded-2xl p-4 md:hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="fixed inset-0 z-50 overflow-y-auto bg-bg/95 px-4 pb-8 pt-3 backdrop-blur-md md:hidden"
           >
+            <div className="mb-4 flex items-center justify-between gap-3 border-b border-border/60 pb-3">
+              <div className="flex items-center gap-2 text-sm font-semibold tracking-tight">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/veltrix-logo.png" alt="" className="h-7 w-7 rounded-lg object-cover" />
+                VELTRIX
+              </div>
+              <button
+                type="button"
+                onClick={() => setMenuOpen(false)}
+                className="grid h-9 w-9 place-items-center rounded-lg border border-border text-muted transition-colors hover:text-text"
+                aria-label="Close menu"
+              >
+                <X size={16} aria-hidden />
+              </button>
+            </div>
+
+            {userEmail ? (
+              <div className="mb-4 flex items-center gap-3 rounded-2xl border border-border/60 bg-surface/60 p-3">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-accent/30 bg-accent/10 text-sm font-semibold text-accent">
+                  {userEmail.slice(0, 1).toUpperCase()}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-[13px] font-medium">{userEmail}</p>
+                  <p className="text-[11px] text-muted">Signed in workspace</p>
+                </div>
+              </div>
+            ) : null}
+
             {navBody(() => setMenuOpen(false))}
+
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                void signOut();
+              }}
+              className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-err/30 px-3 py-2.5 text-sm text-err transition-colors hover:bg-err/10"
+            >
+              <LogOut size={15} aria-hidden /> Sign out
+            </button>
           </motion.div>
         ) : null}
 
