@@ -11,12 +11,13 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const accountId = params.get("account_id");
   const limit = Math.min(Number(params.get("limit") ?? 50) || 50, 200);
+  const offset = Math.max(Number(params.get("offset") ?? 0) || 0, 0);
 
   let query = auth.db
     .from("videos")
     .select("id,account_id,title,description,thumbnail_url,video_url,queue_rank,created_at,video_platform_status(status,platform,attempts,last_error,external_url,uploaded_at),video_metrics(views,likes)")
     .order("queue_rank", { ascending: true })
-    .limit(limit);
+    .range(offset, offset + limit - 1);
   if (accountId) query = query.eq("account_id", accountId);
   const [{ data, error }, { count: total, error: totalError }] = await Promise.all([
     query,

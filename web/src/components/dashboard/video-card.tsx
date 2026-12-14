@@ -198,7 +198,15 @@ export function VideoCard({
                 aria-pressed={on}
                 disabled={busyPlatform}
                 onClick={() => onTogglePlatform(platform, !on)}
-                title={on ? `Publishing to ${PLATFORM_LABEL[platform] ?? platform} — click to disable` : `Click to also publish to ${PLATFORM_LABEL[platform] ?? platform}`}
+                title={
+                  !on
+                    ? `${PLATFORM_LABEL[platform] ?? platform}: not selected — click to enable`
+                    : status?.status === "skipped"
+                      ? `${PLATFORM_LABEL[platform] ?? platform}: skipped earlier — click to retry it in the next run`
+                      : status?.status === "uploaded"
+                        ? `${PLATFORM_LABEL[platform] ?? platform}: uploaded — click to publish again on the next run`
+                        : `${PLATFORM_LABEL[platform] ?? platform}: queued to publish — click to remove`
+                }
                 className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors disabled:opacity-50 ${
                   on
                     ? "border-accent/40 bg-accent/15 text-accent"
@@ -206,7 +214,7 @@ export function VideoCard({
                 }`}
               >
                 {PLATFORM_LABEL[platform] ?? platform}
-                {status ? <StatusChip status={status.status} /> : null}
+                {status ? <StatusChip status={status.status} /> : <span className="text-[10px] font-normal opacity-70">off</span>}
                 {status && status.attempts > 1 ? (
                   <span className="text-[10px] text-muted">×{status.attempts}</span>
                 ) : null}

@@ -16,11 +16,41 @@ interface Account {
 }
 
 export default function QueuePage() {
+  const [pageOffset, setPageOffset] = useState(0);
+  const PAGE_SIZE = 100;
   const { data, error, loading, refetch, setError } = useApi<{
     videos: VideoRow[];
     total?: number | null;
     capped?: boolean;
-  }>("/api/queue?limit=200");
+  }>(`/api/queue?limit=${PAGE_SIZE}&offset=${pageOffset}`);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  async function loadMore() {
+    setLoadingMore(true);
+    try {
+      const res = await fetch(`/api/queue?limit=${PAGE_SIZE}&offset=${pageOffset + PAGE_SIZE}`);
+      const body = (await res.json().catch(() => ({}))) as {
+        videos?: VideoRow[];
+        total?: number | null;
+        capped?: boolean;
+        error?: string;
+      };
+      if (!res.ok) throw new Error(body.error || `load failed (${res.status})`);
+      const more = body.videos ?? [];
+      const seen = new Set((data?.videos ?? []).map((v) => v.id));
+      const merged = [...(data?.videos ?? []), ...more.filter((v) => !seen.has(v.id))];
+      if (data) {
+        data.videos = merged;
+        data.total = body.total ?? data.total;
+        data.capped = merged.length < (body.total ?? merged.length);
+      }
+      setPageOffset(pageOffset + PAGE_SIZE);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoadingMore(false);
+    }
+  }
   const accounts = useApi<{ accounts: Account[] }>("/api/accounts");
   const toast = useToast();
   const [busy, setBusy] = useState(false);
