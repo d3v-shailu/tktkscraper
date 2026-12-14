@@ -599,3 +599,23 @@ article pre {
   max-width: 100%;
   overflow-x: auto;
 }
+
+/* ---- audit fixes: anchors under sticky headers + motion respect ---------- */
+[id] {
+  scroll-margin-top: 5.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  [class*="marquee"] {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

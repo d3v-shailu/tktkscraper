@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { CheckSquare, Film, RotateCcw, Square, Trash2, Upload, X } from "lucide-react";
+import { CheckSquare, Film, RotateCcw, Square, Trash2, Upload, X , Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, Field, Input, Select } from "@/components/ui/controls";
 import { EmptyState, ErrorNote, FadeIn, PageHeader, PageSkeleton, useToast } from "@/components/ui/feedback";
@@ -40,6 +40,20 @@ export default function QueuePage() {
   const [editDescription, setEditDescription] = useState("");
 
   const videos = data?.videos ?? [];
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "waiting" | "published" | "failed">("all");
+  const visible = videos.filter((v) => {
+    if (query.trim()) {
+      const q = query.trim().toLowerCase();
+      const hay = `${v.title ?? ""} ${v.description ?? ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    if (statusFilter === "all") return true;
+    const st = (v.video_platform_status ?? []).map((p) => p.status);
+    if (statusFilter === "published") return st.includes("uploaded");
+    if (statusFilter === "failed") return st.includes("failed");
+    return !st.includes("uploaded") && !st.includes("skipped");
+  });
   const accountList = accounts.data?.accounts ?? [];
   const platformFor = (accountId: string) =>
     accountList.find((a) => a.id === accountId)?.enabled_platforms ?? ["youtube", "instagram", "facebook"];
@@ -178,7 +192,7 @@ export default function QueuePage() {
   if (error) return <ErrorNote>{error}</ErrorNote>;
   if (accounts.error) return <ErrorNote>{accounts.error}</ErrorNote>;
 
-  const allSelected = videos.length > 0 && videos.every((v) => selected.has(v.id));
+  const allSelected = visible.length > 0 && visible.every((v) => selected.has(v.id));
 
   return (
     <div>
@@ -193,6 +207,36 @@ export default function QueuePage() {
           </span>
         }
       />
+
+      {/* search + status filter (client-side over the loaded page) */}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="relative min-w-0 flex-1 sm:max-w-xs">
+          <Search size={13} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search captions…"
+            aria-label="Search queue"
+            className="w-full rounded-xl border border-border bg-surface px-9 py-2 text-sm outline-none transition-colors placeholder:text-muted focus:border-accent/50"
+          />
+        </div>
+        {(["all", "waiting", "published", "failed"] as const).map((f) => (
+          <button
+            key={f}
+            type="button"
+            onClick={() => setStatusFilter(f)}
+            aria-pressed={statusFilter === f}
+            className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${
+              statusFilter === f
+                ? "border-accent/40 bg-accent/10 font-medium text-text"
+                : "border-border text-muted hover:text-text"
+            }`}
+          >
+            {f}
+          </button>
+        ))}
+      </div>
 
       {/* bulk action bar */}
       {selected.size > 0 ? (
@@ -213,7 +257,7 @@ export default function QueuePage() {
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => setSelected(new Set(videos.map((v) => v.id)))}
+                onClick={() => setSelected(new Set(visible.map((v) => v.id)))}
                 disabled={allSelected}
               >
                 <CheckSquare size={12} aria-hidden /> Select all
@@ -278,7 +322,7 @@ export default function QueuePage() {
         </FadeIn>
       </details>
 
-      {videos.length === 0 ? (
+      {visible.length === 0 ? (
         <EmptyState
           title="Queue is empty"
           hint="The worker fills this from your TikTok profiles on its scrape cycle. Make sure a profile is active and the worker is running — or upload your own video above."
@@ -290,7 +334,7 @@ export default function QueuePage() {
         />
       ) : (
         <div className="grid gap-3 lg:grid-cols-2">
-          {videos.map((v, i) => (
+          {visible.map((v, i) => (
             <FadeIn key={v.id} delay={Math.min(i * 0.03, 0.3)} className="min-w-0">
               <VideoCard
                 video={v}

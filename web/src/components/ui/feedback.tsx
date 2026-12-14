@@ -44,6 +44,10 @@ export function PageHeader({
   kicker?: string;
   actions?: ReactNode;
 }) {
+  // Every dashboard page gets a unique browser-tab title from its own header.
+  useEffect(() => {
+    document.title = `${title} · VELTRIX`;
+  }, [title]);
   return (
     <FadeIn className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>

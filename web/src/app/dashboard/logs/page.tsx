@@ -35,11 +35,15 @@ export default function LogsPage() {
   if (error) return <ErrorNote>{error}</ErrorNote>;
 
   const logs = data?.logs ?? [];
+  const counts = logs.reduce<Record<string, number>>((acc, l) => {
+    acc[l.level] = (acc[l.level] ?? 0) + 1;
+    return acc;
+  }, {});
   return (
     <div>
       <PageHeader
         title="Activity logs"
-        subtitle="Written by the worker. Newest first."
+        subtitle={`Written by the worker, newest first. Filters are exact — "warn" shows only warnings. This page: ${counts.info ?? 0} info · ${counts.warn ?? 0} warn · ${counts.error ?? 0} error.`}
         actions={
           <Button variant="subtle" size="sm" onClick={() => void refetch()}>
             <RefreshCw size={13} />
@@ -67,6 +71,20 @@ export default function LogsPage() {
                   <span className="ml-auto shrink-0 text-[11px] text-muted">{timeAgo(l.created_at)}</span>
                 </div>
                 <p className="mt-1 break-words text-sm">{l.message}</p>
+                <div className="mt-1.5 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard
+                        .writeText(`[${l.level}] ${l.source}: ${l.message}`)
+                        .catch(() => {});
+                    }}
+                    className="rounded-lg border border-border px-2 py-1 text-[10.5px] text-muted transition-colors hover:text-text"
+                    aria-label="Copy log entry"
+                  >
+                    Copy
+                  </button>
+                </div>
                 {l.context && Object.keys(l.context).length > 0 ? (
                   <pre className="mt-2 overflow-x-auto rounded-lg border border-border/60 bg-surface-2 p-2 font-mono text-[11px] text-muted backdrop-blur-sm">
                     {JSON.stringify(l.context, null, 2)}

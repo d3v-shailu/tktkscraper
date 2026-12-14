@@ -5,7 +5,10 @@ import { ToastProvider } from "@/components/ui/feedback";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "VELTRIX",
+  title: {
+        default: "VELTRIX",
+        template: "%s · VELTRIX",
+      },
   description: "Open-source short-video publishing automation",
 };
 
