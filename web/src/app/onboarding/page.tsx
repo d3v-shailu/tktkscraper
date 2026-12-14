@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -172,13 +173,24 @@ export default function OnboardingPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center px-4 py-10">
+      <div className="mb-2 flex items-center justify-between">
+        <span className="font-mono text-[10px] uppercase tracking-widest text-muted">
+          step {step + 1} of {STEP_TITLES.length} · {STEP_TITLES[step]}
+        </span>
+        <Link
+          href="/dashboard"
+          className="text-[11px] text-muted underline-offset-2 transition-colors hover:text-text hover:underline"
+        >
+          Skip — exit to dashboard
+        </Link>
+      </div>
       <div className="mb-6 flex items-center gap-2">
         {STEP_TITLES.map((t, i) => (
           <div key={t} className="flex flex-1 flex-col gap-1.5">
             <div
               className={`h-1 rounded-full transition-all duration-300 ${
                 i <= step
-                  ? "bg-gradient-to-r from-accent to-accent-2 shadow-[0_0_12px_rgba(163,230,53,0.35)]"
+                  ? "bg-gradient-to-r from-accent to-accent-2 "
                   : "bg-muted/15"
               }`}
             />
@@ -204,7 +216,7 @@ export default function OnboardingPage() {
                   <h1 className="text-lg font-semibold">Welcome to VELTRIX</h1>
                 </div>
                 <p className="text-sm leading-relaxed text-muted">
-                  Five quick steps: your API keys, a brand, TikTok profiles to scrape, and platform
+                  Six short steps: your API keys, a brand, TikTok profiles to scrape, and platform
                   tokens for publishing. You can change everything later in the dashboard.
                 </p>
                 <ul className="space-y-1.5 text-sm text-muted">

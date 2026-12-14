@@ -77,6 +77,32 @@ function LoginForm() {
       <p className="mt-4 text-xs leading-relaxed text-muted">
         Bring your own keys. Your data stays in your Supabase.
       </p>
+      {mode === "signin" ? (
+        <button
+          type="button"
+          onClick={async () => {
+            if (!email.trim()) {
+              setError("Enter your email above first, then tap forgot password.");
+              return;
+            }
+            setError("");
+            try {
+              const { error: resetError } = await supabaseBrowser().auth.resetPasswordForEmail(email.trim(), {
+                redirectTo: `${window.location.origin}/login`,
+              });
+              if (resetError) throw resetError;
+              setError("");
+              setNotice("Password reset link sent — check your inbox.");
+            } catch (err) {
+              setError(err instanceof Error ? err.message : "Could not send the reset email.");
+            }
+          }}
+          className="-mt-1 self-start text-xs text-muted underline-offset-2 transition-colors hover:text-text hover:underline"
+        >
+          Forgot password?
+        </button>
+      ) : null}
+
       <form onSubmit={submit} className="mt-5 space-y-3">
         <Field label="Email">
           <Input
