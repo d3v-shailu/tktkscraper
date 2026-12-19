@@ -30,11 +30,27 @@ export async function GET() {
     .maybeSingle<{ accounts: number; profiles: number; uploads_this_month: number }>();
   if (usageError) return serverError(usageError.message);
 
+  // max_profiles is a per-brand allowance — report the busiest brand's count.
+  const { data: profileRows, error: profileError } = await auth.db
+    .from("tiktok_profiles")
+    .select("account_id");
+  if (profileError) return serverError(profileError.message);
+  const perBrand = new Map<string, number>();
+  for (const row of (profileRows ?? []) as { account_id: string }[]) {
+    perBrand.set(row.account_id, (perBrand.get(row.account_id) ?? 0) + 1);
+  }
+  const profilesPerBrand = perBrand.size ? Math.max(...perBrand.values()) : 0;
+
   const stripe = stripeConfig();
   return NextResponse.json({
     org: org ?? null,
     limits,
-    usage: usage ?? { accounts: 0, profiles: 0, uploads_this_month: 0 },
+    usage: {
+      accounts: usage?.accounts ?? 0,
+      profiles: usage?.profiles ?? 0,
+      profiles_per_brand: profilesPerBrand,
+      uploads_this_month: usage?.uploads_this_month ?? 0,
+    },
     billing: {
       stripeConfigured: Boolean(stripe),
       checkoutReady: Boolean(stripe?.prices.pro && stripe?.prices.business),

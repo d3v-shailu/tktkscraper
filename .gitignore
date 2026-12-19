@@ -18,3 +18,4 @@ supabase-env.txt
 # local-only working notes
 shots/
 handoffs/
+.agent-drive/

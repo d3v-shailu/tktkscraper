@@ -54,9 +54,9 @@ create table public.plans (
 );
 
 insert into public.plans (id, name, max_accounts, max_profiles, max_videos_per_day, price_monthly_cents) values
-  ('free',     'Free',     1,  2,  2,     0),
-  ('pro',      'Pro',      3,  10, 6,  1900),
-  ('business', 'Business', 10, 40, 6,  4900);
+  ('free',     'Free',     3,  10, 2,     0),
+  ('pro',      'Pro',      10, 25, 6,  1900),
+  ('business', 'Business', 50, 50, 6,  4900);
 
 -- ---------- access helpers (security definer: no RLS recursion) ---------------
 create function public.is_org_member(p_org_id uuid) returns boolean

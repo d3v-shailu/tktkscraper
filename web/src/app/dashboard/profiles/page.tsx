@@ -162,6 +162,7 @@ export default function ProfilesPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  const [brandFilter, setBrandFilter] = useState("all");
   const [username, setUsername] = useState("");
   const [theme, setTheme] = useState("");
   const [accountId, setAccountId] = useState("");
@@ -171,6 +172,8 @@ export default function ProfilesPage() {
 
   const accountList = accounts.data?.accounts ?? [];
   const profileList = profiles.data?.profiles ?? [];
+  const visibleProfiles =
+    brandFilter === "all" ? profileList : profileList.filter((p) => p.account_id === brandFilter);
 
   async function addBrand(e: React.FormEvent) {
     e.preventDefault();
@@ -351,10 +354,25 @@ export default function ProfilesPage() {
         </FadeIn>
 
         <div className="space-y-3">
-          {profileList.length === 0 ? (
-            <EmptyState title="No profiles yet" hint="Add your first TikTok username on the left." />
+          {accountList.length > 0 ? (
+            <Field label="Show profiles for">
+              <Select value={brandFilter} onChange={(e) => setBrandFilter(e.target.value)}>
+                <option value="all">All brands</option>
+                {accountList.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : null}
+          {visibleProfiles.length === 0 ? (
+            <EmptyState
+              title={brandFilter === "all" ? "No profiles yet" : "No profiles for this brand yet"}
+              hint={brandFilter === "all" ? "Add your first TikTok username on the left." : "Pick another brand or add a profile to it on the left."}
+            />
           ) : (
-            profileList.map((p, i) => (
+            visibleProfiles.map((p, i) => (
               <motion.div key={p.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.04, 0.3) }}>
                 <Card className="flex items-center justify-between gap-3">
                   <div className="min-w-0">

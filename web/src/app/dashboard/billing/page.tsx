@@ -19,7 +19,7 @@ interface BillingData {
     stripe_customer_id: string | null;
   } | null;
   limits: { plan: string; max_accounts: number; max_profiles: number; max_videos_per_day: number } | null;
-  usage: { accounts: number; profiles: number; uploads_this_month: number };
+  usage: { accounts: number; profiles: number; profiles_per_brand: number; uploads_this_month: number };
   billing: { stripeConfigured: boolean; checkoutReady: boolean; portalReady: boolean };
 }
 
@@ -141,7 +141,11 @@ export default function BillingPage() {
             </div>
             <div className="space-y-2.5">
               <UsageBar label="Brands" value={data.usage.accounts} max={data.limits?.max_accounts ?? 1} />
-              <UsageBar label="TikTok profiles" value={data.usage.profiles} max={data.limits?.max_profiles ?? 2} />
+              <UsageBar
+                label="TikTok profiles (per brand)"
+                value={data.usage.profiles_per_brand ?? 0}
+                max={data.limits?.max_profiles ?? 10}
+              />
               <div className="flex items-center justify-between text-[12px]">
                 <span className="text-muted">Videos uploaded this month</span>
                 <span className="inline-flex items-center gap-1 font-medium">

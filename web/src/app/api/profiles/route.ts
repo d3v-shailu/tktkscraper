@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 const USERNAME = /^[a-z0-9._]{1,64}$/;
 
-/** Plan profile limit for the acting org; null when unavailable (fail open). */
+/** Plan per-brand profile limit for the acting org; null when unavailable (fail open). */
 async function profileLimit(db: SupabaseClient, ownerId: string): Promise<number | null> {
   const { data } = await db.rpc("plan_limits_for_user", { p_user_id: ownerId });
   return (data as { max_profiles: number }[] | null)?.[0]?.max_profiles ?? null;
@@ -49,17 +49,18 @@ export async function POST(request: Request) {
   }
   const theme = typeof body.theme === "string" ? body.theme.trim().slice(0, 60) : null;
 
-  // plan limit: number of TikTok profiles
+  // plan limit: TikTok profiles per brand (each brand gets its own allowance)
   const maxProfiles = await profileLimit(auth.db, actor.ownerId);
   if (maxProfiles !== null) {
     const admin = await import("@/lib/supabase/admin").then((m) => m.supabaseAdmin());
     const { count } = await admin
       .from("tiktok_profiles")
       .select("id", { count: "exact", head: true })
-      .eq("user_id", actor.ownerId);
+      .eq("user_id", actor.ownerId)
+      .eq("account_id", accountId);
     if (count !== null && count >= maxProfiles) {
       return badRequest(
-        `the plan allows ${maxProfiles} TikTok profile(s) in total — upgrade on the Billing page`,
+        `the plan allows ${maxProfiles} TikTok profile(s) per brand — upgrade on the Billing page`,
       );
     }
   }

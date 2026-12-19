@@ -314,7 +314,7 @@ begin;
   do $$ begin
     assert (select plan from public.plan_limits_for_user('a0000000-0000-0000-0000-00000000000a')) = 'free',
            'lapsed trial falls back to free';
-    assert (select max_accounts from public.plan_limits_for_user('a0000000-0000-0000-0000-00000000000a')) = 1;
+    assert (select max_accounts from public.plan_limits_for_user('a0000000-0000-0000-0000-00000000000a')) = 3;
   end $$;
   -- an active subscription restores the paid plan
   update public.organizations set trial_ends_at = now() - interval '1 day', subscription_status = 'active'

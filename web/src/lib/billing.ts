@@ -16,19 +16,19 @@ export const PLAN_DISPLAY: Record<PlanId, PlanDisplay> = {
     id: "free",
     name: "Free",
     price: "$0",
-    blurb: "1 brand, 2 TikTok profiles, 2 videos/day. For trying VELTRIX out.",
+    blurb: "3 brands, 10 TikTok profiles per brand, 2 videos/day. For trying VELTRIX out.",
   },
   pro: {
     id: "pro",
     name: "Pro",
     price: "$19/mo",
-    blurb: "3 brands, 10 profiles, 6 videos/day. For serious cross-posters.",
+    blurb: "10 brands, 25 profiles per brand, 6 videos/day. For serious cross-posters.",
   },
   business: {
     id: "business",
     name: "Business",
     price: "$49/mo",
-    blurb: "10 brands, 40 profiles, 6 videos/day. For agencies and teams.",
+    blurb: "50 brands, 50 profiles per brand, 6 videos/day. For agencies and teams.",
   },
 };
 
