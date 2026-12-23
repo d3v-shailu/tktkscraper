@@ -49,7 +49,46 @@ export async function GET(request: Request) {
   const day14Start = new Date(Date.now() - 13 * 86_400_000);
   day14Start.setUTCHours(0, 0, 0, 0);
 
-  const [accountsRes, videosRes, runsRes, logsRes, aiErrRes, connectionsRes, metricsRes, scrapedRes, recentUploadsRes] =
+  // brand scoping needs this brand's video ids up front so every follow-up
+  // query (metrics, daily uploads) can be filtered to them
+  let scopedIds: string[] = [];
+  if (uuidLike) {
+    const { data: idRows, error: idErr } = await auth.db
+      .from("videos")
+      .select("id")
+      .eq("account_id", uuidLike)
+      .limit(2000);
+    if (idErr) return serverError(idErr.message);
+    scopedIds = (idRows ?? []).map((r) => r.id as string);
+  }
+
+  // engagement metrics: global window when unscoped, this brand's videos only
+  // when scoped (so a big workspace can't crowd a brand out of the window)
+  const metricsRes =
+    uuidLike && scopedIds.length === 0
+      ? { data: [], error: null as null }
+      : await (() => {
+          let q = auth.db.from("video_metrics").select("video_id,views,likes,comments,shares");
+          if (uuidLike) q = q.in("video_id", scopedIds);
+          return q.limit(2000);
+        })();
+
+  // runs and logs: take the newest rows of THIS brand when scoped (a global
+  // limit-then-filter could show an empty panel for a quieter brand)
+  let runsQuery = auth.db
+    .from("upload_runs")
+    .select("status,uploaded,failed,skipped,started_at,account_id")
+    .order("started_at", { ascending: false });
+  let logsQuery = auth.db
+    .from("activity_logs")
+    .select("id,level,source,message,context,account_id,created_at")
+    .order("created_at", { ascending: false });
+  if (uuidLike) {
+    runsQuery = runsQuery.eq("account_id", uuidLike);
+    logsQuery = logsQuery.eq("account_id", uuidLike);
+  }
+
+  const [accountsRes, videosRes, runsRes, logsRes, aiErrRes, connectionsRes, scrapedRes] =
     await Promise.all([
       auth.db.from("accounts").select("id,name,paused,timezone,videos_per_day,enabled_platforms"),
       auth.db
@@ -57,16 +96,8 @@ export async function GET(request: Request) {
         .select("account_id,video_platform_status(platform,status,uploaded_at)")
         .order("queue_rank", { ascending: true })
         .limit(500),
-      auth.db
-        .from("upload_runs")
-        .select("status,uploaded,failed,skipped,started_at,account_id")
-        .order("started_at", { ascending: false })
-        .limit(10),
-      auth.db
-        .from("activity_logs")
-        .select("id,level,source,message,context,account_id,created_at")
-        .order("created_at", { ascending: false })
-        .limit(12),
+      runsQuery.limit(10),
+      logsQuery.limit(12),
       auth.db
         .from("activity_logs")
         .select("id", { count: "exact", head: true })
@@ -74,16 +105,23 @@ export async function GET(request: Request) {
         .eq("level", "error")
         .gte("created_at", new Date(dayAgo - 29 * 86_400_000).toISOString()),
       auth.db.from("connections").select("id,kind,label,status,status_message,account_id"),
-      auth.db.from("video_metrics").select("video_id,views,likes,comments,shares").limit(2000),
       auth.db.from("videos").select("id", { count: "exact", head: true }),
-      // uploads in the last 14 days, straight from vps so the daily chart is
-      // accurate even for videos older than the 500-row queue window
-      auth.db
-        .from("video_platform_status")
-        .select("platform,status,uploaded_at")
-        .gte("uploaded_at", day14Start.toISOString())
-        .limit(5000),
     ]);
+
+  // uploads in the last 14 days, straight from vps so the daily chart is
+  // accurate even for videos older than the 500-row queue window; scoped to
+  // the brand's video ids when viewing a single brand
+  const recentUploadsRes =
+    uuidLike && scopedIds.length === 0
+      ? { data: [], error: null as null }
+      : await (() => {
+          let q = auth.db
+            .from("video_platform_status")
+            .select("platform,status,uploaded_at")
+            .gte("uploaded_at", day14Start.toISOString());
+          if (uuidLike) q = q.in("video_id", scopedIds);
+          return q.limit(5000);
+        })();
 
   const error =
     accountsRes.error || videosRes.error || runsRes.error || logsRes.error || aiErrRes.error ||
@@ -111,28 +149,14 @@ export async function GET(request: Request) {
   const videoRows = (videosRes.data ?? []) as VideoRow[];
   const scopedVideoRows = videoRows.filter((v) => inScope(v.account_id));
 
-  let scopedIds: string[] = [];
-  if (uuidLike) {
-    const { data: idRows, error: idErr } = await auth.db
-      .from("videos")
-      .select("id")
-      .eq("account_id", uuidLike)
-      .limit(2000);
-    if (idErr) return serverError(idErr.message);
-    scopedIds = (idRows ?? []).map((r) => r.id as string);
-  }
-
-  const metricRowsAll = (metricsRes.data ?? []) as {
+  // scoped mode: the query already filtered to this brand's video ids
+  const metricRows = (metricsRes.data ?? []) as {
     video_id: string;
     views: number;
     likes: number;
     comments: number;
     shares: number;
   }[];
-  const scopedIdSet = new Set(scopedIds);
-  const metricRows = uuidLike
-    ? metricRowsAll.filter((m) => scopedIdSet.has(m.video_id))
-    : metricRowsAll;
   const metrics = metricRows.reduce(
     (acc, m) => ({
       views: acc.views + Number(m.views || 0),
