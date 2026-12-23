@@ -47,11 +47,11 @@ interface OverviewData {
   connections: { id: string; kind: string; label: string; status: string; status_message?: string | null; account_id: string | null }[];
 }
 
-const CONNECTION_TONE: Record<string, "ok" | "err" | "warn"> = {
-  connected: "ok",
-  error: "err",
-  expired: "warn",
-  revoked: "err",
+const CONNECTION_TONE: Record<string, "success" | "error" | "warning"> = {
+  connected: "success",
+  error: "error",
+  expired: "warning",
+  revoked: "error",
 };
 
 function compactNumber(value: number): string {
@@ -62,13 +62,13 @@ function compactNumber(value: number): string {
 
 /* ------------------------------------------------------------ tiny parts -- */
 
-function Chip({ children, tint }: { children: React.ReactNode; tint?: "accent" | "accent-2" | "accent-3" }) {
+function Chip({ children, tint }: { children: React.ReactNode; tint?: "primary" | "secondary" | "accent" }) {
   const cls =
-    tint === "accent-2"
-      ? "bg-accent-2/10 text-accent-2 ring-accent-2/25"
-      : tint === "accent-3"
-        ? "bg-accent-3/10 text-accent-3 ring-accent-3/25"
-        : "bg-accent/10 text-accent ring-accent/25";
+    tint === "secondary"
+      ? "bg-secondary/10 text-secondary ring-secondary/25"
+      : tint === "accent"
+        ? "bg-accent/10 text-accent ring-accent/25"
+        : "bg-primary/10 text-primary ring-primary/25";
   return (
     <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ring-1 ${cls}`}>{children}</span>
   );
@@ -77,8 +77,8 @@ function Chip({ children, tint }: { children: React.ReactNode; tint?: "accent" |
 function LiveDot({ stale }: { stale: boolean }) {
   return (
     <span className="relative flex h-2.5 w-2.5">
-      <span className={`absolute inline-flex h-full w-full animate-ping rounded-full ${stale ? "bg-warn/60" : "bg-ok/60"}`} />
-      <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${stale ? "bg-warn" : "bg-ok"}`} />
+      <span className={`absolute inline-flex h-full w-full animate-ping rounded-full ${stale ? "bg-accent/60" : "bg-success/60"}`} />
+      <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${stale ? "bg-accent" : "bg-success"}`} />
     </span>
   );
 }
@@ -99,7 +99,7 @@ function Stat({
   hint: string;
   href?: string;
   tone?: string;
-  tint?: "accent" | "accent-2" | "accent-3";
+  tint?: "primary" | "secondary" | "accent";
   delay?: number;
 }) {
   return (
@@ -219,7 +219,7 @@ export default function OverviewPage() {
                   Setup guide
                 </Link>
               </div>
-              {runNote ? <p className="mt-3 text-xs text-ok">{runNote}</p> : null}
+              {runNote ? <p className="mt-3 text-xs text-success">{runNote}</p> : null}
             </div>
             <WorkerPanel minutes={workerMinutes} stale={workerStale} queued={s.queued} />
           </div>
@@ -227,7 +227,7 @@ export default function OverviewPage() {
       </FadeIn>
 
       {workerStale ? (
-        <div className="mb-4 flex items-center gap-2 rounded-xl border border-warn/30 bg-warn/10 px-3.5 py-2.5 text-xs text-warn">
+        <div className="mb-4 flex items-center gap-2 rounded-xl border border-accent/30 bg-accent/10 px-3.5 py-2.5 text-xs text-accent">
           <ShieldAlert size={14} className="shrink-0" />
           {workerMinutes === null
             ? "No worker has reported in yet — start the worker container to begin automating."
@@ -243,7 +243,7 @@ export default function OverviewPage() {
           return (
             <div
               key={c.id}
-              className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-err/30 bg-err/10 px-3.5 py-2.5 text-xs text-err"
+              className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-error/30 bg-error/10 px-3.5 py-2.5 text-xs text-error"
             >
               <ShieldAlert size={14} className="shrink-0" />
               <span>
@@ -283,7 +283,7 @@ export default function OverviewPage() {
         <Stat
           label="Published"
           value={compactNumber(s.uploaded)}
-          tone="text-accent"
+          tone="text-primary"
           icon={<CheckCircle2 size={16} />}
           hint={`${s.uploaded_today} in the last 24h`}
           href="/dashboard/videos"
@@ -300,7 +300,7 @@ export default function OverviewPage() {
         <Stat
           label="Failed"
           value={String(s.failed)}
-          tone={s.failed > 0 ? "text-err" : "text-ok"}
+          tone={s.failed > 0 ? "text-error" : "text-success"}
           icon={<ShieldAlert size={16} />}
           hint={
             s.success_rate === null
@@ -368,7 +368,7 @@ export default function OverviewPage() {
                 >
                   <span className="min-w-0 truncate font-medium">
                     {b.name}
-                    {b.paused ? <span className="ml-2 text-[10px] text-warn">paused</span> : null}
+                    {b.paused ? <span className="ml-2 text-[10px] text-accent">paused</span> : null}
                   </span>
                   <span className="font-mono text-[11px] text-muted tabular-nums">
                     {b.uploaded}✓ {b.queued}… {b.failed}✗
@@ -391,7 +391,7 @@ export default function OverviewPage() {
             <Card className="h-full">
               <CardTitle className="flex items-center justify-between">
                 <span className="flex items-center gap-2">
-                  <Send size={14} className="text-accent" /> Recent publish runs
+                  <Send size={14} className="text-primary" /> Recent publish runs
                 </span>
                 <span className="font-mono text-[10px] tracking-widest text-muted uppercase">worker cycles</span>
               </CardTitle>
@@ -412,7 +412,7 @@ export default function OverviewPage() {
                         key={i}
                         className="flex flex-wrap items-center gap-3 rounded-xl border border-border/60 bg-muted/[0.06] px-3 py-2.5 transition-colors hover:border-accent/30"
                       >
-                        <Badge tone={r.status === "success" ? "ok" : r.status === "failed" ? "err" : "neutral"}>
+                        <Badge tone={r.status === "success" ? "success" : r.status === "failed" ? "error" : "neutral"}>
                           {r.status}
                         </Badge>
                         <span className="font-mono text-[11px] text-muted">
@@ -436,12 +436,12 @@ export default function OverviewPage() {
           <div className="grid grid-cols-2 gap-3">
             <FadeIn delay={0.22}>
               <Card className="glass-sheen glass-hover flex items-center gap-3 p-4">
-                <Chip tint="accent-3">
+                <Chip tint="secondary">
                   <TrendingUp size={15} />
                 </Chip>
                 <div>
                   <p className="font-mono text-[10px] tracking-widest text-muted uppercase">views earned</p>
-                  <p className="text-2xl font-semibold tracking-tight tabular-nums text-accent-3">
+                  <p className="text-2xl font-semibold tracking-tight tabular-nums text-secondary">
                     {data.metrics ? compactNumber(data.metrics.views) : "—"}
                   </p>
                 </div>
@@ -449,12 +449,12 @@ export default function OverviewPage() {
             </FadeIn>
             <FadeIn delay={0.26}>
               <Card className="glass-sheen glass-hover flex items-center gap-3 p-4">
-                <Chip tint="accent-2">
+                <Chip tint="accent">
                   <Heart size={15} />
                 </Chip>
                 <div>
                   <p className="font-mono text-[10px] tracking-widest text-muted uppercase">likes earned</p>
-                  <p className="text-2xl font-semibold tracking-tight text-accent-2">
+                  <p className="text-2xl font-semibold tracking-tight text-accent">
                     {data.metrics ? compactNumber(data.metrics.likes) : "—"}
                   </p>
                 </div>
@@ -466,9 +466,9 @@ export default function OverviewPage() {
             <Card>
               <CardTitle className="flex items-center justify-between">
                 <span className="flex items-center gap-2">
-                  <ShieldAlert size={14} className="text-accent" /> Latest activity
+                  <ShieldAlert size={14} className="text-primary" /> Latest activity
                 </span>
-                <Link href="/dashboard/logs" className="text-xs text-accent hover:underline">
+                <Link href="/dashboard/logs" className="text-xs text-primary hover:underline">
                   all logs →
                 </Link>
               </CardTitle>
@@ -478,7 +478,7 @@ export default function OverviewPage() {
                 ) : (
                   data.logs.map((l) => (
                     <div key={l.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 border-b border-border/60 pb-1.5 last:border-0">
-                      <Badge tone={l.level === "error" ? "err" : l.level === "warn" ? "warn" : "neutral"}>
+                      <Badge tone={l.level === "error" ? "error" : l.level === "warn" ? "warning" : "neutral"}>
                         {l.level}
                       </Badge>
                       <span className="min-w-0 flex-1 break-words text-xs [overflow-wrap:anywhere]">
@@ -499,9 +499,9 @@ export default function OverviewPage() {
             <Card>
               <CardTitle className="flex items-center justify-between">
                 <span className="flex items-center gap-2">
-                  <Link2 size={14} className="text-accent" /> Connections
+                  <Link2 size={14} className="text-primary" /> Connections
                 </span>
-                <Link href="/dashboard/connections" className="text-xs text-accent hover:underline">
+                <Link href="/dashboard/connections" className="text-xs text-primary hover:underline">
                   manage →
                 </Link>
               </CardTitle>
@@ -542,13 +542,13 @@ export default function OverviewPage() {
               <div className="mt-3 space-y-2 text-sm">
                 <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/[0.06] px-3 py-2">
                   <span className="text-xs text-muted">last heartbeat</span>
-                  <span className={`font-mono text-xs ${workerStale ? "text-warn" : "text-ok"}`}>
+                  <span className={`font-mono text-xs ${workerStale ? "text-accent" : "text-success"}`}>
                     {workerMinutes === null ? "never" : `${workerMinutes}m ago`}
                   </span>
                 </div>
                 <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/[0.06] px-3 py-2">
                   <span className="text-xs text-muted">failed uploads</span>
-                  <span className={`font-mono text-xs ${s.failed > 0 ? "text-err" : "text-ok"}`}>{s.failed}</span>
+                  <span className={`font-mono text-xs ${s.failed > 0 ? "text-error" : "text-success"}`}>{s.failed}</span>
                 </div>
                 <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/[0.06] px-3 py-2">
                   <span className="text-xs text-muted">connected services</span>

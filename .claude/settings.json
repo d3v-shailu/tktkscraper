@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "ui-ux-pro": {
+      "command": "npx",
+      "args": ["ui-ux-pro-mcp"],
+      "env": {}
+    }
+  }
+}

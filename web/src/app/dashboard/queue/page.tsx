@@ -107,11 +107,11 @@ export default function QueuePage() {
     setError("");
     try {
       await fn();
-      if (okMessage) toast("ok", okMessage);
+      if (okMessage) toast("success", okMessage);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       setError(message);
-      toast("err", message);
+      toast("error", message);
     }
   }
 
@@ -172,7 +172,7 @@ export default function QueuePage() {
       }
       setSelected(new Set());
       await refetch();
-      toast(ok === ids.length ? "ok" : "err", `Removed ${ok}/${ids.length} video(s).`);
+      toast(ok === ids.length ? "success" : "error", `Removed ${ok}/${ids.length} video(s).`);
     });
     setBusy(false);
   }
@@ -187,7 +187,7 @@ export default function QueuePage() {
       }
       setSelected(new Set());
       await refetch();
-      toast("ok", `Retry queued for ${ids.length} video(s).`);
+      toast("success", `Retry queued for ${ids.length} video(s).`);
     });
     setBusy(false);
   }

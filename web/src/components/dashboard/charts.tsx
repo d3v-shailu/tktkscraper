@@ -5,14 +5,14 @@
 import { useMemo } from "react";
 
 const PLATFORM_COLORS: Record<string, string> = {
-  youtube: "var(--color-err, #ff4d4d)",
-  instagram: "var(--color-accent-2, #b48cff)",
-  facebook: "var(--color-accent, #6c8cff)",
-  tiktok: "var(--color-text, #e6e6e6)",
+  youtube: "var(--color-error, #f87171)",
+  instagram: "var(--color-secondary, #60a5fa)",
+  facebook: "var(--color-primary, #f04460)",
+  tiktok: "var(--color-text, #f8fafc)",
 };
 
 function platformColor(platform: string, index: number): string {
-  return PLATFORM_COLORS[platform] ?? ["var(--color-accent)", "var(--color-accent-2)", "var(--color-accent-3)", "var(--color-muted)"][index % 4]!;
+  return PLATFORM_COLORS[platform] ?? ["var(--color-primary)", "var(--color-secondary)", "var(--color-accent)", "var(--color-text-muted)"][index % 4]!;
 }
 
 /** 14-day upload activity: rounded bars with hover tooltips. */
@@ -34,8 +34,8 @@ export function UploadBars({ data }: { data: { date: string; count: number }[] }
                 style={{
                   height: `${Math.max(pct, d.count > 0 ? 6 : 2)}%`,
                   minHeight: 3,
-                  backgroundImage: d.count > 0 ? "var(--progress-grad)" : undefined,
-                  backgroundColor: d.count > 0 ? undefined : "var(--color-muted)",
+                  backgroundImage: d.count > 0 ? "var(--grad-progress)" : undefined,
+                  backgroundColor: d.count > 0 ? undefined : "var(--color-text-subtle)",
                   opacity: d.count > 0 ? 0.9 : 0.4,
                 }}
               />
@@ -73,9 +73,9 @@ export function StatusDonut({
   const segments = useMemo(
     () =>
       [
-        { label: "uploaded", value: uploaded, color: "var(--color-ok, #4ade80)" },
-        { label: "pending", value: pending, color: "var(--color-warn, #fbbf24)" },
-        { label: "failed", value: failed, color: "var(--color-err, #f87171)" },
+        { label: "uploaded", value: uploaded, color: "var(--color-success, #34d399)" },
+        { label: "pending", value: pending, color: "var(--color-accent, #fbbf24)" },
+        { label: "failed", value: failed, color: "var(--color-error, #f87171)" },
       ].filter((s) => s.value > 0),
     [uploaded, pending, failed],
   );
@@ -144,17 +144,17 @@ export function PlatformBars({ slices }: { slices: { platform: string; uploaded:
               </span>
             </div>
             <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted/20">
-              <div style={{ width: `${(s.uploaded / sum) * 100}%`, backgroundColor: "var(--color-ok, #4ade80)" }} />
-              <div style={{ width: `${(s.pending / sum) * 100}%`, backgroundColor: "var(--color-warn, #fbbf24)" }} />
-              <div style={{ width: `${(s.failed / sum) * 100}%`, backgroundColor: "var(--color-err, #f87171)" }} />
+              <div style={{ width: `${(s.uploaded / sum) * 100}%`, backgroundColor: "var(--color-success, #34d399)" }} />
+              <div style={{ width: `${(s.pending / sum) * 100}%`, backgroundColor: "var(--color-accent, #fbbf24)" }} />
+              <div style={{ width: `${(s.failed / sum) * 100}%`, backgroundColor: "var(--color-error, #f87171)" }} />
             </div>
             <span className="sr-only">{`/${sum} total on ${s.platform}`}</span>
           </div>
         );
       })}
       <p className="pt-0.5 text-[10px] text-muted">
-        <span className="text-ok">✓ uploaded</span> · <span className="text-warn">… pending</span> ·{" "}
-        <span className="text-err">✗ failed</span> — from the current queue window
+        <span className="text-success">✓ uploaded</span> · <span className="text-accent">… pending</span> ·{" "}
+        <span className="text-error">✗ failed</span> — from the current queue window
       </p>
     </div>
   );

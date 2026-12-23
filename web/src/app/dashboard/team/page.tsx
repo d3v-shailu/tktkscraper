@@ -17,9 +17,9 @@ interface Member {
   created_at: string;
 }
 
-const ROLE_TONE: Record<string, "ok" | "warn" | "neutral"> = {
-  owner: "ok",
-  admin: "warn",
+const ROLE_TONE: Record<string, "success" | "warning" | "neutral"> = {
+  owner: "success",
+  admin: "warning",
   member: "neutral",
 };
 
@@ -89,7 +89,7 @@ export default function TeamPage() {
                   </Field>
                   <ErrorNote>{error}</ErrorNote>
                   {notice ? (
-                    <p className="rounded-xl border border-border bg-muted/10 px-3 py-2 text-[12px] text-ok">
+                    <p className="rounded-xl border border-border bg-muted/10 px-3 py-2 text-[12px] text-success">
                       {notice}
                     </p>
                   ) : null}

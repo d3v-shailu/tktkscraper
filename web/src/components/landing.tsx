@@ -63,9 +63,9 @@ function ProductMock() {
     <div className="glass-strong relative overflow-hidden rounded-2xl text-left">
       <div className="flex items-center justify-between border-b border-border/60 px-4 py-2.5">
         <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-err/70" />
-          <span className="h-2.5 w-2.5 rounded-full bg-warn/70" />
-          <span className="h-2.5 w-2.5 rounded-full bg-ok/70" />
+          <span className="h-2.5 w-2.5 rounded-full bg-error/70" />
+          <span className="h-2.5 w-2.5 rounded-full bg-accent/70" />
+          <span className="h-2.5 w-2.5 rounded-full bg-success/70" />
         </div>
         <span className="font-mono text-[10px] uppercase tracking-widest text-muted">reelflow · queue</span>
         <span className="font-mono text-[10px] text-accent">live</span>
@@ -88,9 +88,9 @@ function ProductMock() {
             <span
               className={`rounded-full border px-2 py-0.5 font-mono text-[10px] ${
                 r.s === "uploaded"
-                  ? "border-ok/30 bg-ok/10 text-ok"
+                  ? "border-success/30 bg-success/10 text-success"
                   : r.s === "uploading"
-                    ? "border-accent-3/30 bg-accent-3/10 text-accent-3"
+                    ? "border-secondary/30 bg-secondary/10 text-secondary"
                     : "border-border text-muted"
               }`}
             >
@@ -199,7 +199,7 @@ function LiveStats() {
             <div key={s.label} className="bg-bg px-5 py-4 text-center">
               <p
                 className={`text-xl font-semibold tracking-tight tabular-nums ${
-                  s.label === "worker" && workerLive ? "text-ok" : ""
+                  s.label === "worker" && workerLive ? "text-success" : ""
                 }`}
               >
                 {s.value}
@@ -221,8 +221,8 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
       <ScrollProgress />
 
       <div aria-hidden className="absolute inset-0 -z-[5]">
-        <div className="absolute left-[-10%] top-[-20%] h-[420px] w-[420px] rounded-full bg-accent/[0.06] blur-3xl" />
-        <div className="absolute right-[-15%] top-[30%] h-[380px] w-[380px] rounded-full bg-accent-2/[0.05] blur-3xl" />
+        <div className="absolute left-[-10%] top-[-20%] h-[420px] w-[420px] rounded-full bg-primary/[0.06] blur-3xl" />
+        <div className="absolute right-[-15%] top-[30%] h-[380px] w-[380px] rounded-full bg-secondary/[0.05] blur-3xl" />
       </div>
 
       {/* nav */}
@@ -445,7 +445,7 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
               <ul className="mt-3 space-y-1.5 text-xs text-muted">
                 {["Unlimited brands & profiles", "All platforms included", "Your own API keys — you pay providers directly", "Self-hosted or one-click deploy"].map((line) => (
                   <li key={line} className="flex items-center gap-2">
-                    <CheckCircle2 size={12} className="shrink-0 text-ok" aria-hidden /> {line}
+                    <CheckCircle2 size={12} className="shrink-0 text-success" aria-hidden /> {line}
                   </li>
                 ))}
               </ul>

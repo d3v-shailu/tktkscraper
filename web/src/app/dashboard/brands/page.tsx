@@ -60,20 +60,20 @@ export default function BrandsPage() {
                         {(b.enabled_platforms ?? []).join(", ") || "no platforms"}
                       </p>
                     </div>
-                    <Badge tone={b.paused ? "warn" : "ok"}>{b.paused ? "paused" : "active"}</Badge>
+                    <Badge tone={b.paused ? "warning" : "success"}>{b.paused ? "paused" : "active"}</Badge>
                   </div>
                   <div className="mt-auto grid grid-cols-3 gap-2 border-t border-border/60 pt-3">
                     <div>
                       <p className="font-mono text-[9px] tracking-widest text-muted uppercase">published</p>
-                      <p className="text-lg font-semibold tabular-nums text-ok">{b.uploaded}</p>
+                      <p className="text-lg font-semibold tabular-nums text-success">{b.uploaded}</p>
                     </div>
                     <div>
                       <p className="font-mono text-[9px] tracking-widest text-muted uppercase">queued</p>
-                      <p className="text-lg font-semibold tabular-nums text-warn">{b.queued}</p>
+                      <p className="text-lg font-semibold tabular-nums text-accent">{b.queued}</p>
                     </div>
                     <div>
                       <p className="font-mono text-[9px] tracking-widest text-muted uppercase">failed</p>
-                      <p className={`text-lg font-semibold tabular-nums ${b.failed > 0 ? "text-err" : "text-muted"}`}>
+                      <p className={`text-lg font-semibold tabular-nums ${b.failed > 0 ? "text-error" : "text-muted"}`}>
                         {b.failed}
                       </p>
                     </div>
@@ -88,7 +88,7 @@ export default function BrandsPage() {
         <Card className="mt-4">
           <CardTitle className="flex items-center justify-between">
             <span>Looking for profile settings?</span>
-            <Link href="/dashboard/profiles" className="text-xs text-accent hover:underline">
+            <Link href="/dashboard/profiles" className="text-xs text-primary hover:underline">
               Brands & profiles →
             </Link>
           </CardTitle>

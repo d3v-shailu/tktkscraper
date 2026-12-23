@@ -76,7 +76,7 @@ export function EmptyState({ title, hint, action }: { title: string; hint?: stri
 export function ErrorNote({ children }: { children: ReactNode }) {
   if (!children) return null;
   return (
-    <div className="flex items-start gap-2 rounded-xl border border-err/30 bg-err/10 px-3 py-2 text-xs text-err backdrop-blur-sm">
+    <div className="flex items-start gap-2 rounded-xl border border-error/30 bg-error/10 px-3 py-2 text-xs text-error backdrop-blur-sm">
       <AlertTriangle size={13} className="mt-0.5 shrink-0" />
       <span>{children}</span>
     </div>
@@ -86,13 +86,13 @@ export function ErrorNote({ children }: { children: ReactNode }) {
 export function Spinner({ label }: { label?: string }) {
   return (
     <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted" role="status" aria-live="polite">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-accent border-t-transparent" aria-hidden />
+      <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-hidden />
       {label ?? "Loading…"}
     </div>
   );
 }
 
-/* ------------------------------------------------------- skeleton loaders -- */
+/* ------------------------------------------------------- skeleton loaders */
 
 export function Skeleton({ className = "" }: { className?: string }) {
   return <div aria-hidden className={`skeleton ${className}`} />;
@@ -116,9 +116,9 @@ export function PageSkeleton({ cards = 4 }: { cards?: number }) {
   );
 }
 
-/* --------------------------------------------------------------- toasts -- */
+/* --------------------------------------------------------------- toasts */
 
-type ToastTone = "ok" | "err" | "info";
+type ToastTone = "success" | "error" | "info" | "warning";
 interface ToastItem {
   id: number;
   tone: ToastTone;
@@ -146,9 +146,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => push, [push]);
   const icon: Record<ToastTone, ReactNode> = {
-    ok: <CheckCircle2 size={14} className="mt-0.5 shrink-0" />,
-    err: <AlertTriangle size={14} className="mt-0.5 shrink-0" />,
+    success: <CheckCircle2 size={14} className="mt-0.5 shrink-0" />,
+    error: <AlertTriangle size={14} className="mt-0.5 shrink-0" />,
     info: <Info size={14} className="mt-0.5 shrink-0" />,
+    warning: <AlertTriangle size={14} className="mt-0.5 shrink-0" />,
   };
 
   return (

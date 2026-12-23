@@ -61,7 +61,7 @@ export default function VideosPage() {
                       {statuses
                         .filter((s) => s.status === "uploaded")
                         .map((s) => (
-                          <Badge key={s.platform} tone="ok">
+                          <Badge key={s.platform} tone="success">
                             {s.platform.slice(0, 2)}
                           </Badge>
                         ))}
@@ -81,11 +81,11 @@ export default function VideosPage() {
                           <Badge
                             tone={
                               s.status === "uploaded"
-                                ? "ok"
+                                ? "success"
                                 : s.status === "failed"
-                                  ? "err"
+                                  ? "error"
                                   : s.status === "uploading"
-                                    ? "accent"
+                                    ? "primary"
                                     : "neutral"
                             }
                           >

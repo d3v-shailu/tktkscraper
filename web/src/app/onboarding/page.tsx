@@ -373,7 +373,7 @@ export default function OnboardingPage() {
                 <h1 className="text-lg font-semibold">Platform tokens</h1>
                 <p className="text-xs leading-relaxed text-muted">
                   Optional — you can add these later in Connections. Leave everything blank to skip.
-                  The brand <Badge tone="accent">{name || "brand"}</Badge> is already created.
+                  The brand <Badge tone="primary">{name || "brand"}</Badge> is already created.
                 </p>
                 {(["youtube", "facebook", "instagram"] as ConnectionKind[]).map((kind) => {
                   const spec = kindSpec(kind)!;

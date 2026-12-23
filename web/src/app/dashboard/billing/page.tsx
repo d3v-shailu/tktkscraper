@@ -35,7 +35,7 @@ function UsageBar({ label, value, max }: { label: string; value: number; max: nu
       </div>
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted/15">
         <div
-          className={`h-full rounded-full ${pctValue >= 100 ? "bg-err" : "bg-gradient-to-r from-accent to-accent-2"}`}
+          className={`h-full rounded-full ${pctValue >= 100 ? "bg-error" : "bg-gradient-to-r from-accent to-accent-2"}`}
           style={{ width: `${pctValue}%` }}
         />
       </div>
@@ -117,13 +117,13 @@ export default function BillingPage() {
         subtitle="Your plan, your usage this month, and where to upgrade."
       />
       {notice ? (
-        <p className="mb-4 rounded-xl border border-border bg-muted/10 px-3 py-2 text-[12px] text-ok">{notice}</p>
+        <p className="mb-4 rounded-xl border border-border bg-muted/10 px-3 py-2 text-[12px] text-success">{notice}</p>
       ) : null}
       <div className="grid gap-4 md:grid-cols-2">
         <FadeIn>
           <Card className="glass-strong space-y-4">
             <CardTitle className="flex items-center gap-2">
-              <CreditCard size={14} className="text-accent" /> Current plan
+              <CreditCard size={14} className="text-primary" /> Current plan
             </CardTitle>
             <div className="flex items-center justify-between">
               <div>
@@ -131,12 +131,12 @@ export default function BillingPage() {
                 <p className="text-[12px] text-muted">{display.price}</p>
               </div>
               {trialing ? (
-                <Badge tone="ok">
+                <Badge tone="success">
                   trial · ends{" "}
                   {data.org?.trial_ends_at ? new Date(data.org.trial_ends_at).toLocaleDateString() : "—"}
                 </Badge>
               ) : (
-                <Badge tone={plan === "free" ? "neutral" : "ok"}>{data.org?.subscription_status ?? plan}</Badge>
+                <Badge tone={plan === "free" ? "neutral" : "success"}>{data.org?.subscription_status ?? plan}</Badge>
               )}
             </div>
             <div className="space-y-2.5">
@@ -149,7 +149,7 @@ export default function BillingPage() {
               <div className="flex items-center justify-between text-[12px]">
                 <span className="text-muted">Videos uploaded this month</span>
                 <span className="inline-flex items-center gap-1 font-medium">
-                  <TrendingUp size={12} className="text-accent-2" />
+                  <TrendingUp size={12} className="text-secondary" />
                   {data.usage.uploads_this_month}
                 </span>
               </div>
@@ -182,9 +182,9 @@ export default function BillingPage() {
                 <Card className="glass-hover flex items-start justify-between gap-3">
                   <div>
                     <p className="flex items-center gap-1.5 text-sm font-medium">
-                      {p === "business" ? <Sparkles size={13} className="text-accent-2" /> : null}
+                      {p === "business" ? <Sparkles size={13} className="text-secondary" /> : null}
                       {info.name}
-                      {current ? <Badge tone="ok">current</Badge> : null}
+                      {current ? <Badge tone="success">current</Badge> : null}
                     </p>
                     <p className="mt-0.5 text-[12px] text-muted">
                       {info.price} · {info.blurb}

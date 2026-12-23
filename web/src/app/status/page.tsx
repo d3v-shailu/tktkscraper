@@ -57,17 +57,17 @@ export default function StatusPage() {
             <ul className="space-y-2 text-sm">
               <li className="flex items-center justify-between">
                 <span className="flex items-center gap-2"><Dot ok={true} /> Dashboard & API</span>
-                <Badge tone="ok">{data.web}</Badge>
+                <Badge tone="success">{data.web}</Badge>
               </li>
               <li className="flex items-center justify-between">
                 <span className="flex items-center gap-2"><Dot ok={data.database === "ok"} /> Database</span>
-                <Badge tone={data.database === "ok" ? "ok" : "err"}>{data.database}</Badge>
+                <Badge tone={data.database === "ok" ? "success" : "error"}>{data.database}</Badge>
               </li>
               <li className="flex items-center justify-between">
                 <span className="flex items-center gap-2">
                   <Dot ok={workerOk} /> Publishing worker
                 </span>
-                <Badge tone={workerOk === null ? "neutral" : workerOk ? "ok" : "err"}>
+                <Badge tone={workerOk === null ? "neutral" : workerOk ? "success" : "error"}>
                   {data.worker_seen_seconds === null
                     ? "never seen"
                     : `seen ${Math.round(data.worker_seen_seconds / 60)} min ago`}

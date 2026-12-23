@@ -30,21 +30,21 @@ interface Connection {
 }
 
 const KIND_ICON: Record<string, React.ReactNode> = {
-  apify: <Webhook size={14} className="text-accent" />,
-  openrouter: <BrainCircuit size={14} className="text-accent" />,
-  nvidia: <BrainCircuit size={14} className="text-accent" />,
-  youtube: <YoutubeIcon className="h-3.5 w-3.5 text-err" />,
-  facebook: <FacebookIcon className="h-3.5 w-3.5 text-accent" />,
-  instagram: <InstagramIcon className="h-3.5 w-3.5 text-accent-2" />,
+  apify: <Webhook size={14} className="text-primary" />,
+  openrouter: <BrainCircuit size={14} className="text-primary" />,
+  nvidia: <BrainCircuit size={14} className="text-primary" />,
+  youtube: <YoutubeIcon className="h-3.5 w-3.5 text-error" />,
+  facebook: <FacebookIcon className="h-3.5 w-3.5 text-primary" />,
+  instagram: <InstagramIcon className="h-3.5 w-3.5 text-secondary" />,
   tiktok: <Music2 size={14} className="text-text" />,
-  telegram: <Send size={14} className="text-accent-3" />,
+  telegram: <Send size={14} className="text-secondary" />,
 };
 
-const STATUS_TONE: Record<string, "ok" | "err" | "warn" | "neutral"> = {
-  connected: "ok",
-  error: "err",
-  expired: "warn",
-  revoked: "err",
+const STATUS_TONE: Record<string, "success" | "error" | "warning" | "neutral"> = {
+  connected: "success",
+  error: "error",
+  expired: "warning",
+  revoked: "error",
 };
 
 const OAUTH_LINK_CLASS =
@@ -220,19 +220,19 @@ export default function ConnectionsPage() {
         {[
           {
             kind: "youtube",
-            icon: <YoutubeIcon className="h-4 w-4 text-err" />,
+            icon: <YoutubeIcon className="h-4 w-4 text-error" />,
             name: "YouTube",
             steps: "1. Create a brand · 2. Click Connect with Google · 3. Grant upload access",
           },
           {
             kind: "instagram",
-            icon: <InstagramIcon className="h-4 w-4 text-accent-2" />,
+            icon: <InstagramIcon className="h-4 w-4 text-secondary" />,
             name: "Instagram",
             steps: "1. Business/creator account · 2. Linked to a Facebook page · 3. Connect with Meta",
           },
           {
             kind: "facebook",
-            icon: <FacebookIcon className="h-4 w-4 text-accent" />,
+            icon: <FacebookIcon className="h-4 w-4 text-primary" />,
             name: "Facebook",
             steps: "1. A Facebook page · 2. Click Connect with Meta · 3. Pick the page to publish to",
           },
@@ -248,7 +248,7 @@ export default function ConnectionsPage() {
                     {p.icon}
                     {p.name}
                   </span>
-                  <Badge tone={ok ? "ok" : connsForKind.length ? "warn" : "neutral"}>
+                  <Badge tone={ok ? "success" : connsForKind.length ? "warning" : "neutral"}>
                     {ok ? "connected" : connsForKind.length ? connsForKind[0]!.status : "not connected"}
                   </Badge>
                 </div>
@@ -305,7 +305,7 @@ export default function ConnectionsPage() {
                 ? "Automation stopped — paused brands are skipped by every worker cycle."
                 : "Scrape due TikTok profiles, describe with AI, publish to the connected platforms."}
             </p>
-            {runNote ? <p className="mt-1 text-[11px] text-ok">{runNote}</p> : null}
+            {runNote ? <p className="mt-1 text-[11px] text-success">{runNote}</p> : null}
           </div>
           <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
             {allPaused ? (
@@ -346,7 +346,7 @@ export default function ConnectionsPage() {
           <Card className="glass-strong" id="add-connection">
             <form onSubmit={add} className="space-y-3">
               <CardTitle className="flex items-center gap-2">
-                <Plug size={14} className="text-accent" /> Add a connection
+                <Plug size={14} className="text-primary" /> Add a connection
               </CardTitle>
               {oauthButtons(spec, accountId, accountList, oauth.data)}
               <Field label="Type">
@@ -372,7 +372,7 @@ export default function ConnectionsPage() {
                 </Field>
               ) : null}
               {spec.perAccount && accountList.length === 0 ? (
-                <p className="text-[11px] leading-relaxed text-err">
+                <p className="text-[11px] leading-relaxed text-error">
                   No brands yet — create one on the Brands & profiles page (or the onboarding wizard)
                   first; {spec.title} connections belong to a brand.
                 </p>
@@ -403,7 +403,7 @@ export default function ConnectionsPage() {
               </Field>
               <ErrorNote>{error}</ErrorNote>
               {notice ? (
-                <p className="rounded-xl border border-border bg-muted/10 px-3 py-2 text-[12px] text-ok">{notice}</p>
+                <p className="rounded-xl border border-border bg-muted/10 px-3 py-2 text-[12px] text-success">{notice}</p>
               ) : null}
               <Button
                 type="submit"
@@ -428,7 +428,7 @@ export default function ConnectionsPage() {
                 <Card className="glass-hover flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-sm font-medium">
-                      <span className="mr-1.5 inline-flex align-middle" aria-hidden>{KIND_ICON[c.kind] ?? <Link2 size={13} className="text-accent" />}</span>
+                      <span className="mr-1.5 inline-flex align-middle" aria-hidden>{KIND_ICON[c.kind] ?? <Link2 size={13} className="text-primary" />}</span>
                       {c.kind} <span className="text-xs font-normal text-muted">· {c.label}</span>
                     </p>
                     <p className="mt-0.5 text-[11px] text-muted">
@@ -446,8 +446,8 @@ export default function ConnectionsPage() {
                       </p>
                     ) : null}
                     {c.status !== "connected" && tokenExpired(c.status, c.status_message) ? (
-                      <div className="mt-2 rounded-lg border border-err/30 bg-err/10 px-2.5 py-2">
-                        <p className="text-[11px] font-medium text-err">
+                      <div className="mt-2 rounded-lg border border-error/30 bg-error/10 px-2.5 py-2">
+                        <p className="text-[11px] font-medium text-error">
                           Reconnect required — the saved token was rejected.
                         </p>
                         <p className="mt-0.5 text-[10.5px] leading-relaxed text-muted">
@@ -465,7 +465,7 @@ export default function ConnectionsPage() {
                         ) : null}
                       </div>
                     ) : c.status_message ? (
-                      <p className="mt-1 text-[11px] text-err/90">{c.status_message}</p>
+                      <p className="mt-1 text-[11px] text-error/90">{c.status_message}</p>
                     ) : null}
                   </div>
                   <div className="flex shrink-0 items-center gap-2">

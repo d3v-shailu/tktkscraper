@@ -277,7 +277,7 @@ export default function ProfilesPage() {
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge tone={a.paused ? "warn" : "ok"}>{a.paused ? "paused" : "active"}</Badge>
+                      <Badge tone={a.paused ? "warning" : "success"}>{a.paused ? "paused" : "active"}</Badge>
                       <Button size="sm" variant="subtle" onClick={() => void togglePause(a)}>
                         {a.paused ? <Play size={13} /> : <Pause size={13} />}
                         {a.paused ? "Resume" : "Pause"}
@@ -384,7 +384,7 @@ export default function ProfilesPage() {
                     <p className="mt-0.5 text-[11px] text-muted">last scraped: {timeAgo(p.last_scraped_at)}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <Badge tone={p.active ? "ok" : "neutral"}>{p.active ? "active" : "paused"}</Badge>
+                    <Badge tone={p.active ? "success" : "neutral"}>{p.active ? "active" : "paused"}</Badge>
                     <Button size="sm" variant="subtle" onClick={() => void toggleProfile(p)}>
                       {p.active ? <Pause size={13} /> : <Play size={13} />}
                       {p.active ? "Pause" : "Resume"}

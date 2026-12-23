@@ -40,11 +40,11 @@ interface OverviewData {
   connections: { id: string; kind: string; label: string; status: string; status_message?: string | null; account_id: string | null }[];
 }
 
-const CONNECTION_TONE: Record<string, "ok" | "err" | "warn"> = {
-  connected: "ok",
-  error: "err",
-  expired: "warn",
-  revoked: "err",
+const CONNECTION_TONE: Record<string, "success" | "error" | "warning"> = {
+  connected: "success",
+  error: "error",
+  expired: "warning",
+  revoked: "error",
 };
 
 function compactNumber(value: number): string {
@@ -120,7 +120,7 @@ export default function BrandDashboardPage() {
             <p className="kicker">BRAND DASHBOARD · everything below is scoped to this brand only</p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{brand.name}</h1>
-              <Badge tone={brand.paused ? "warn" : "ok"}>{brand.paused ? "paused" : "active"}</Badge>
+              <Badge tone={brand.paused ? "warning" : "success"}>{brand.paused ? "paused" : "active"}</Badge>
             </div>
             <p className="mt-2 text-sm text-muted">
               {brand.videos_per_day} video(s)/day · {(brand.enabled_platforms ?? []).join(", ") || "no platforms"} ·{" "}
@@ -160,7 +160,7 @@ export default function BrandDashboardPage() {
           return (
             <div
               key={c.id}
-              className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-err/30 bg-err/10 px-3.5 py-2.5 text-xs text-err"
+              className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-error/30 bg-error/10 px-3.5 py-2.5 text-xs text-error"
             >
               <ShieldAlert size={14} className="shrink-0" />
               <span>
@@ -207,7 +207,7 @@ export default function BrandDashboardPage() {
         <Stat
           label="Failed"
           value={String(s.failed)}
-          tone={s.failed > 0 ? "text-err" : "text-ok"}
+          tone={s.failed > 0 ? "text-error" : "text-success"}
           icon={<ShieldAlert size={16} />}
           hint={s.success_rate === null ? "no attempts yet" : `${pct(Math.round(s.success_rate * 100), 100)} success rate`}
         />
@@ -219,7 +219,7 @@ export default function BrandDashboardPage() {
           <Card className="h-full">
             <CardTitle className="flex items-center justify-between">
               <span className="flex items-center gap-2">
-                <TrendingUp size={14} className="text-accent" /> Publishing activity
+                <TrendingUp size={14} className="text-primary" /> Publishing activity
               </span>
               <span className="font-mono text-[10px] tracking-widest text-muted uppercase">last 14 days</span>
             </CardTitle>
@@ -250,12 +250,12 @@ export default function BrandDashboardPage() {
         <div className="space-y-4">
           <FadeIn delay={0.2}>
             <Card className="glass-sheen glass-hover flex items-center gap-3 p-4">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent-3/10 text-accent-3 ring-1 ring-accent-3/25">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-secondary/10 text-secondary ring-1 ring-secondary/25">
                 <Heart size={15} />
               </span>
               <div>
                 <p className="font-mono text-[10px] tracking-widest text-muted uppercase">views earned</p>
-                <p className="text-2xl font-semibold tracking-tight tabular-nums text-accent-3">
+                <p className="text-2xl font-semibold tracking-tight tabular-nums text-secondary">
                   {data.metrics ? compactNumber(data.metrics.views) : "—"}
                 </p>
               </div>
@@ -263,12 +263,12 @@ export default function BrandDashboardPage() {
           </FadeIn>
           <FadeIn delay={0.24}>
             <Card className="glass-sheen glass-hover flex items-center gap-3 p-4">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent-2/10 text-accent-2 ring-1 ring-accent-2/25">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent ring-1 ring-accent/25">
                 <TrendingUp size={15} />
               </span>
               <div>
                 <p className="font-mono text-[10px] tracking-widest text-muted uppercase">likes earned</p>
-                <p className="text-2xl font-semibold tracking-tight text-accent-2">
+                <p className="text-2xl font-semibold tracking-tight text-accent">
                   {data.metrics ? compactNumber(data.metrics.likes) : "—"}
                 </p>
               </div>
@@ -301,7 +301,7 @@ export default function BrandDashboardPage() {
                       key={i}
                       className="flex flex-wrap items-center gap-3 rounded-xl border border-border/60 bg-muted/[0.06] px-3 py-2.5 transition-colors hover:border-accent/30"
                     >
-                      <Badge tone={r.status === "success" ? "ok" : r.status === "failed" ? "err" : "neutral"}>
+                      <Badge tone={r.status === "success" ? "success" : r.status === "failed" ? "error" : "neutral"}>
                         {r.status}
                       </Badge>
                       <span className="font-mono text-[11px] text-muted">
@@ -326,9 +326,9 @@ export default function BrandDashboardPage() {
           <Card className="h-full">
             <CardTitle className="flex items-center justify-between">
               <span className="flex items-center gap-2">
-                <Link2 size={14} className="text-accent" /> Connections
+                <Link2 size={14} className="text-primary" /> Connections
               </span>
-              <Link href="/dashboard/connections" className="text-xs text-accent hover:underline">
+              <Link href="/dashboard/connections" className="text-xs text-primary hover:underline">
                 manage →
               </Link>
             </CardTitle>
@@ -361,9 +361,9 @@ export default function BrandDashboardPage() {
         <Card className="mt-4">
           <CardTitle className="flex items-center justify-between">
             <span className="flex items-center gap-2">
-              <ShieldAlert size={14} className="text-accent" /> Latest activity
+              <ShieldAlert size={14} className="text-primary" /> Latest activity
             </span>
-            <Link href="/dashboard/logs" className="text-xs text-accent hover:underline">
+            <Link href="/dashboard/logs" className="text-xs text-primary hover:underline">
               all logs → <ArrowUpRight size={11} className="inline" />
             </Link>
           </CardTitle>
@@ -373,7 +373,7 @@ export default function BrandDashboardPage() {
             ) : (
               data.logs.map((l) => (
                 <div key={l.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 border-b border-border/60 pb-1.5 last:border-0">
-                  <Badge tone={l.level === "error" ? "err" : l.level === "warn" ? "warn" : "neutral"}>
+                  <Badge tone={l.level === "error" ? "error" : l.level === "warn" ? "warning" : "neutral"}>
                     {l.level}
                   </Badge>
                   <span className="min-w-0 flex-1 break-words text-xs [overflow-wrap:anywhere]">

@@ -19,11 +19,11 @@ interface LogRow {
 }
 
 const LEVELS = ["all", "info", "warn", "error"] as const;
-const TONE: Record<string, "err" | "warn" | "accent" | "neutral"> = {
-  error: "err",
-  warn: "warn",
+const TONE: Record<string, "error" | "warning" | "primary" | "neutral"> = {
+  error: "error",
+  warn: "warning",
   debug: "neutral",
-  info: "accent",
+  info: "primary",
 };
 
 export default function LogsPage() {

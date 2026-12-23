@@ -2,10 +2,11 @@ import type { HTMLAttributes } from "react";
 
 const TONES = {
   neutral: "glass-chip text-muted",
-  ok: "bg-ok/10 text-ok border border-ok/30 backdrop-blur-sm",
-  warn: "bg-warn/10 text-warn border border-warn/30 backdrop-blur-sm",
-  err: "bg-err/10 text-err border border-err/30 backdrop-blur-sm",
-  accent: "bg-accent/15 text-accent border border-accent/30 backdrop-blur-sm",
+  primary: "bg-primary/15 text-primary border border-primary/30 backdrop-blur-sm",
+  success: "bg-success/15 text-success border border-success/30 backdrop-blur-sm",
+  warning: "bg-accent/15 text-accent border border-accent/30 backdrop-blur-sm",
+  error: "bg-error/15 text-error border border-error/30 backdrop-blur-sm",
+  secondary: "bg-secondary/15 text-secondary border border-secondary/30 backdrop-blur-sm",
 } as const;
 
 export type Tone = keyof typeof TONES;
@@ -24,11 +25,11 @@ export function Badge({
 }
 
 const PLATFORM_TONE: Record<string, Tone> = {
-  uploaded: "ok",
+  uploaded: "success",
   pending: "neutral",
-  failed: "err",
-  skipped: "warn",
-  uploading: "accent",
+  failed: "error",
+  skipped: "warning",
+  uploading: "primary",
 };
 
 export function StatusChip({ status }: { status: string }) {
