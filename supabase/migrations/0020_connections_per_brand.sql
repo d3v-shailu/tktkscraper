@@ -14,7 +14,7 @@ alter table public.connections drop constraint if exists connections_scope;
 update public.connections c
 set account_id = sub.first_brand_id
 from (
-  select user_id, min(id) as first_brand_id
+  select user_id, (min(id)::text)::uuid as first_brand_id
   from public.accounts
   group by user_id
 ) sub
