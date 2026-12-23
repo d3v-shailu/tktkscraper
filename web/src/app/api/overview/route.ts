@@ -90,7 +90,7 @@ export async function GET(request: Request) {
 
   const [accountsRes, videosRes, runsRes, logsRes, aiErrRes, connectionsRes, scrapedRes] =
     await Promise.all([
-      auth.db.from("accounts").select("id,name,paused,timezone,videos_per_day,enabled_platforms"),
+      auth.db.from("accounts").select("id,name,paused,timezone,videos_per_day,enabled_platforms,posting_times,queue_mode"),
       auth.db
         .from("videos")
         .select("account_id,video_platform_status(platform,status,uploaded_at)")
@@ -227,8 +227,21 @@ export async function GET(request: Request) {
     };
   });
 
+  // scoped mode: expose the brand under both `account` and `brand` (callers
+  // disagree), with the per-brand queue counts merged in
+  const scopedAccount = uuidLike ? accounts.find((a) => a.id === uuidLike) ?? null : null;
+  const brandPayload = scopedAccount
+    ? {
+        ...scopedAccount,
+        uploaded: statuses.filter((s) => s.status === "uploaded").length,
+        queued: byStatus["pending"] ?? 0,
+        failed: byStatus["failed"] ?? 0,
+      }
+    : null;
+
   return NextResponse.json({
-    account: uuidLike ? accounts.find((a) => a.id === uuidLike) ?? null : null,
+    account: scopedAccount,
+    brand: brandPayload,
     stats: {
       accounts: accounts.length,
       paused: accounts.filter((a) => a.paused).length,
