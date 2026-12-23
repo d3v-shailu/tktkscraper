@@ -6,6 +6,9 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .venv/
+.claude/
+.agent-drive/
+
 *.db
 .env
 *.tsbuildinfo
