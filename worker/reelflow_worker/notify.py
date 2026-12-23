@@ -13,6 +13,7 @@ from uuid import UUID
 
 import httpx
 
+from .config import Settings
 from .crypto import Cipher
 from .models import Account, BrandConfig, ConnectionSecret, TikTokProfile
 from .repositories.connections import ConnectionRepository
@@ -131,7 +132,10 @@ def notify_scrape_failure(
 
 
 def send_pass_summary(
-    notifier: Notifier, db: SupabaseRest, settings, totals: dict[str, dict[str, int]]
+    notifier: Notifier,
+    db: SupabaseRest,
+    settings: Settings,
+    totals: dict[str, dict[str, int]],
 ) -> None:
     """End-of-pass digest per brand for users with a Telegram connection.
 

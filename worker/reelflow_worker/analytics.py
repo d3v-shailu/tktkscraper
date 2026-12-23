@@ -231,10 +231,14 @@ def metrics_cycle(
 
     counts = {"found": len(rows), "updated": 0, "failed": 0, "skipped": 0}
     for (user_id, platform_name, account_id), items in groups.items():
+        if not account_id:
+            # videos.account_id is NOT NULL, so this is pure defence in depth
+            counts["skipped"] += len(items)
+            continue
         connection = connections.first_secret(
             UUID(user_id),
             platform_name,  # type: ignore[arg-type]
-            account_id=UUID(account_id) if account_id else None,
+            account_id=UUID(account_id),
         )
         if connection is None:
             counts["skipped"] += len(items)

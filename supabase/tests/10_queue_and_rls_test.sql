@@ -46,17 +46,18 @@ begin
   -- cross-tenant reference: user A profile pointing at user B's account
   begin insert into public.tiktok_profiles (user_id, account_id, username) values ('a0000000-0000-0000-0000-00000000000a','b1000000-0000-0000-0000-000000000001','sneaky');
         raise exception 'cross-tenant profile accepted'; exception when foreign_key_violation then null; end;
-  -- connection scope rules
+  -- connection scope rules (0020: ALL connections are per-brand)
   begin insert into public.connections (user_id, kind, secret_ciphertext) values ('a0000000-0000-0000-0000-00000000000a','youtube','v1.x.y.z');
-        raise exception 'youtube without account accepted'; exception when check_violation then null; end;
-  begin insert into public.connections (user_id, account_id, kind, secret_ciphertext) values ('a0000000-0000-0000-0000-00000000000a','a1000000-0000-0000-0000-000000000001','apify','v1.x.y.z');
-        raise exception 'apify with account accepted'; exception when check_violation then null; end;
-  begin insert into public.connections (user_id, kind, secret_ciphertext) values ('a0000000-0000-0000-0000-00000000000a','apify','plaintext-token');
+        raise exception 'connection without a brand accepted'; exception when not_null_violation then null; end;
+  -- an account-wide kind attached to a brand is now VALID (per-brand model)
+  insert into public.connections (user_id, account_id, kind, secret_ciphertext) values ('a0000000-0000-0000-0000-00000000000a','a1000000-0000-0000-0000-000000000001','apify','v1.a.b.c');
+  delete from public.connections where user_id = 'a0000000-0000-0000-0000-00000000000a' and kind = 'apify';  -- keep later counts stable
+  begin insert into public.connections (user_id, account_id, kind, secret_ciphertext) values ('a0000000-0000-0000-0000-00000000000a','a1000000-0000-0000-0000-000000000001','apify','plaintext-token');
         raise exception 'plaintext secret accepted'; exception when check_violation then null; end;
-  insert into public.connections (user_id, kind, label, secret_ciphertext) values ('a0000000-0000-0000-0000-00000000000a','openrouter','key-1','v1.k.n.c');
-  begin insert into public.connections (user_id, kind, label, secret_ciphertext) values ('a0000000-0000-0000-0000-00000000000a','openrouter','key-1','v1.k.n.c');
+  insert into public.connections (user_id, account_id, kind, label, secret_ciphertext) values ('a0000000-0000-0000-0000-00000000000a','a1000000-0000-0000-0000-000000000001','openrouter','key-1','v1.k.n.c');
+  begin insert into public.connections (user_id, account_id, kind, label, secret_ciphertext) values ('a0000000-0000-0000-0000-00000000000a','a1000000-0000-0000-0000-000000000001','openrouter','key-1','v1.k.n.c');
         raise exception 'duplicate label accepted'; exception when unique_violation then null; end;
-  insert into public.connections (user_id, kind, label, secret_ciphertext) values ('a0000000-0000-0000-0000-00000000000a','openrouter','key-2','v1.k.n.c');
+  insert into public.connections (user_id, account_id, kind, label, secret_ciphertext) values ('a0000000-0000-0000-0000-00000000000a','a1000000-0000-0000-0000-000000000001','openrouter','key-2','v1.k.n.c');
   assert (select min_gap from (select public.account_min_gap(1::smallint) as min_gap) q) = interval '24 hours';
   assert public.account_min_gap(3::smallint) = interval '8 hours' and public.account_min_gap(6::smallint) = interval '4 hours';
 end $$;
@@ -333,7 +334,8 @@ do $$ begin
   assert (select count(*) from public.video_platform_status s where not exists (select 1 from public.videos v where v.id = s.video_id)) = 0;
   delete from public.tiktok_profiles where id = 'ca000000-0000-0000-0000-000000000001';
   assert (select count(*) from public.videos where tiktok_video_id = 'tt-9' and tiktok_profile_id is null) = 1, 'deleting a profile keeps its videos';
-  assert (select value from public.app_meta where key = 'schema_version') = '7';
+  assert (select value from public.app_meta where key = 'schema_version') = '20',
+         'schema version matches the last applied migration (0020)';
 end $$;
 
 select 'ALL DB TESTS PASSED' as result;
