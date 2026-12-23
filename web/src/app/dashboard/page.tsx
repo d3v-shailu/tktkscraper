@@ -20,7 +20,9 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardTitle } from "@/components/ui/controls";
 import { ErrorNote, FadeIn, PageSkeleton } from "@/components/ui/feedback";
+import { PlatformBars, StatusDonut, UploadBars } from "@/components/dashboard/charts";
 import { pct, timeAgo } from "@/lib/format";
+import { reconnectHref, tokenExpired } from "@/lib/connections";
 import { apiSend, useApi } from "@/lib/use-api";
 
 interface OverviewData {
@@ -36,10 +38,13 @@ interface OverviewData {
     ai_errors_30d?: number;
   };
   metrics: { views: number; likes: number; comments: number; shares: number } | null;
+  daily_uploads?: { date: string; count: number }[];
+  platform_breakdown?: { platform: string; uploaded: number; pending: number; failed: number }[];
+  brands?: { id: string; name: string; paused: boolean; uploaded: number; queued: number; failed: number }[];
   recent_runs: { status: string; uploaded: number; failed: number; skipped: number; started_at: string }[];
   worker_last_seen: string | null;
   logs: { id: string; level: string; source: string; message: string; created_at: string }[];
-  connections: { id: string; kind: string; label: string; status: string; account_id: string | null }[];
+  connections: { id: string; kind: string; label: string; status: string; status_message?: string | null; account_id: string | null }[];
 }
 
 const CONNECTION_TONE: Record<string, "ok" | "err" | "warn"> = {
@@ -230,6 +235,41 @@ export default function OverviewPage() {
         </div>
       ) : null}
 
+      {/* ------------------------------------------- reconnect required banner -- */}
+      {data.connections
+        .filter((c) => c.status !== "connected" && tokenExpired(c.status, c.status_message))
+        .map((c) => {
+          const href = reconnectHref(c.kind, c.account_id);
+          return (
+            <div
+              key={c.id}
+              className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-err/30 bg-err/10 px-3.5 py-2.5 text-xs text-err"
+            >
+              <ShieldAlert size={14} className="shrink-0" />
+              <span>
+                <span className="font-semibold capitalize">{c.kind}</span> connection expired — its
+                refresh token was rejected (this happens when the OAuth app is in Google “Testing”
+                mode, which expires tokens after 7 days). Nothing can publish until you reconnect.
+              </span>
+              {href ? (
+                <a
+                  href={href}
+                  className="btn-glass ml-auto inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium"
+                >
+                  Reconnect {c.kind} →
+                </a>
+              ) : (
+                <Link
+                  href="/dashboard/connections"
+                  className="ml-auto text-[11px] underline underline-offset-2"
+                >
+                  reconnect in Connections →
+                </Link>
+              )}
+            </div>
+          );
+        })}
+
       {/* -------------------------------------------------------- stat band -- */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
@@ -277,6 +317,71 @@ export default function OverviewPage() {
         {typeof s.ai_errors_30d === "number" ? ` (${s.ai_errors_30d} AI errors)` : ""} — so 100% is
         only real when nothing failed anywhere.
       </p>
+
+      {/* --------------------------------------------------------- charts -- */}
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <FadeIn delay={0.16} className="lg:col-span-2">
+          <Card className="h-full">
+            <CardTitle className="flex items-center justify-between">
+              <span className="flex items-center gap-2">
+                <TrendingUp size={14} className="text-accent" /> Publishing activity
+              </span>
+              <span className="font-mono text-[10px] tracking-widest text-muted uppercase">last 14 days</span>
+            </CardTitle>
+            <div className="mt-4">
+              <UploadBars data={data.daily_uploads ?? []} />
+            </div>
+          </Card>
+        </FadeIn>
+        <FadeIn delay={0.2}>
+          <Card className="h-full">
+            <CardTitle>Queue health</CardTitle>
+            <div className="mt-3">
+              <StatusDonut uploaded={s.uploaded} pending={s.queued} failed={s.failed} />
+            </div>
+          </Card>
+        </FadeIn>
+      </div>
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <FadeIn delay={0.22} className="lg:col-span-2">
+          <Card className="h-full">
+            <CardTitle>Per-platform performance</CardTitle>
+            <div className="mt-3">
+              <PlatformBars slices={data.platform_breakdown ?? []} />
+            </div>
+          </Card>
+        </FadeIn>
+        <FadeIn delay={0.26}>
+          <Card className="h-full">
+            <CardTitle className="flex items-center justify-between">
+              <span>Brands</span>
+              <Link href="/dashboard/brands" className="text-xs text-accent hover:underline">
+                open brand dashboards →
+              </Link>
+            </CardTitle>
+            <div className="mt-3 space-y-2">
+              {(data.brands ?? []).map((b) => (
+                <Link
+                  key={b.id}
+                  href={`/dashboard/brands/${b.id}`}
+                  className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/[0.06] px-3 py-2 text-sm transition-colors hover:border-accent/30"
+                >
+                  <span className="min-w-0 truncate font-medium">
+                    {b.name}
+                    {b.paused ? <span className="ml-2 text-[10px] text-warn">paused</span> : null}
+                  </span>
+                  <span className="font-mono text-[11px] text-muted tabular-nums">
+                    {b.uploaded}✓ {b.queued}… {b.failed}✗
+                  </span>
+                </Link>
+              ))}
+              {(data.brands ?? []).length === 0 ? (
+                <p className="text-xs text-muted">No brands yet.</p>
+              ) : null}
+            </div>
+          </Card>
+        </FadeIn>
+      </div>
 
       {/* ------------------------------------------------------ bento grid -- */}
       <div className="mt-4 grid gap-4 lg:grid-cols-3">

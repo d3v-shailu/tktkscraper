@@ -112,6 +112,25 @@ export function kindSpec(kind: string): KindSpec | undefined {
   return CONNECTION_KINDS.find((k) => k.kind === kind);
 }
 
+/**
+ * True when a failed connection is a revoked/expired OAuth grant (Google and
+ * TikTok rotate/reject refresh tokens, e.g. after a 7-day Testing-mode window).
+ * Used to show a specific "reconnect required" message instead of raw text.
+ */
+export function tokenExpired(status: string, message?: string | null): boolean {
+  if (status === "expired" || status === "revoked") return true;
+  const m = (message ?? "").toLowerCase();
+  return /refresh token|invalid_grant|token expired|expired token|token rejected|revoked/.test(m);
+}
+
+/** Where the one-click OAuth reconnect flow starts for a kind, if available. */
+export function reconnectHref(kind: string, accountId: string | null): string | null {
+  const target = accountId ? `?account=${accountId}` : "";
+  if (kind === "youtube") return `/api/oauth/google/start${target}`;
+  if (kind === "facebook" || kind === "instagram") return `/api/oauth/meta/start${target}`;
+  return null;
+}
+
 export interface SecretBuildResult {
   ok: true;
   secret: string;

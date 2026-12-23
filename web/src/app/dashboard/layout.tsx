@@ -12,6 +12,7 @@ import {
   Link2,
   LogOut,
   Menu,
+  Store,
   RotateCcw,
   Settings,
   UserRound,
@@ -31,6 +32,7 @@ const NAV_GROUPS: {
     label: "Workspace",
     items: [
       { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+      { href: "/dashboard/brands", label: "Brands", icon: Store },
       { href: "/dashboard/queue", label: "Queue", icon: Film },
       { href: "/dashboard/videos", label: "Videos", icon: Library },
     ],

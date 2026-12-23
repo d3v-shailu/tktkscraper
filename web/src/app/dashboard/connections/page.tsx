@@ -9,7 +9,7 @@ import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardTitle, Field, Input, Select } from "@/components/ui/controls";
 import { EmptyState, ErrorNote, FadeIn, PageHeader, Spinner } from "@/components/ui/feedback";
-import { CONNECTION_KINDS, kindSpec, type ConnectionKind } from "@/lib/connections";
+import { CONNECTION_KINDS, kindSpec, reconnectHref, tokenExpired, type ConnectionKind } from "@/lib/connections";
 import { timeAgo } from "@/lib/format";
 import { apiSend, useApi } from "@/lib/use-api";
 
@@ -445,7 +445,26 @@ export default function ConnectionsPage() {
                           .join(" · ")}
                       </p>
                     ) : null}
-                    {c.status_message ? (
+                    {c.status !== "connected" && tokenExpired(c.status, c.status_message) ? (
+                      <div className="mt-2 rounded-lg border border-err/30 bg-err/10 px-2.5 py-2">
+                        <p className="text-[11px] font-medium text-err">
+                          Reconnect required — the saved token was rejected.
+                        </p>
+                        <p className="mt-0.5 text-[10.5px] leading-relaxed text-muted">
+                          {c.kind === "youtube"
+                            ? "Google revoked or expired this refresh token (7-day expiry happens when the OAuth app is still in Testing mode). Publishing to YouTube is paused until you reconnect."
+                            : "The platform no longer accepts this token. Publishing to this platform is paused until you reconnect."}
+                        </p>
+                        {reconnectHref(c.kind, c.account_id) ? (
+                          <a
+                            href={reconnectHref(c.kind, c.account_id)!}
+                            className="btn-glass mt-2 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium"
+                          >
+                            Reconnect {c.kind} →
+                          </a>
+                        ) : null}
+                      </div>
+                    ) : c.status_message ? (
                       <p className="mt-1 text-[11px] text-err/90">{c.status_message}</p>
                     ) : null}
                   </div>
