@@ -194,7 +194,8 @@ class OpenAICompatibleProvider:
                 message += (
                     " — the model id does not exist on this provider."
                     " NVIDIA NIM uses ids like 'meta/llama-3.1-8b-instruct';"
-                    " OpenRouter ids such as 'vendor/model:free' only work with provider=openrouter."
+                    " OpenRouter ids such as 'vendor/model:free'"
+                    " only work with provider=openrouter."
                 )
             raise AIError(message)
         try:

@@ -466,8 +466,14 @@ def test_local_transcriber_missing_dependency_is_a_clean_error(
 def test_normalise_model_id_strips_openrouter_suffix_for_nvidia() -> None:
     from reelflow_worker.ai import normalise_model_id
 
-    assert normalise_model_id("nvidia", "nvidia/nemotron-3.5-lightning:free") == "nemotron-3.5-lightning"
-    assert normalise_model_id("nvidia", "meta/llama-3.1-8b-instruct") == "meta/llama-3.1-8b-instruct"
+    assert (
+        normalise_model_id("nvidia", "nvidia/nemotron-3.5-lightning:free")
+        == "nemotron-3.5-lightning"
+    )
+    assert (
+        normalise_model_id("nvidia", "meta/llama-3.1-8b-instruct")
+        == "meta/llama-3.1-8b-instruct"
+    )
     assert normalise_model_id("nvidia", "  ") is None
     # OpenRouter keeps its namespace and pricing suffix untouched
     assert (

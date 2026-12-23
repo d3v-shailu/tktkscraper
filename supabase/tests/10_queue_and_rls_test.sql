@@ -307,7 +307,8 @@ begin;
   do $$ begin
     assert (select plan from public.plan_limits_for_user('a0000000-0000-0000-0000-00000000000a')) = 'pro',
            'trialing org is on pro';
-    assert (select max_accounts from public.plan_limits_for_user('a0000000-0000-0000-0000-00000000000a')) = 3;
+    assert (select max_accounts from public.plan_limits_for_user('a0000000-0000-0000-0000-00000000000a')) = 10,
+           'pro allows 10 brands (0004 seed / 0018)';
   end $$;
   update public.organizations set trial_ends_at = now() - interval '1 day'
    where owner_user_id = 'a0000000-0000-0000-0000-00000000000a';
