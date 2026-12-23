@@ -22,9 +22,10 @@ where c.account_id is null
   and c.user_id = sub.user_id
   and sub.first_brand_id is not null;
 
--- For any remaining connections without account_id (user has no brands),
--- set a sentinel value that will fail FK - these must be recreated
--- We'll leave them as-is for now and handle in application logic
+-- Delete connections for users who have no brands (orphaned connections)
+-- These cannot be assigned to a brand and would fail the NOT NULL constraint
+delete from public.connections
+where account_id is null;
 
 -- Now make account_id required
 alter table public.connections alter column account_id set not null;
