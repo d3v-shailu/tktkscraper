@@ -101,13 +101,15 @@ def make_db(make_settings) -> tuple[FakeDb, object]:
     token_cipher = encrypt_for(settings, CONNECTION, "apify-token-123")
     routes = {
         "select:accounts": lambda kw: [dict(ACCOUNT_ROW)],
-        "select:user_settings": lambda kw: [{
-            "user_id": USER, "ai_provider": "openrouter", "ai_primary_model": None,
+        "select:brand_config": lambda kw: [{
+            "brand_id": ACCOUNT, "user_id": USER, "ai_provider": "openrouter", "ai_primary_model": None,
             "ai_fallback_model": None, "ai_requests_per_minute": 20,
             "apify_actor_id": "clockworks~tiktok-scraper", "scrape_interval_hours": 24,
+            "notify_on_success": False, "notify_on_failure": False, "notify_summary": False,
+            "transcribe_provider": "local",
         }],
         "select:connections": lambda kw: [{
-            "id": CONNECTION, "user_id": USER, "account_id": None, "kind": "apify",
+            "id": CONNECTION, "user_id": USER, "account_id": ACCOUNT, "kind": "apify",
             "label": "default", "priority": 0, "secret_ciphertext": token_cipher,
             "metadata": {}, "status": "connected",
         }],
@@ -152,10 +154,12 @@ def test_scrape_cycle_skips_account_without_apify_token(make_settings) -> None:
     settings = make_settings()
     routes = {
         "select:accounts": lambda kw: [dict(ACCOUNT_ROW)],
-        "select:user_settings": lambda kw: [{
-            "user_id": USER, "ai_provider": "openrouter", "ai_primary_model": None,
+        "select:brand_config": lambda kw: [{
+            "brand_id": ACCOUNT, "user_id": USER, "ai_provider": "openrouter", "ai_primary_model": None,
             "ai_fallback_model": None, "ai_requests_per_minute": 20,
             "apify_actor_id": "a", "scrape_interval_hours": 24,
+            "notify_on_success": False, "notify_on_failure": False, "notify_summary": False,
+            "transcribe_provider": "local",
         }],
         "select:connections": lambda kw: [],
         "select:tiktok_profiles": lambda kw: [dict(PROFILE_ROW)],

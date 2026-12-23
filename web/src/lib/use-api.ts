@@ -2,13 +2,20 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+interface UseApiOptions {
+  enabled?: boolean;
+}
+
 /** Tiny fetch helper for the dashboard pages: JSON + error surfacing + refetch. */
-export function useApi<T>(url: string) {
+export function useApi<T>(url: string, options?: UseApiOptions) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
+  const enabled = options?.enabled ?? true;
+
   const refetch = useCallback(async () => {
+    if (!enabled) return;
     setError("");
     try {
       const res = await fetch(url, { cache: "no-store" });
@@ -23,11 +30,13 @@ export function useApi<T>(url: string) {
     } finally {
       setLoading(false);
     }
-  }, [url]);
+  }, [url, enabled]);
 
   useEffect(() => {
-    void refetch();
-  }, [refetch]);
+    if (enabled) {
+      void refetch();
+    }
+  }, [refetch, enabled]);
 
   return { data, error, loading, refetch, setError };
 }

@@ -82,6 +82,12 @@ class Settings(BaseSettings):
     # The Whisper APIs cap uploads at 25 MB; the audio pass never exceeds it.
     audio_max_bytes: int = 25 * 1024 * 1024
 
+    # --- defaults for brand config (used when brand_config row doesn't exist) ---
+    default_ai_provider: Literal["openrouter", "nvidia"] = "openrouter"
+    default_ai_requests_per_minute: int = 20
+    default_apify_actor_id: str = "clockworks~tiktok-scraper"
+    default_scrape_interval_hours: int = 24
+
     @field_validator("supabase_url")
     @classmethod
     def _check_url(cls, value: str) -> str:

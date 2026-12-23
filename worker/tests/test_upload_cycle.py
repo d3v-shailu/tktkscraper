@@ -44,6 +44,13 @@ def make_db(
     fb = encrypt_for(settings, FB_CONN, '{"access_token":"fb-tok"}')
     routes = {
         "select:accounts": lambda kw: [dict(ACCOUNT_ROW)],
+        "select:brand_config": lambda kw: [{
+            "brand_id": ACCOUNT, "user_id": USER, "ai_provider": "openrouter", "ai_primary_model": None,
+            "ai_fallback_model": None, "ai_requests_per_minute": 20,
+            "apify_actor_id": "a", "scrape_interval_hours": 24,
+            "notify_on_success": False, "notify_on_failure": False, "notify_summary": False,
+            "transcribe_provider": "local",
+        }],
         "select:connections": lambda kw: [
             {"id": YT_CONN, "user_id": USER, "account_id": ACCOUNT, "kind": "youtube",
              "label": "default", "priority": 0, "secret_ciphertext": yt,
@@ -63,7 +70,6 @@ def make_db(
         ),
         "rpc:claim_next_upload": lambda p: claimed if claimed is not None else [],
         "rpc:mark_upload_result": lambda p: True,
-        "select:user_settings": lambda kw: [],
         "insert:upload_runs": lambda rows: [],
         "update:upload_runs": lambda payload: [],
         "insert:activity_logs": lambda rows: [],

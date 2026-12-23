@@ -12,7 +12,10 @@ export type AuditAction =
   | "video.updated"
   | "video.platforms_updated"
   | "billing.checkout"
-  | "account.deleted";
+  | "account.created"
+  | "account.deleted"
+  | "brand_config.upserted"
+  | "brand_config.updated";
 
 export async function audit(
   admin: SupabaseClient,

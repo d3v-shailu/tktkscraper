@@ -1,391 +1,808 @@
 "use client";
 
-import Link from "next/link";
+import { useState } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  Activity,
-  ArrowUpRight,
-  CheckCircle2,
-  Film,
-  Heart,
-  Link2,
-  Send,
-  ShieldAlert,
-  Store,
-  TrendingUp,
+  Calendar,
+  ChevronRight,
+  ExternalLink,
+  Logs,
+  Plus,
+  Settings,
+  Sparkles,
+  Target,
+  Upload,
+  Users,
+  Video,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardTitle } from "@/components/ui/controls";
-import { ErrorNote, FadeIn, PageSkeleton } from "@/components/ui/feedback";
-import { PlatformBars, StatusDonut, UploadBars } from "@/components/dashboard/charts";
-import { pct, timeAgo } from "@/lib/format";
-import { reconnectHref, tokenExpired } from "@/lib/connections";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle, CardDescription, Field, Input, Select } from "@/components/ui/controls";
+import { EmptyState, ErrorNote, FadeIn, PageHeader, Spinner } from "@/components/ui/feedback";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useApi } from "@/lib/use-api";
+import { apiSend } from "@/lib/use-api";
+import { PLATFORMS, QUEUE_MODES, autoPostingTimes } from "@/lib/schedule";
+import { CONNECTION_KINDS, kindSpec, type ConnectionKind } from "@/lib/connections";
 
-interface OverviewData {
-  account: { id: string; name: string; paused: boolean; timezone: string; videos_per_day: number; enabled_platforms: string[] } | null;
-  stats: {
-    scraped: number;
-    queued: number;
-    uploaded: number;
-    failed: number;
-    uploaded_today: number;
-    success_rate: number | null;
-  };
-  metrics: { views: number; likes: number; comments: number; shares: number } | null;
-  daily_uploads?: { date: string; count: number }[];
-  platform_breakdown?: { platform: string; uploaded: number; pending: number; failed: number }[];
-  recent_runs: { status: string; uploaded: number; failed: number; skipped: number; started_at: string }[];
-  logs: { id: string; level: string; source: string; message: string; created_at: string }[];
-  connections: { id: string; kind: string; label: string; status: string; status_message?: string | null; account_id: string | null }[];
+interface Brand {
+  id: string;
+  name: string;
+  timezone: string;
+  videos_per_day: number;
+  posting_times: string[];
+  enabled_platforms: string[];
+  queue_mode: string;
+  paused: boolean;
+  uploaded: number;
+  queued: number;
+  failed: number;
 }
 
-const CONNECTION_TONE: Record<string, "success" | "error" | "warning"> = {
-  connected: "success",
-  error: "error",
-  expired: "warning",
-  revoked: "error",
-};
-
-function compactNumber(value: number): string {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}k`;
-  return String(value);
-}
-
-function Stat({
-  label,
-  value,
-  icon,
-  hint,
-  tone,
-}: {
+interface Connection {
+  id: string;
+  account_id: string;
+  kind: string;
   label: string;
-  value: string;
-  icon: React.ReactNode;
-  hint: string;
-  tone?: string;
-}) {
-  return (
-    <Card className="glass-sheen glass-hover flex h-full flex-col gap-3 p-5">
-      <div className="flex items-start justify-between">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent ring-1 ring-accent/25">
-          {icon}
-        </span>
-      </div>
-      <div>
-        <p className="font-mono text-[10px] tracking-widest text-muted uppercase">{label}</p>
-        <p className={`mt-1 text-3xl font-semibold tracking-tight tabular-nums ${tone ?? ""}`}>{value}</p>
-        <p className="mt-0.5 text-[11px] text-muted">{hint}</p>
-      </div>
-    </Card>
-  );
+  priority: number;
+  metadata: Record<string, string>;
+  status: string;
+  status_message: string | null;
+  expires_at: string | null;
+  last_checked_at: string | null;
 }
 
-/** Dashboard scoped to a single brand — everything on this page is filtered to it. */
-export default function BrandDashboardPage() {
-  const params = useParams<{ id: string }>();
-  const id = typeof params?.id === "string" ? params.id : "";
-  const { data, error, loading } = useApi<OverviewData>(`/api/overview?account=${encodeURIComponent(id)}`);
+interface Profile {
+  id: string;
+  account_id: string;
+  username: string;
+  theme: string | null;
+  video_limit: number;
+  active: boolean;
+  initial_scraped: boolean;
+  last_scraped_at: string | null;
+}
 
-  if (loading) return <PageSkeleton />;
-  if (error) return <ErrorNote>{error}</ErrorNote>;
-  if (!data) return null;
+interface QueueItem {
+  id: string;
+  account_id: string;
+  tiktok_profile_id: string;
+  video_url: string;
+  title: string | null;
+  description: string | null;
+  thumbnail_url: string | null;
+  queue_rank: number;
+  created_at: string;
+}
 
-  if (!data.account) {
-    return (
-      <ErrorNote>
-        Brand not found (or it belongs to another workspace).{" "}
-        <Link href="/dashboard/brands" className="underline">
-          back to brands
-        </Link>
-      </ErrorNote>
-    );
+interface BrandConfig {
+  brand_id: string;
+  user_id: string;
+  ai_provider: string;
+  ai_primary_model: string | null;
+  ai_fallback_model: string | null;
+  ai_requests_per_minute: number;
+  apify_actor_id: string;
+  scrape_interval_hours: number;
+  notify_on_success: boolean;
+  notify_on_failure: boolean;
+  notify_summary: boolean;
+  transcribe_provider: string;
+}
+
+const TABS = [
+  { id: "overview", label: "Overview", icon: Sparkles },
+  { id: "schedule", label: "Schedule", icon: Calendar },
+  { id: "profiles", label: "Profiles", icon: Target },
+  { id: "connections", label: "Connections", icon: Users },
+  { id: "queue", label: "Queue", icon: Upload },
+  { id: "logs", label: "Logs", icon: Logs },
+] as const;
+
+export default function BrandDetailPage() {
+  const params = useParams();
+  const brandId = params.id as string;
+  const [activeTab, setActiveTab] = useState<string>("overview");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  // Fetch brand data
+  const { data: brandData, error: brandError, loading: brandLoading, refetch: refetchBrand } = useApi<{ brand: Brand }>(
+    `/api/overview?account=${brandId}`,
+    { enabled: !!brandId }
+  );
+
+  // Fetch connections
+  const { data: connectionsData, error: connError, loading: connLoading, refetch: refetchConnections } = useApi<{ connections: Connection[] }>(
+    `/api/connections?account_id=${brandId}`,
+    { enabled: !!brandId }
+  );
+
+  // Fetch profiles
+  const { data: profilesData, error: profilesError, loading: profilesLoading, refetch: refetchProfiles } = useApi<{ profiles: Profile[] }>(
+    `/api/profiles?account_id=${brandId}`,
+    { enabled: !!brandId }
+  );
+
+  // Fetch queue
+  const { data: queueData, error: queueError, loading: queueLoading, refetch: refetchQueue } = useApi<{ videos: QueueItem[] }>(
+    `/api/queue?account_id=${brandId}`,
+    { enabled: !!brandId }
+  );
+
+  // Fetch brand config
+  const { data: configData, error: configError, loading: configLoading, refetch: refetchConfig } = useApi<{ brand_config: BrandConfig }>(
+    `/api/brand-config?brand_id=${brandId}`,
+    { enabled: !!brandId }
+  );
+
+  if (brandLoading) return <Spinner />;
+  if (brandError) return <ErrorNote>{brandError}</ErrorNote>;
+  if (!brandData?.brand) return <ErrorNote>Brand not found</ErrorNote>;
+
+  const brand = brandData.brand;
+  const connections = connectionsData?.connections ?? [];
+  const profiles = profilesData?.profiles ?? [];
+  const queue = queueData?.videos ?? [];
+  const config = configData?.brand_config;
+
+  const connectedKinds = new Set(connections.map((c) => c.kind));
+  const allKinds = CONNECTION_KINDS.map((k) => k.kind);
+
+  async function togglePause() {
+    setBusy(true);
+    setError("");
+    try {
+      await apiSend("/api/accounts", "PATCH", { id: brandId, paused: !brand.paused });
+      refetchBrand();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
   }
 
-  const s = data.stats;
-  const brand = data.account;
+  async function updateSchedule(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const form = new FormData(e.currentTarget);
+      const timesStr = form.get("posting_times") as string;
+      const times = timesStr
+        .split(/[,\s]+/)
+        .map((t) => t.trim())
+        .filter(Boolean);
+      await apiSend("/api/accounts", "PATCH", {
+        id: brandId,
+        videos_per_day: Number(form.get("videos_per_day")),
+        posting_times: times,
+        enabled_platforms: form.getAll("platforms") as string[],
+        queue_mode: form.get("queue_mode") as "newest_first" | "oldest_first",
+      });
+      refetchBrand();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function addProfile(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const form = new FormData(e.currentTarget);
+      await apiSend("/api/profiles", "POST", {
+        account_id: brandId,
+        username: (form.get("username") as string).trim().toLowerCase().replace(/^@/, ""),
+        theme: (form.get("theme") as string).trim() || null,
+      });
+      refetchProfiles();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function addConnection(kind: ConnectionKind, values: Record<string, string>) {
+    setBusy(true);
+    setError("");
+    try {
+      await apiSend("/api/connections", "POST", {
+        kind,
+        account_id: brandId,
+        values,
+      });
+      refetchConnections();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteConnection(id: string) {
+    if (!confirm("Delete this connection?")) return;
+    setBusy(true);
+    setError("");
+    try {
+      await apiSend(`/api/connections?id=${encodeURIComponent(id)}`, "DELETE");
+      refetchConnections();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function updateBrandConfig() {
+    setBusy(true);
+    setError("");
+    try {
+      await apiSend("/api/brand-config", "PATCH", {
+        brand_id: brandId,
+        ai_provider: config?.ai_provider,
+        ai_primary_model: config?.ai_primary_model,
+        ai_fallback_model: config?.ai_fallback_model,
+        ai_requests_per_minute: config?.ai_requests_per_minute,
+        apify_actor_id: config?.apify_actor_id,
+        scrape_interval_hours: config?.scrape_interval_hours,
+        notify_on_success: config?.notify_on_success,
+        notify_on_failure: config?.notify_on_failure,
+        notify_summary: config?.notify_summary,
+        transcribe_provider: config?.transcribe_provider,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const effectiveTimes = brand.posting_times.length > 0
+    ? brand.posting_times
+    : autoPostingTimes(brand.videos_per_day);
 
   return (
     <div>
-      {/* ------------------------------------------------------------- hero -- */}
-      <FadeIn>
-        <section className="glass-strong glass-sheen glass-ring relative mb-5 overflow-hidden rounded-2xl p-6 md:p-8">
-          <div
-            aria-hidden
-            className="aurora-grid pointer-events-none absolute inset-0 opacity-60"
-            style={{ maskImage: "radial-gradient(ellipse 80% 70% at 60% 0%, black 30%, transparent 100%)" }}
-          />
-          <div className="relative">
-            <p className="kicker">BRAND DASHBOARD · everything below is scoped to this brand only</p>
-            <div className="mt-2 flex flex-wrap items-center gap-3">
-              <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{brand.name}</h1>
-              <Badge tone={brand.paused ? "warning" : "success"}>{brand.paused ? "paused" : "active"}</Badge>
-            </div>
-            <p className="mt-2 text-sm text-muted">
-              {brand.videos_per_day} video(s)/day · {(brand.enabled_platforms ?? []).join(", ") || "no platforms"} ·{" "}
-              {brand.timezone}
-            </p>
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              <Link
-                href="/dashboard/brands"
-                className="btn-glass-soft inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-medium"
-              >
-                <Store size={14} />
-                All brands
-              </Link>
-              <Link
-                href="/dashboard/queue"
-                className="btn-glass-soft inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-medium"
-              >
-                <Film size={14} />
-                Queue
-              </Link>
-              <Link
-                href="/dashboard/profiles"
-                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm text-muted transition-colors hover:text-text"
-              >
-                Brand settings →
-              </Link>
-            </div>
-          </div>
-        </section>
-      </FadeIn>
+      <PageHeader
+        title={brand.name}
+        subtitle={`${brand.timezone} · ${brand.videos_per_day} video${brand.videos_per_day === 1 ? "" : "s"}/day · ${brand.enabled_platforms.join(", ") || "no platforms"}`}
+        actions={
+          <Button variant="ghost" size="sm" onClick={togglePause} disabled={busy}>
+            {brand.paused ? "Resume" : "Pause"} brand
+          </Button>
+        }
+      />
 
-      {/* ------------------------------------------- reconnect required banner -- */}
-      {data.connections
-        .filter((c) => c.status !== "connected" && tokenExpired(c.status, c.status_message))
-        .map((c) => {
-          const href = reconnectHref(c.kind, c.account_id);
-          return (
-            <div
-              key={c.id}
-              className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-error/30 bg-error/10 px-3.5 py-2.5 text-xs text-error"
-            >
-              <ShieldAlert size={14} className="shrink-0" />
-              <span>
-                <span className="font-semibold capitalize">{c.kind}</span> token expired for this brand —
-                reconnect to resume publishing.
-              </span>
-              {href ? (
-                <a
-                  href={href}
-                  className="btn-glass ml-auto inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium"
-                >
-                  Reconnect {c.kind} →
-                </a>
-              ) : (
-                <Link href="/dashboard/connections" className="ml-auto text-[11px] underline underline-offset-2">
-                  reconnect in Connections →
-                </Link>
-              )}
-            </div>
-          );
-        })}
+      <ErrorNote>{error}</ErrorNote>
 
-      {/* -------------------------------------------------------- stat band -- */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat
-          label="Videos scraped"
-          value={compactNumber(s.scraped)}
-          icon={<Film size={16} />}
-          hint="this brand's library"
-        />
-        <Stat
-          label="Published"
-          value={compactNumber(s.uploaded)}
-          tone="text-accent"
-          icon={<CheckCircle2 size={16} />}
-          hint={`${s.uploaded_today} in the last 24h`}
-        />
-        <Stat
-          label="Pending"
-          value={String(s.queued)}
-          icon={<Activity size={16} />}
-          hint="waiting to publish"
-        />
-        <Stat
-          label="Failed"
-          value={String(s.failed)}
-          tone={s.failed > 0 ? "text-error" : "text-success"}
-          icon={<ShieldAlert size={16} />}
-          hint={s.success_rate === null ? "no attempts yet" : `${pct(Math.round(s.success_rate * 100), 100)} success rate`}
-        />
-      </div>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-4">
+        <TabsList className="glass gap-1 p-1">
+          {TABS.map((tab) => (
+            <TabsTrigger key={tab.id} value={tab.id} className="gap-1.5 px-3 py-1.5 text-sm">
+              <tab.icon size={13} />
+              {tab.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
-      {/* --------------------------------------------------------- charts -- */}
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <FadeIn delay={0.1} className="lg:col-span-2">
-          <Card className="h-full">
-            <CardTitle className="flex items-center justify-between">
-              <span className="flex items-center gap-2">
-                <TrendingUp size={14} className="text-primary" /> Publishing activity
-              </span>
-              <span className="font-mono text-[10px] tracking-widest text-muted uppercase">last 14 days</span>
-            </CardTitle>
-            <div className="mt-4">
-              <UploadBars data={data.daily_uploads ?? []} />
-            </div>
-          </Card>
-        </FadeIn>
-        <FadeIn delay={0.14}>
-          <Card className="h-full">
-            <CardTitle>Queue health</CardTitle>
-            <div className="mt-3">
-              <StatusDonut uploaded={s.uploaded} pending={s.queued} failed={s.failed} />
-            </div>
-          </Card>
-        </FadeIn>
-      </div>
-
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <FadeIn delay={0.18} className="lg:col-span-2">
-          <Card className="h-full">
-            <CardTitle>Per-platform performance</CardTitle>
-            <div className="mt-3">
-              <PlatformBars slices={data.platform_breakdown ?? []} />
-            </div>
-          </Card>
-        </FadeIn>
-        <div className="space-y-4">
-          <FadeIn delay={0.2}>
-            <Card className="glass-sheen glass-hover flex items-center gap-3 p-4">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-secondary/10 text-secondary ring-1 ring-secondary/25">
-                <Heart size={15} />
-              </span>
-              <div>
-                <p className="font-mono text-[10px] tracking-widest text-muted uppercase">views earned</p>
-                <p className="text-2xl font-semibold tracking-tight tabular-nums text-secondary">
-                  {data.metrics ? compactNumber(data.metrics.views) : "—"}
-                </p>
+        {/* Overview Tab */}
+        <TabsContent value="overview" className="mt-4 space-y-4">
+          <AnimatePresence mode="wait">
+            <FadeIn key="overview">
+              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                <Card className="glass-strong p-4">
+                  <p className="font-mono text-[9px] tracking-widest text-muted uppercase">Published</p>
+                  <p className="mt-1 text-3xl font-bold tabular-nums text-success">{brand.uploaded}</p>
+                </Card>
+                <Card className="glass-strong p-4">
+                  <p className="font-mono text-[9px] tracking-widest text-muted uppercase">Queued</p>
+                  <p className="mt-1 text-3xl font-bold tabular-nums text-accent">{brand.queued}</p>
+                </Card>
+                <Card className="glass-strong p-4">
+                  <p className="font-mono text-[9px] tracking-widest text-muted uppercase">Failed</p>
+                  <p className={`mt-1 text-3xl font-bold tabular-nums ${brand.failed > 0 ? "text-error" : "text-muted"}`}>
+                    {brand.failed}
+                  </p>
+                </Card>
+                <Card className="glass-strong p-4">
+                  <p className="font-mono text-[9px] tracking-widest text-muted uppercase">Status</p>
+                  <p className="mt-1 text-3xl font-bold">
+                    <Badge tone={brand.paused ? "warning" : "success"} className="text-base px-3 py-1">
+                      {brand.paused ? "Paused" : "Active"}
+                    </Badge>
+                  </p>
+                </Card>
               </div>
-            </Card>
-          </FadeIn>
-          <FadeIn delay={0.24}>
-            <Card className="glass-sheen glass-hover flex items-center gap-3 p-4">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent ring-1 ring-accent/25">
-                <TrendingUp size={15} />
-              </span>
-              <div>
-                <p className="font-mono text-[10px] tracking-widest text-muted uppercase">likes earned</p>
-                <p className="text-2xl font-semibold tracking-tight text-accent">
-                  {data.metrics ? compactNumber(data.metrics.likes) : "—"}
-                </p>
-              </div>
-            </Card>
-          </FadeIn>
-        </div>
-      </div>
+            </FadeIn>
+          </AnimatePresence>
 
-      {/* ------------------------------------------------- runs + connections -- */}
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <FadeIn delay={0.26}>
-          <Card className="h-full">
-            <CardTitle className="flex items-center justify-between">
-              <span className="flex items-center gap-2">
-                <Send size={14} className="text-accent" /> Recent publish runs
-              </span>
-              <span className="font-mono text-[10px] tracking-widest text-muted uppercase">this brand</span>
+          <Card className="glass-strong">
+            <CardTitle className="flex items-center gap-2">
+              <Calendar size={18} />
+              Posting Schedule
             </CardTitle>
-            <div className="mt-4 space-y-2">
-              {data.recent_runs.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-border/60 px-4 py-6 text-center text-xs text-muted">
-                  No runs for this brand yet.
+            <CardDescription>
+              Next posts at: {effectiveTimes.join(", ")} ({brand.timezone})
+            </CardDescription>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {brand.enabled_platforms.map((p) => (
+                <Badge key={p} tone="primary">{p}</Badge>
+              ))}
+            </div>
+          </Card>
+
+          <Card className="glass-strong">
+            <CardTitle className="flex items-center gap-2">
+              <Video size={18} />
+              TikTok Profiles
+            </CardTitle>
+            <CardDescription>{profiles.length} profile{profiles.length === 1 ? "" : "s"} configured</CardDescription>
+            {profiles.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {profiles.slice(0, 5).map((p) => (
+                  <Badge key={p.id} tone="secondary">
+                    @{p.username} {p.active ? "" : "(paused)"}
+                  </Badge>
+                ))}
+                {profiles.length > 5 && (
+                  <Badge tone="neutral">+{profiles.length - 5} more</Badge>
+                )}
+              </div>
+            )}
+          </Card>
+
+          <Card className="glass-strong">
+            <CardTitle className="flex items-center gap-2">
+              <Users size={18} />
+              Connections
+            </CardTitle>
+            <CardDescription>{connections.length} connection{connections.length === 1 ? "" : "s"} configured</CardDescription>
+            {connections.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {connections.map((c) => (
+                  <Badge key={c.id} tone={c.status === "connected" ? "success" : c.status === "expired" ? "warning" : "error"}>
+                    {kindSpec(c.kind)?.title || c.kind} ({c.status})
+                  </Badge>
+                ))}
+              </div>
+            )}
+          </Card>
+        </TabsContent>
+
+        {/* Schedule Tab */}
+        <TabsContent value="schedule" className="mt-4 space-y-4">
+          <AnimatePresence mode="wait">
+            <FadeIn key="schedule">
+              <form onSubmit={updateSchedule} className="space-y-4">
+                <Card className="glass-strong p-4 space-y-4">
+                  <CardTitle className="flex items-center gap-2">
+                    <Settings size={18} />
+                    Schedule Settings
+                  </CardTitle>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <Field label="Videos per day">
+                      <Input
+                        type="number"
+                        name="videos_per_day"
+                        min={1}
+                        max={6}
+                        defaultValue={brand.videos_per_day}
+                      />
+                    </Field>
+                    <Field label="Queue order">
+                      <Select name="queue_mode" defaultValue={brand.queue_mode}>
+                        {QUEUE_MODES.map((q) => (
+                          <option key={q.value} value={q.value}>
+                            {q.label} — {q.hint}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                  </div>
+                  <Field label="Posting times" hint="Comma-separated HH:MM, 24h format">
+                    <Input
+                      name="posting_times"
+                      defaultValue={brand.posting_times.join(", ")}
+                      placeholder="09:00, 18:00"
+                    />
+                  </Field>
+                  <Field label="Publish to">
+                    <div className="flex flex-wrap gap-2">
+                      {PLATFORMS.map((p) => {
+                        const on = brand.enabled_platforms.includes(p.value);
+                        return (
+                          <label
+                            key={p.value}
+                            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm backdrop-blur-sm transition-all cursor-pointer ${
+                              on
+                                ? "border-primary/50 bg-primary/15 text-text"
+                                : "border-border bg-muted/[0.08] text-muted hover:text-text"
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              name="platforms"
+                              value={p.value}
+                              checked={on}
+                              className="sr-only peer"
+                            />
+                            <span className="peer-checked:border-primary/50 peer-checked:bg-primary/15">{p.label}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </Field>
+                  <Button type="submit" disabled={busy} className="w-full md:w-auto">
+                    {busy ? "Saving…" : "Save schedule"}
+                  </Button>
+                </Card>
+              </form>
+
+              <Card className="glass-strong p-4">
+                <CardTitle className="flex items-center gap-2">
+                  <Sparkles size={18} />
+                  Brand Configuration (AI, Scraping, Notifications)
+                </CardTitle>
+                <p className="mt-2 text-sm text-muted">
+                  These settings are specific to this brand and override global defaults.
                 </p>
-              ) : (
-                data.recent_runs.map((r, i) => {
-                  const total = r.uploaded + r.failed + r.skipped;
-                  const okPct = total ? Math.round((r.uploaded / total) * 100) : 0;
-                  return (
-                    <div
-                      key={i}
-                      className="flex flex-wrap items-center gap-3 rounded-xl border border-border/60 bg-muted/[0.06] px-3 py-2.5 transition-colors hover:border-accent/30"
-                    >
-                      <Badge tone={r.status === "success" ? "success" : r.status === "failed" ? "error" : "neutral"}>
-                        {r.status}
-                      </Badge>
-                      <span className="font-mono text-[11px] text-muted">
-                        {r.uploaded}✓ {r.failed}✗ {r.skipped}→
-                      </span>
-                      <div className="h-1 w-16 overflow-hidden rounded-full bg-muted/20">
-                        <div
-                          className="h-full rounded-full"
-                          style={{ width: `${okPct}%`, backgroundImage: "var(--progress-grad)" }}
+                <div className="mt-4 space-y-3">
+                  {config && (
+                    <>
+                      <div className="grid gap-3 md:grid-cols-2">
+                        <Field label="AI Provider">
+                          <Select
+                            defaultValue={config.ai_provider}
+                            onChange={(e) => {
+                              if (config) {
+                                config.ai_provider = e.target.value as "openrouter" | "nvidia";
+                              }
+                            }}
+                          >
+                            <option value="openrouter">OpenRouter</option>
+                            <option value="nvidia">NVIDIA NIM</option>
+                          </Select>
+                        </Field>
+                        <Field label="Transcription Provider">
+                          <Select
+                            defaultValue={config.transcribe_provider}
+                            onChange={(e) => {
+                              if (config) config.transcribe_provider = e.target.value as "local" | "groq";
+                            }}
+                          >
+                            <option value="local">Local (faster-whisper)</option>
+                            <option value="groq">Groq (hosted Whisper)</option>
+                          </Select>
+                        </Field>
+                      </div>
+                      <div className="grid gap-3 md:grid-cols-2">
+                        <Field label="Apify Actor ID">
+                          <Input
+                            defaultValue={config.apify_actor_id}
+                            onChange={(e) => {
+                              if (config) config.apify_actor_id = e.target.value;
+                            }}
+                          />
+                        </Field>
+                        <Field label="Scrape Interval (hours)">
+                          <Input
+                            type="number"
+                            min={1}
+                            max={168}
+                            defaultValue={config.scrape_interval_hours}
+                            onChange={(e) => {
+                              if (config) config.scrape_interval_hours = Number(e.target.value);
+                            }}
+                          />
+                        </Field>
+                      </div>
+                      <div className="grid gap-3 md:grid-cols-2">
+                        <Field label="Primary Model (optional)">
+                          <Input
+                            defaultValue={config.ai_primary_model || ""}
+                            onChange={(e) => {
+                              if (config) config.ai_primary_model = e.target.value || null;
+                            }}
+                            placeholder="e.g. nvidia/nemotron-3.5-lightning:free"
+                          />
+                        </Field>
+                        <Field label="Fallback Model (optional)">
+                          <Input
+                            defaultValue={config.ai_fallback_model || ""}
+                            onChange={(e) => {
+                              if (config) config.ai_fallback_model = e.target.value || null;
+                            }}
+                            placeholder="e.g. openrouter/auto"
+                          />
+                        </Field>
+                      </div>
+                      <Field label="AI Requests Per Minute">
+                        <Input
+                          type="number"
+                          min={1}
+                          max={600}
+                          defaultValue={config.ai_requests_per_minute}
+                          onChange={(e) => {
+                            if (config) config.ai_requests_per_minute = Number(e.target.value);
+                          }}
+                        />
+                      </Field>
+                      <div className="border-t border-border pt-3 space-y-2">
+                        <p className="text-xs font-medium text-muted">Notify on:</p>
+                        <div className="flex flex-wrap gap-2">
+                          <label className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm backdrop-blur-sm transition-all cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={config.notify_on_success}
+                              onChange={(e) => {
+                                if (config) config.notify_on_success = e.target.checked;
+                              }}
+                              className="sr-only peer"
+                            />
+                            <span className="peer-checked:text-success peer-checked:border-success/50 peer-checked:bg-success/15 text-muted border-border">
+                              Success
+                            </span>
+                          </label>
+                          <label className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm backdrop-blur-sm transition-all cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={config.notify_on_failure}
+                              onChange={(e) => {
+                                if (config) config.notify_on_failure = e.target.checked;
+                              }}
+                              className="sr-only peer"
+                            />
+                            <span className="peer-checked:text-error peer-checked:border-error/50 peer-checked:bg-error/15 text-muted border-border">
+                              Failure
+                            </span>
+                          </label>
+                          <label className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm backdrop-blur-sm transition-all cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={config.notify_summary}
+                              onChange={(e) => {
+                                if (config) config.notify_summary = e.target.checked;
+                              }}
+                              className="sr-only peer"
+                            />
+                            <span className="peer-checked:text-secondary peer-checked:border-secondary/50 peer-checked:bg-secondary/15 text-muted border-border">
+                              Daily Summary
+                            </span>
+                          </label>
+                        </div>
+                      </div>
+                      <Button onClick={updateBrandConfig} disabled={busy} className="w-full md:w-auto">
+                        {busy ? "Saving…" : "Save brand config"}
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </Card>
+            </FadeIn>
+          </AnimatePresence>
+        </TabsContent>
+
+        {/* Profiles Tab */}
+        <TabsContent value="profiles" className="mt-4 space-y-4">
+          <AnimatePresence mode="wait">
+            <FadeIn key="profiles">
+              <Card className="glass-strong p-4">
+                <CardTitle className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Target size={18} />
+                    <span>TikTok Profiles</span>
+                  </div>
+                  <Button size="sm" onClick={() => {}}>
+                    <Plus size={14} /> Add profile
+                  </Button>
+                </CardTitle>
+                <CardDescription>Usernames to scrape. Each profile can have a theme for AI context.</CardDescription>
+                {profiles.length === 0 ? (
+                  <EmptyState
+                    title="No profiles yet"
+                    hint="Add TikTok usernames to start scraping videos for this brand."
+                    action={
+                      <form onSubmit={addProfile} className="flex gap-2">
+                        <Input name="username" placeholder="username" className="w-48" required />
+                        <Input name="theme" placeholder="theme (optional)" className="w-48" />
+                        <Button type="submit" disabled={busy} size="sm">
+                          Add
+                        </Button>
+                      </form>
+                    }
+                  />
+                ) : (
+                  <div className="mt-4 space-y-2">
+                    {profiles.map((p) => (
+                      <Card key={p.id} className="glass p-3 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="grid h-10 w-10 place-items-center rounded-xl bg-primary/15 text-primary font-mono text-sm">
+                            @
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate font-medium">@{p.username}</p>
+                            <p className="text-xs text-muted">
+                              {p.theme ? `Theme: ${p.theme}` : "No theme set"} ·{" "}
+                              {p.initial_scraped ? `Last scraped: ${new Date(p.last_scraped_at!).toLocaleDateString()}` : "Not yet scraped"}
+                            </p>
+                          </div>
+                        </div>
+                        <Badge tone={p.active ? "success" : "neutral"}>{p.active ? "Active" : "Paused"}</Badge>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </Card>
+            </FadeIn>
+          </AnimatePresence>
+        </TabsContent>
+
+        {/* Connections Tab */}
+        <TabsContent value="connections" className="mt-4 space-y-4">
+          <AnimatePresence mode="wait">
+            <FadeIn key="connections">
+              <Card className="glass-strong p-4">
+                <CardTitle className="flex items-center gap-2">
+                  <Users size={18} />
+                  Connections
+                </CardTitle>
+                <CardDescription>
+                  Each connection is per-brand. Add API keys and OAuth tokens specific to this brand.
+                </CardDescription>
+                {allKinds.length === 0 ? (
+                  <p className="mt-4 text-sm text-muted">No connection kinds defined.</p>
+                ) : (
+                  <div className="mt-4 space-y-3">
+                    {allKinds.map((kind) => {
+                      const spec = kindSpec(kind)!;
+                      const existing = connections.filter((c) => c.kind === kind);
+                      return (
+                        <div key={kind} className="glass rounded-xl p-3 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <Badge tone="primary">{spec.title}</Badge>
+                              <span className="text-xs text-muted">{spec.help}</span>
+                            </div>
+                            {existing.length > 0 && (
+                              <span className="text-xs text-muted">{existing.length} configured</span>
+                            )}
+                          </div>
+                          {existing.length > 0 ? (
+                            <div className="space-y-1.5">
+                              {existing.map((c) => (
+                                <div key={c.id} className="flex items-center justify-between gap-2 p-2 rounded-lg border border-border/50">
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <span className="font-mono text-xs text-muted">{c.label}</span>
+                                    <Badge tone={c.status === "connected" ? "success" : c.status === "expired" ? "warning" : "error"} className="text-[10px]">
+                                      {c.status}
+                                    </Badge>
+                                    {c.status_message && (
+                                      <span className="text-[10px] text-muted max-w-xs truncate">{c.status_message}</span>
+                                    )}
+                                  </div>
+                                  <Button variant="ghost" size="sm" onClick={() => deleteConnection(c.id)} disabled={busy}>
+                                    Delete
+                                  </Button>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap gap-2">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  // Show modal to add connection
+                                  // For now, we'll use a simple prompt approach
+                                  const values: Record<string, string> = {};
+                                  for (const field of spec.secretFields) {
+                                    const value = prompt(`${spec.title}: ${field.label}`);
+                                    if (value === null) return;
+                                    values[field.name] = value.trim();
+                                    if (!value.trim()) {
+                                      alert(`${field.label} is required`);
+                                      return;
+                                    }
+                                  }
+                                  for (const field of spec.metadataFields) {
+                                    const value = prompt(`${spec.title}: ${field.label} (optional)`);
+                                    if (value !== null) {
+                                      values[field.name] = value.trim();
+                                    }
+                                  }
+                                  addConnection(kind, values);
+                                }}
+                                disabled={busy}
+                              >
+                                <Plus size={13} /> Add {spec.title}
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </Card>
+            </FadeIn>
+          </AnimatePresence>
+        </TabsContent>
+
+        {/* Queue Tab */}
+        <TabsContent value="queue" className="mt-4 space-y-4">
+          <AnimatePresence mode="wait">
+            <FadeIn key="queue">
+              <Card className="glass-strong p-4">
+                <CardTitle className="flex items-center gap-2">
+                  <Upload size={18} />
+                  Queue & Videos
+                </CardTitle>
+                <CardDescription>{queue.length} video{queue.length === 1 ? "" : "s"} in queue</CardDescription>
+                {queue.length === 0 ? (
+                  <EmptyState
+                    title="Queue is empty"
+                    hint="Videos will appear here after scraping and description generation."
+                  />
+                ) : (
+                  <div className="mt-4 space-y-2 max-h-[60vh] overflow-y-auto">
+                    {queue.map((v) => (
+                      <div key={v.id} className="glass rounded-xl p-3 flex items-start gap-3">
+                        {v.thumbnail_url && (
+                          <img
+                            src={v.thumbnail_url}
+                            alt=""
+                            className="h-20 w-20 rounded-lg object-cover flex-shrink-0"
+                          />
+                        )}
+                        <div className="flex-1 min-w-0">
+                          <p className="truncate font-medium">{v.title || "Untitled"}</p>
+                          <p className="text-xs text-muted">
+                            Rank: {v.queue_rank} · {new Date(v.created_at).toLocaleDateString()}
+                          </p>
+                          {v.description && (
+                            <p className="mt-1 text-xs line-clamp-2 text-muted">{v.description}</p>
+                          )}
+                        </div>
+                        <ExternalLink
+                          href={v.video_url}
+                          className="text-muted hover:text-text"
+                          size={16}
                         />
                       </div>
-                      <span className="ml-auto text-xs text-muted">{timeAgo(r.started_at)}</span>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </Card>
-        </FadeIn>
-
-        <FadeIn delay={0.3}>
-          <Card className="h-full">
-            <CardTitle className="flex items-center justify-between">
-              <span className="flex items-center gap-2">
-                <Link2 size={14} className="text-primary" /> Connections
-              </span>
-              <Link href="/dashboard/connections" className="text-xs text-primary hover:underline">
-                manage →
-              </Link>
-            </CardTitle>
-            <div className="mt-3 space-y-2">
-              {data.connections.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-border/60 px-4 py-6 text-center text-xs text-muted">
-                  No connections for this brand yet.
-                </p>
-              ) : (
-                data.connections.map((c) => (
-                  <div
-                    key={c.id}
-                    className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/[0.06] px-3 py-2 text-sm transition-colors hover:border-accent/30"
-                  >
-                    <span className="min-w-0 truncate">
-                      <span className="font-medium">{c.kind}</span>
-                      <span className="ml-2 text-xs text-muted">{c.label}</span>
-                    </span>
-                    <Badge tone={CONNECTION_TONE[c.status] ?? "neutral"}>{c.status}</Badge>
+                    ))}
                   </div>
-                ))
-              )}
-            </div>
-          </Card>
-        </FadeIn>
-      </div>
+                )}
+              </Card>
+            </FadeIn>
+          </AnimatePresence>
+        </TabsContent>
 
-      {/* ------------------------------------------------------- activity -- */}
-      <FadeIn delay={0.34}>
-        <Card className="mt-4">
-          <CardTitle className="flex items-center justify-between">
-            <span className="flex items-center gap-2">
-              <ShieldAlert size={14} className="text-primary" /> Latest activity
-            </span>
-            <Link href="/dashboard/logs" className="text-xs text-primary hover:underline">
-              all logs → <ArrowUpRight size={11} className="inline" />
-            </Link>
-          </CardTitle>
-          <div className="mt-3 space-y-1.5">
-            {data.logs.length === 0 ? (
-              <p className="text-xs text-muted">Nothing logged for this brand yet.</p>
-            ) : (
-              data.logs.map((l) => (
-                <div key={l.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 border-b border-border/60 pb-1.5 last:border-0">
-                  <Badge tone={l.level === "error" ? "error" : l.level === "warn" ? "warning" : "neutral"}>
-                    {l.level}
-                  </Badge>
-                  <span className="min-w-0 flex-1 break-words text-xs [overflow-wrap:anywhere]">
-                    <span className="text-muted">{l.source}</span> {l.message}
-                  </span>
-                  <span className="shrink-0 font-mono text-[10px] text-muted">{timeAgo(l.created_at)}</span>
+        {/* Logs Tab */}
+        <TabsContent value="logs" className="mt-4 space-y-4">
+          <AnimatePresence mode="wait">
+            <FadeIn key="logs">
+              <Card className="glass-strong p-4">
+                <CardTitle className="flex items-center gap-2">
+                  <Logs size={18} />
+                  Activity Logs
+                </CardTitle>
+                <CardDescription>Recent activity for this brand</CardDescription>
+                <div className="mt-4 glass rounded-xl p-3 font-mono text-xs">
+                  <p className="text-muted">Logs will appear here. Connect to Supabase Realtime or use the Logs API.</p>
+                  <p className="text-muted">Run: <code>npx supabase functions logs</code> to see worker logs.</p>
                 </div>
-              ))
-            )}
-          </div>
-        </Card>
-      </FadeIn>
+              </Card>
+            </FadeIn>
+          </AnimatePresence>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

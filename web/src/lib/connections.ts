@@ -32,8 +32,8 @@ export const CONNECTION_KINDS: KindSpec[] = [
     secretKind: "token",
     secretFields: [{ name: "token", label: "API token", placeholder: "apify_api_..." }],
     metadataFields: [],
-    perAccount: false,
-    help: "Apify Console → Settings → API. Used to scrape your TikTok profiles.",
+    perAccount: true,
+    help: "Apify Console → Settings → API. Used to scrape your TikTok profiles. Per-brand connection.",
   },
   {
     kind: "openrouter",
@@ -41,8 +41,8 @@ export const CONNECTION_KINDS: KindSpec[] = [
     secretKind: "token",
     secretFields: [{ name: "token", label: "API key", placeholder: "sk-or-v1-..." }],
     metadataFields: [],
-    perAccount: false,
-    help: "Used to write titles and descriptions. openrouter.ai/keys",
+    perAccount: true,
+    help: "Used to write titles and descriptions. openrouter.ai/keys. Per-brand connection.",
   },
   {
     kind: "nvidia",
@@ -50,8 +50,8 @@ export const CONNECTION_KINDS: KindSpec[] = [
     secretKind: "token",
     secretFields: [{ name: "token", label: "API key", placeholder: "nvapi-..." }],
     metadataFields: [],
-    perAccount: false,
-    help: "Alternative AI provider. build.nvidia.com → get API key.",
+    perAccount: true,
+    help: "Alternative AI provider. build.nvidia.com → get API key. Per-brand connection.",
   },
   {
     kind: "youtube",
@@ -103,8 +103,8 @@ export const CONNECTION_KINDS: KindSpec[] = [
     secretKind: "token",
     secretFields: [{ name: "token", label: "Bot token", placeholder: "123456:ABC..." }],
     metadataFields: [{ name: "chat_id", label: "Chat ID (optional)", placeholder: "-100..." }],
-    perAccount: false,
-    help: "Bot notifications. Create a bot with @BotFather, put its token here and your chat id in the metadata — the worker then sends upload/scrape results to that chat.",
+    perAccount: true,
+    help: "Bot notifications. Create a bot with @BotFather, put its token here and your chat id in the metadata — the worker then sends upload/scrape results to that chat. Per-brand connection.",
   },
 ];
 

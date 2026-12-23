@@ -171,32 +171,34 @@ def test_download_direct_rejects_http_error(tmp_path) -> None:
 def test_update_secret_round_trips(make_settings) -> None:
     settings = make_settings()
     connection_id = "c0000000-0000-0000-0000-000000000009"
+    user_id = "a0000000-0000-0000-0000-00000000000a"
+    account_id = "a1000000-0000-0000-0000-000000000001"
     first = encrypt_for(settings, connection_id, "old-secret")
     updates: list[dict] = []
     db = FakeDb({
         "select:connections": lambda kw: [
-            {"id": connection_id, "user_id": "a0000000-0000-0000-0000-00000000000a",
-             "account_id": None, "kind": "tiktok", "label": "default", "priority": 0,
+            {"id": connection_id, "user_id": user_id,
+             "account_id": account_id, "kind": "tiktok", "label": "default", "priority": 0,
              "secret_ciphertext": first, "metadata": {}, "status": "connected"},
         ],
         "update:connections": lambda payload: updates.append(payload["values"]) or [],
     })
     repo = ConnectionRepository(db, settings.build_cipher())
     secret = repo.list_secrets(
-        "a0000000-0000-0000-0000-00000000000a", "tiktok"  # type: ignore[arg-type]
+        user_id, "tiktok", account_id=account_id
     )[0]
     repo.update_secret(secret, "new-secret")
 
     assert len(updates) == 1
     # reading back through the repo decrypts the rotated secret
     db.routes["select:connections"] = lambda kw: [
-        {"id": connection_id, "user_id": "a0000000-0000-0000-0000-00000000000a",
-         "account_id": None, "kind": "tiktok", "label": "default", "priority": 0,
+        {"id": connection_id, "user_id": user_id,
+         "account_id": account_id, "kind": "tiktok", "label": "default", "priority": 0,
          "secret_ciphertext": updates[0]["secret_ciphertext"], "metadata": {},
          "status": "connected"},
     ]
     again = repo.list_secrets(
-        "a0000000-0000-0000-0000-00000000000a", "tiktok"  # type: ignore[arg-type]
+        user_id, "tiktok", account_id=account_id
     )[0]
     assert again.reveal() == "new-secret"
     assert connection_aad(connection_id)  # sanity: aad helper used implicitly

@@ -30,11 +30,11 @@ from .leases import acquire_lease, release_lease
 from .local_transcribe import LocalTranscriber, ensure_local_stt_available
 from .models import (
     Account,
+    BrandConfig,
     ClaimedUpload,
     DownloadedVideo,
     ScrapedItem,
     TikTokProfile,
-    UserSettings,
 )
 from .notify import Notifier, notify_scrape_failure, notify_upload_result, send_pass_summary
 from .publishers import PublisherError, build_publisher
@@ -42,7 +42,7 @@ from .repositories.connections import ConnectionRepository
 from .repositories.logs import ActivityLog
 from .repositories.profiles import (
     all_profiles,
-    get_user_settings,
+    get_brand_config,
     list_accounts,
     mark_profile_scraped,
     profiles_due,
@@ -124,8 +124,8 @@ def _scrape_all(
         if account.paused:
             continue
         totals["accounts"] += 1
-        user_settings = get_user_settings(db, account.user_id)
-        token = connections.first_secret(account.user_id, "apify")
+        brand_config = get_brand_config(db, account.id, settings)
+        token = connections.first_secret(account.user_id, "apify", account_id=account.id)
         if token is None:
             logs.write(
                 account.user_id, "warn", "scraper",
@@ -136,14 +136,14 @@ def _scrape_all(
         due = [
             p
             for p in profiles_due(
-                db, account.user_id, interval_hours=user_settings.scrape_interval_hours
+                db, account.user_id, interval_hours=brand_config.scrape_interval_hours
             )
             if p.account_id == account.id
         ]
         for profile in due:
             totals["profiles"] += 1
             totals["videos_new"] += _scrape_profile(
-                db, logs, queue, account, profile, user_settings, make_scraper, token,
+                db, logs, queue, account, profile, brand_config, make_scraper, token,
                 notifier,
             )
     return totals
@@ -155,7 +155,7 @@ def _scrape_profile(
     queue: QueueRepository,
     account: Account,
     profile: TikTokProfile,
-    user_settings: UserSettings,
+    brand_config: BrandConfig,
     make_scraper: ScraperFactory,
     token: Any,
     notifier: Notifier,
@@ -167,9 +167,9 @@ def _scrape_profile(
     )
     run_id = start_scrape_run(db, account.user_id, profile.id, mode=mode)
     try:
-        scraper = make_scraper(token.reveal(), user_settings.apify_actor_id)
+        scraper = make_scraper(token.reveal(), brand_config.apify_actor_id)
         items: list[ScrapedItem] = scraper.scrape_profile(
-            profile.username, limit=limit, actor_id=user_settings.apify_actor_id
+            profile.username, limit=limit, actor_id=brand_config.apify_actor_id
         )
         new = 0
         for item in items:
@@ -209,7 +209,7 @@ def _scrape_profile(
             f"@{profile.username}: scrape failed: {exc}",
             account_id=account.id,
         )
-        notify_scrape_failure(notifier, user_settings, account, profile, str(exc))
+        notify_scrape_failure(notifier, brand_config, account, profile, str(exc))
         return 0
 
 
@@ -249,7 +249,7 @@ def transcribe_best_effort(
 
 
 TranscriberFactory = Callable[
-    [Settings, ConnectionRepository, Any, ActivityLog],
+    [Settings, ConnectionRepository, Any, ActivityLog, BrandConfig],
     TranscribeClient | LocalTranscriber | None,
 ]
 
@@ -259,12 +259,13 @@ def build_transcriber(
     connections: ConnectionRepository,
     account: Any,
     logs: ActivityLog,
+    brand_config: BrandConfig,
 ) -> TranscribeClient | LocalTranscriber | None:
     """Choose the STT backend: the built-in open-source faster-whisper model
     (free, offline, no keys) by default, or the hosted Groq Whisper API when
-    TRANSCRIBE_PROVIDER=groq and a groq key is connected."""
-    if settings.transcribe_provider == "groq":
-        stt_key = connections.first_secret(account.user_id, "groq")
+    brand_config.transcribe_provider=groq and a groq key is connected."""
+    if brand_config.transcribe_provider == "groq":
+        stt_key = connections.first_secret(account.user_id, "groq", account_id=account.id)
         if stt_key is None:
             logs.write(
                 account.user_id, "info", "ai",
@@ -315,9 +316,9 @@ def describe_cycle(
         pending = videos_without_description(db, account.id)
         if not pending:
             continue
-        user_settings = get_user_settings(db, account.user_id)
-        kind = user_settings.ai_provider
-        key = connections.first_secret(account.user_id, kind)
+        brand_config = get_brand_config(db, account.id, settings)
+        kind = brand_config.ai_provider
+        key = connections.first_secret(account.user_id, kind, account_id=account.id)
         if key is None:
             logs.write(
                 account.user_id, "warn", "ai",
@@ -325,15 +326,15 @@ def describe_cycle(
                 account_id=account.id,
             )
             continue
-        model = user_settings.ai_primary_model or (
+        model = brand_config.ai_primary_model or (
             settings.default_openrouter_model
             if kind == "openrouter"
             else settings.default_nvidia_model
         )
         themes = {p.id: p.theme for p in all_profiles(db, account.user_id)}
         provider = make_provider(kind, key.reveal(), model, settings)
-        transcriber = make_transcriber(settings, connections, account, logs)
-        pace = 60.0 / max(1, user_settings.ai_requests_per_minute)
+        transcriber = make_transcriber(settings, connections, account, logs, brand_config)
+        pace = 60.0 / max(1, brand_config.ai_requests_per_minute)
         for video in pending:
             profile_id = video.get("tiktok_profile_id")
             transcript = transcribe_best_effort(
@@ -462,7 +463,7 @@ def upload_cycle(
         if counts["uploaded"] or counts["failed"]:
             notify_upload_result(
                 notifier,
-                get_user_settings(db, account.user_id),
+                get_brand_config(db, account.id, settings),
                 account,
                 counts,
             )
@@ -594,5 +595,5 @@ def run_all_cycles(
     notifier = Notifier(
         db, settings.build_cipher(), ActivityLog(db), timeout=settings.request_timeout_seconds
     )
-    send_pass_summary(notifier, db, results)
+    send_pass_summary(notifier, db, settings, results)
     return results

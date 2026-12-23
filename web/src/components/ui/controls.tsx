@@ -10,6 +10,10 @@ export function CardTitle({ className = "", ...props }: HTMLAttributes<HTMLHeadi
   return <h3 className={`text-sm font-semibold tracking-tight text-text ${className}`} {...props} />;
 }
 
+export function CardDescription({ className = "", ...props }: HTMLAttributes<HTMLParagraphElement>) {
+  return <p className={`text-sm text-muted ${className}`} {...props} />;
+}
+
 export function Input({ className = "", ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input

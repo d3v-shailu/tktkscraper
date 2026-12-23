@@ -128,13 +128,36 @@ export async function POST(request: Request) {
     }
   }
 
-  const { data, error } = await auth.db
+  const admin = await import("@/lib/supabase/admin").then((m) => m.supabaseAdmin());
+
+  // Create the account
+  const { data: account, error: accountError } = await admin
     .from("accounts")
     .insert({ ...result.values, user_id: actor.ownerId })
     .select()
     .single();
-  if (error) return serverError(error.message);
-  return NextResponse.json({ account: data }, { status: 201 });
+  if (accountError) return serverError(accountError.message);
+
+  // Create default brand_config for the new account
+  const { error: configError } = await admin.from("brand_config").insert({
+    brand_id: account.id,
+    user_id: actor.ownerId,
+  });
+  if (configError) {
+    // If brand_config creation fails, we still return the account
+    // but log the error (the user can create it manually later)
+    console.warn("Failed to create default brand_config:", configError.message);
+  }
+
+  const { audit } = await import("@/lib/audit");
+  await audit(admin, {
+    userId: auth.userId,
+    action: "account.created",
+    target: account.id,
+    detail: { name: account.name },
+  });
+
+  return NextResponse.json({ account }, { status: 201 });
 }
 
 export async function PATCH(request: Request) {

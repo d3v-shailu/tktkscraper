@@ -89,6 +89,23 @@ class UserSettings:
 
 
 @dataclass(frozen=True)
+class BrandConfig:
+    """Per-brand (per-account) configuration replacing user_settings for pipeline settings."""
+    brand_id: UUID
+    user_id: UUID
+    ai_provider: Literal["openrouter", "nvidia"] = "openrouter"
+    ai_primary_model: str | None = None
+    ai_fallback_model: str | None = None
+    ai_requests_per_minute: int = 20
+    apify_actor_id: str = "clockworks~tiktok-scraper"
+    scrape_interval_hours: int = 24
+    notify_on_success: bool = True
+    notify_on_failure: bool = True
+    notify_summary: bool = True
+    transcribe_provider: Literal["local", "groq"] = "local"
+
+
+@dataclass(frozen=True)
 class Account:
     id: UUID
     user_id: UUID

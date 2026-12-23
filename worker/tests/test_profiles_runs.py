@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from reelflow_worker.repositories.profiles import (
     all_profiles,
-    get_user_settings,
+    get_brand_config,
     list_accounts,
     mark_profile_scraped,
     profiles_due,
@@ -53,21 +53,37 @@ def test_list_accounts_falls_back_when_platforms_missing() -> None:
     assert a.max_attempts == 5
 
 
-def test_get_user_settings_defaults_when_row_missing() -> None:
-    db = FakeDb({"select:user_settings": lambda kw: []})
-    s = get_user_settings(db, uuid4())
+def test_get_brand_config_defaults_when_row_missing() -> None:
+    from reelflow_worker.config import Settings
+    # Valid base64-encoded 32-byte key: "a" * 32 base64 encoded = "YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE="
+    # Actually need 32 bytes = 44 chars base64. Let's use a proper one.
+    import base64
+    settings = Settings(
+        supabase_url="https://test.supabase.co",
+        supabase_service_role_key="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRlc3QiLCJyb2xlIjoic2VydmljZV9yb2xlIiwiaWF0IjoxNjQwOTk1MjAwLCJleHAiOjE5NTY1NzEyMDB9.test",  # valid JWT format
+        encryption_key=base64.b64encode(b"a" * 32).decode(),  # 32 bytes base64 encoded
+    )
+    db = FakeDb({"select:brand_config": lambda kw: []})
+    s = get_brand_config(db, uuid4(), settings)
     assert s.ai_provider == "openrouter"
     assert s.scrape_interval_hours == 24
     assert s.apify_actor_id == "clockworks~tiktok-scraper"
 
 
-def test_get_user_settings_reads_row() -> None:
-    db = FakeDb({"select:user_settings": lambda kw: [{
-        "user_id": USER, "ai_provider": "nvidia", "ai_primary_model": "m1",
+def test_get_brand_config_reads_row() -> None:
+    from reelflow_worker.config import Settings
+    import base64
+    settings = Settings(
+        supabase_url="https://test.supabase.co",
+        supabase_service_role_key="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRlc3QiLCJyb2xlIjoic2VydmljZV9yb2xlIiwiaWF0IjoxNjQwOTk1MjAwLCJleHAiOjE5NTY1NzEyMDB9.test",
+        encryption_key=base64.b64encode(b"a" * 32).decode(),
+    )
+    db = FakeDb({"select:brand_config": lambda kw: [{
+        "brand_id": ACCOUNT, "user_id": USER, "ai_provider": "nvidia", "ai_primary_model": "m1",
         "ai_fallback_model": "m2", "ai_requests_per_minute": 5,
         "apify_actor_id": "custom~actor", "scrape_interval_hours": 6,
     }]})
-    s = get_user_settings(db, uuid4())
+    s = get_brand_config(db, uuid4(), settings)
     assert s.ai_provider == "nvidia"
     assert s.ai_primary_model == "m1"
     assert s.scrape_interval_hours == 6

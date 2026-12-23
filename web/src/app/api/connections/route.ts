@@ -14,13 +14,21 @@ import { buildConnectionPayload, kindSpec } from "@/lib/connections";
 export const dynamic = "force-dynamic";
 
 /** GET: connection rows WITHOUT any secret material (column is not even readable). */
-export async function GET() {
+export async function GET(request: Request) {
   const auth = await requireUser();
   if (!auth) return unauthorized();
-  const { data, error } = await auth.db
+  const accountId = new URL(request.url).searchParams.get("account_id");
+
+  let query = auth.db
     .from("connections")
     .select("id,account_id,kind,label,priority,metadata,status,status_message,expires_at,last_checked_at")
     .order("created_at", { ascending: true });
+
+  if (accountId) {
+    query = query.eq("account_id", accountId);
+  }
+
+  const { data, error } = await query;
   if (error) return serverError(error.message);
   return NextResponse.json({ connections: data ?? [] });
 }
@@ -40,9 +48,9 @@ export async function POST(request: Request) {
   const spec = kindSpec(body.kind);
   if (!spec) return badRequest(`unknown kind ${body.kind}`);
 
-  const accountId =
-    spec.perAccount && typeof body.account_id === "string" ? body.account_id : null;
-  if (spec.perAccount && !accountId) return badRequest(`${spec.title} connections belong to a brand`);
+  // ALL connections now require account_id (per-brand)
+  const accountId = typeof body.account_id === "string" ? body.account_id : null;
+  if (!accountId) return badRequest(`${spec.title} connections belong to a brand`);
 
   const values = (body.values ?? {}) as Record<string, string>;
   const built = buildConnectionPayload(body.kind, values);

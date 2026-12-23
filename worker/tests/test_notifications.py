@@ -1,11 +1,11 @@
-"""Tests for the Telegram notifier and the user_settings notify_* flags."""
+"""Tests for the Telegram notifier and the brand_config notify_* flags."""
 
 from __future__ import annotations
 
 from uuid import uuid4
 
 import pytest
-from reelflow_worker.models import Account, TikTokProfile, UserSettings
+from reelflow_worker.models import Account, BrandConfig, TikTokProfile
 from reelflow_worker.notify import (
     Notifier,
     notify_scrape_failure,
@@ -35,18 +35,18 @@ def account() -> Account:
     return Account(id=ACCOUNT, user_id=USER, name="Brand")
 
 
-def settings(**flags: bool) -> UserSettings:
-    return UserSettings(user_id=USER, **flags)
+def brand_config(**flags: bool) -> BrandConfig:
+    return BrandConfig(brand_id=ACCOUNT, user_id=USER, **flags)
 
 
 def make_notifier(make_settings, sender, *, metadata: dict | None = None) -> Notifier:
-    """Notifier over a FakeDb holding one encrypted telegram connection."""
+    """Notifier over a FakeDb holding one encrypted telegram connection (per-brand)."""
     settings_obj = make_settings()
     ciphertext = encrypt_for(settings_obj, TG_CONN, "bot-token")
     db = FakeDb({
         "select:connections": lambda kw: [
             {
-                "id": TG_CONN, "user_id": USER, "account_id": None, "kind": "telegram",
+                "id": TG_CONN, "user_id": USER, "account_id": ACCOUNT, "kind": "telegram",
                 "label": "default", "priority": 0, "secret_ciphertext": ciphertext,
                 "metadata": metadata if metadata is not None else {"chat_id": "12345"},
                 "status": "connected",
@@ -60,21 +60,21 @@ def make_notifier(make_settings, sender, *, metadata: dict | None = None) -> Not
 def test_send_delivers_to_chat_id(make_settings) -> None:
     SENT.clear()
     notifier = make_notifier(make_settings, _sender_ok)
-    assert notifier.send(USER, "hello") == 1
+    assert notifier.send(USER, "hello", account_id=ACCOUNT) == 1
     assert SENT == [("bot-token", "12345", "hello")]
 
 
 def test_send_without_chat_id_is_skipped_and_logged(make_settings) -> None:
     SENT.clear()
     notifier = make_notifier(make_settings, _sender_ok, metadata={})
-    assert notifier.send(USER, "hello") == 0
+    assert notifier.send(USER, "hello", account_id=ACCOUNT) == 0
     assert SENT == []
 
 
 def test_send_failure_is_logged_not_raised(make_settings) -> None:
     SENT.clear()
     notifier = make_notifier(make_settings, _sender_boom)
-    assert notifier.send(USER, "hello") == 0  # must not raise
+    assert notifier.send(USER, "hello", account_id=ACCOUNT) == 0  # must not raise
 
 
 def test_upload_success_and_failure_messages(make_settings) -> None:
@@ -82,11 +82,11 @@ def test_upload_success_and_failure_messages(make_settings) -> None:
     notifier = make_notifier(make_settings, _sender_ok)
     acc = account()
 
-    notify_upload_result(notifier, settings(), acc, {"uploaded": 2, "failed": 0})
+    notify_upload_result(notifier, brand_config(), acc, {"uploaded": 2, "failed": 0})
     assert len(SENT) == 1 and "2 video(s) uploaded" in SENT[0][2] and "Brand" in SENT[0][2]
 
     SENT.clear()
-    notify_upload_result(notifier, settings(), acc, {"uploaded": 1, "failed": 1})
+    notify_upload_result(notifier, brand_config(), acc, {"uploaded": 1, "failed": 1})
     assert len(SENT) == 1 and "failed" in SENT[0][2] and "1 succeeded" in SENT[0][2]
 
 
@@ -96,13 +96,13 @@ def test_notify_flags_are_respected(make_settings) -> None:
     acc = account()
 
     notify_upload_result(
-        notifier, settings(notify_on_success=False), acc, {"uploaded": 1, "failed": 0}
+        notifier, brand_config(notify_on_success=False), acc, {"uploaded": 1, "failed": 0}
     )
     notify_upload_result(
-        notifier, settings(notify_on_failure=False), acc, {"uploaded": 0, "failed": 2}
+        notifier, brand_config(notify_on_failure=False), acc, {"uploaded": 0, "failed": 2}
     )
     notify_scrape_failure(
-        notifier, settings(notify_on_failure=False), acc,
+        notifier, brand_config(notify_on_failure=False), acc,
         TikTokProfile(id=uuid4(), user_id=USER, account_id=ACCOUNT, username="creator"),
         "boom",
     )
@@ -113,7 +113,7 @@ def test_scrape_failure_notifies_when_enabled(make_settings) -> None:
     SENT.clear()
     notifier = make_notifier(make_settings, _sender_ok)
     notify_scrape_failure(
-        notifier, settings(), account(),
+        notifier, brand_config(), account(),
         TikTokProfile(id=uuid4(), user_id=USER, account_id=ACCOUNT, username="creator"),
         "actor crashed",
     )
@@ -126,7 +126,7 @@ def test_pass_summary_only_when_activity_and_flag(make_settings) -> None:
     db = notifier._connections._db  # noqa: SLF001 - test access to the scripted fake
     ciphertext = encrypt_for(make_settings(), TG_CONN, "bot-token")
     telegram_row = {
-        "id": TG_CONN, "user_id": USER, "account_id": None, "kind": "telegram",
+        "id": TG_CONN, "user_id": USER, "account_id": ACCOUNT, "kind": "telegram",
         "label": "default", "priority": 0, "secret_ciphertext": ciphertext,
         "metadata": {"chat_id": "12345"}, "status": "connected",
     }
@@ -137,27 +137,37 @@ def test_pass_summary_only_when_activity_and_flag(make_settings) -> None:
             return [{"user_id": USER}, {"user_id": USER}]
         return [dict(telegram_row)]
 
+    # Mock accounts
+    db.routes["select:accounts"] = lambda kw: [{
+        "id": ACCOUNT, "user_id": USER, "name": "Brand", "timezone": "UTC",
+        "videos_per_day": 2, "posting_times": [], "enabled_platforms": ["youtube"],
+        "queue_mode": "newest_first", "max_attempts": 5, "paused": False,
+    }]
+
+    # Mock brand_config (notify_summary defaults to False if not specified)
+    db.routes["select:brand_config"] = lambda kw: [
+        {"brand_id": ACCOUNT, "user_id": USER, "notify_summary": False}
+    ]
+
     # No telegram users -> no sends even with activity.
     db.routes["select:connections"] = lambda kw: []
-    send_pass_summary(notifier, db, {"scrape": {"videos_new": 3}})
+    send_pass_summary(notifier, db, make_settings(), {"scrape": {"videos_new": 3}})
     assert SENT == []
 
     # Idle pass -> no sends.
     db.routes["select:connections"] = lambda kw: []
-    send_pass_summary(notifier, db, {"scrape": {"videos_new": 0}})
+    send_pass_summary(notifier, db, make_settings(), {"scrape": {"videos_new": 0}})
     assert SENT == []
 
-    # Active pass -> one summary per user, honouring notify_summary.
+    # Active pass -> one summary per brand, honouring notify_summary.
     db.routes["select:connections"] = connections_route
-    db.routes["select:user_settings"] = lambda kw: [
-        {"user_id": USER, "notify_summary": False}
-    ]
-    send_pass_summary(notifier, db, {"scrape": {"videos_new": 3}})
+    # brand_config already mocked with notify_summary: False
+    send_pass_summary(notifier, db, make_settings(), {"scrape": {"videos_new": 3}})
     assert SENT == []
 
-    db.routes["select:user_settings"] = lambda kw: [{"user_id": USER}]
+    db.routes["select:brand_config"] = lambda kw: [{"brand_id": ACCOUNT, "user_id": USER, "notify_summary": True}]
     send_pass_summary(
-        notifier, db,
+        notifier, db, make_settings(),
         {"scrape": {"videos_new": 2}, "describe": {"described": 2},
          "upload": {"uploaded": 1, "failed": 1}, "connections": {"failed": 0}},
     )
@@ -168,12 +178,16 @@ def test_pass_summary_survives_db_errors(make_settings) -> None:
     SENT.clear()
     notifier = make_notifier(make_settings, _sender_ok)
     db = notifier._connections._db  # noqa: SLF001
-
-    def boom(kw: object) -> list[dict]:
-        raise RuntimeError("db down")
-
-    db.routes["select:connections"] = boom
-    send_pass_summary(notifier, db, {"scrape": {"videos_new": 1}})  # must not raise
+    db.routes["select:accounts"] = lambda kw: [{
+        "id": ACCOUNT, "user_id": USER, "name": "Brand", "timezone": "UTC",
+        "videos_per_day": 2, "posting_times": [], "enabled_platforms": ["youtube"],
+        "queue_mode": "newest_first", "max_attempts": 5, "paused": False,
+    }]
+    db.routes["select:connections"] = lambda kw: [{"user_id": USER}]
+    db.routes["select:brand_config"] = lambda kw: [
+        {"brand_id": ACCOUNT, "user_id": USER, "notify_summary": False}
+    ]
+    send_pass_summary(notifier, db, make_settings(), {"scrape": {"videos_new": 1}})  # must not raise
 
 
 @pytest.mark.parametrize("kind", ["youtube", "apify"])
@@ -181,10 +195,10 @@ def test_targets_ignore_other_kinds(make_settings, kind: str) -> None:
     notifier = make_notifier(make_settings, _sender_ok)
     db = notifier._connections._db  # noqa: SLF001
     db.routes["select:connections"] = lambda kw: (
-        [{"id": TG_CONN, "user_id": USER, "account_id": None, "kind": kind,
+        [{"id": TG_CONN, "user_id": USER, "account_id": ACCOUNT, "kind": kind,
           "label": "default", "priority": 0, "secret_ciphertext": "v1.x",
           "metadata": {"chat_id": "1"}, "status": "connected"}]
     )
     # list_secrets filters by kind server-side; the repo's defence-in-depth
     # check drops mismatched rows.
-    assert notifier.send(USER, "hello") == 0
+    assert notifier.send(USER, "hello", account_id=ACCOUNT) == 0

@@ -12,13 +12,21 @@ async function profileLimit(db: SupabaseClient, ownerId: string): Promise<number
   return (data as { max_profiles: number }[] | null)?.[0]?.max_profiles ?? null;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const auth = await requireUser();
   if (!auth) return unauthorized();
-  const { data, error } = await auth.db
+  const accountId = new URL(request.url).searchParams.get("account_id");
+
+  let query = auth.db
     .from("tiktok_profiles")
     .select("*")
     .order("created_at", { ascending: true });
+
+  if (accountId) {
+    query = query.eq("account_id", accountId);
+  }
+
+  const { data, error } = await query;
   if (error) return serverError(error.message);
   return NextResponse.json({ profiles: data ?? [] });
 }

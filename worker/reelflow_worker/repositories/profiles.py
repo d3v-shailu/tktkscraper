@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, Literal, cast
 from uuid import UUID
 
-from ..models import Account, Platform, TikTokProfile, UserSettings
+from ..models import Account, BrandConfig, Platform, TikTokProfile, UserSettings
 from ..supabase_rest import SupabaseRest, eq
 
 _ACCOUNT_COLUMNS = (
@@ -19,6 +19,11 @@ _PROFILE_COLUMNS = (
 _SETTINGS_COLUMNS = (
     "user_id,ai_provider,ai_primary_model,ai_fallback_model,ai_requests_per_minute,"
     "apify_actor_id,scrape_interval_hours,notify_on_success,notify_on_failure,notify_summary"
+)
+_BRAND_CONFIG_COLUMNS = (
+    "brand_id,user_id,ai_provider,ai_primary_model,ai_fallback_model,ai_requests_per_minute,"
+    "apify_actor_id,scrape_interval_hours,notify_on_success,notify_on_failure,notify_summary,"
+    "transcribe_provider"
 )
 
 
@@ -76,6 +81,39 @@ def get_user_settings(db: SupabaseRest, user_id: UUID) -> UserSettings:
         notify_on_success=row.get("notify_on_success") is not False,
         notify_on_failure=row.get("notify_on_failure") is not False,
         notify_summary=row.get("notify_summary") is not False,
+    )
+
+
+def get_brand_config(db: SupabaseRest, brand_id: UUID, settings: "Settings") -> BrandConfig:
+    """Per-brand pipeline settings; falls back to defaults from Settings if row doesn't exist."""
+    rows = db.select("brand_config", columns=_BRAND_CONFIG_COLUMNS, filters={"brand_id": eq(brand_id)})
+    if not rows:
+        return BrandConfig(
+            brand_id=brand_id,
+            user_id=UUID(int=0),  # placeholder, will be set by caller
+            ai_provider=settings.default_ai_provider,
+            ai_requests_per_minute=settings.default_ai_requests_per_minute,
+            apify_actor_id=settings.default_apify_actor_id,
+            scrape_interval_hours=settings.default_scrape_interval_hours,
+        )
+    row = rows[0]
+    provider = row.get("ai_provider") or "openrouter"
+    chosen: Literal["openrouter", "nvidia"] = (
+        "nvidia" if provider == "nvidia" else "openrouter"
+    )
+    return BrandConfig(
+        brand_id=brand_id,
+        user_id=UUID(row["user_id"]),
+        ai_provider=chosen,
+        ai_primary_model=row.get("ai_primary_model"),
+        ai_fallback_model=row.get("ai_fallback_model"),
+        ai_requests_per_minute=int(row.get("ai_requests_per_minute") or 20),
+        apify_actor_id=row.get("apify_actor_id") or "clockworks~tiktok-scraper",
+        scrape_interval_hours=int(row.get("scrape_interval_hours") or 24),
+        notify_on_success=row.get("notify_on_success") is not False,
+        notify_on_failure=row.get("notify_on_failure") is not False,
+        notify_summary=row.get("notify_summary") is not False,
+        transcribe_provider=row.get("transcribe_provider") or "local",
     )
 
 

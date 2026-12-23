@@ -123,14 +123,16 @@ def make_db(
     routes = {
         "select:accounts": lambda kw: [dict(ACCOUNT_ROW)],
         "select:videos": lambda kw: [dict(VIDEO_ROW)],
-        "select:user_settings": lambda kw: [{
-            "user_id": USER, "ai_provider": provider, "ai_primary_model": "my-model",
+        "select:brand_config": lambda kw: [{
+            "brand_id": ACCOUNT, "user_id": USER, "ai_provider": provider, "ai_primary_model": "my-model",
             "ai_fallback_model": None, "ai_requests_per_minute": 600,
             "apify_actor_id": "a", "scrape_interval_hours": 24,
+            "notify_on_success": False, "notify_on_failure": False, "notify_summary": False,
+            "transcribe_provider": "local",
         }],
         "select:connections": lambda kw: (
             [{
-                "id": CONNECTION, "user_id": USER, "account_id": None, "kind": kind,
+                "id": CONNECTION, "user_id": USER, "account_id": ACCOUNT, "kind": kind,
                 "label": "default", "priority": 0, "secret_ciphertext": cipher_row,
                 "metadata": {}, "status": "connected",
             }] if cipher_row else []
@@ -214,13 +216,13 @@ def _add_groq_row(db, settings) -> None:
     """Give the fake connections route both the AI key and a groq STT key."""
     db.routes["select:connections"] = lambda kw: [
         {
-            "id": CONNECTION, "user_id": USER, "account_id": None, "kind": "openrouter",
+            "id": CONNECTION, "user_id": USER, "account_id": ACCOUNT, "kind": "openrouter",
             "label": "default", "priority": 0,
             "secret_ciphertext": encrypt_for(settings, CONNECTION, "ai-key"),
             "metadata": {}, "status": "connected",
         },
         {
-            "id": CONNECTION, "user_id": USER, "account_id": None, "kind": "groq",
+            "id": CONNECTION, "user_id": USER, "account_id": ACCOUNT, "kind": "groq",
             "label": "stt", "priority": 0,
             "secret_ciphertext": encrypt_for(settings, CONNECTION, "groq-key"),
             "metadata": {}, "status": "connected",
@@ -386,6 +388,14 @@ def test_describe_cycle_uses_groq_when_configured(
 
     db, settings = make_db(make_settings)
     _add_groq_row(db, settings)
+    # Update brand_config to use groq for transcription
+    db.routes["select:brand_config"] = lambda kw: [{
+        "brand_id": ACCOUNT, "user_id": USER, "ai_provider": "openrouter", "ai_primary_model": "my-model",
+        "ai_fallback_model": None, "ai_requests_per_minute": 600,
+        "apify_actor_id": "a", "scrape_interval_hours": 24,
+        "notify_on_success": False, "notify_on_failure": False, "notify_summary": False,
+        "transcribe_provider": "groq",
+    }]
     settings = settings.model_copy(update={"transcribe_provider": "groq"})
     audio_file = tmp_path / "v-audio.m4a"
     audio_file.write_bytes(b"audio")
@@ -428,7 +438,24 @@ def test_describe_cycle_groq_without_key_falls_back(make_settings) -> None:
     from reelflow_worker.models import GeneratedMeta
 
     db, settings = make_db(make_settings)
+    # Update brand_config to use groq for transcription
+    db.routes["select:brand_config"] = lambda kw: [{
+        "brand_id": ACCOUNT, "user_id": USER, "ai_provider": "openrouter", "ai_primary_model": "my-model",
+        "ai_fallback_model": None, "ai_requests_per_minute": 600,
+        "apify_actor_id": "a", "scrape_interval_hours": 24,
+        "notify_on_success": False, "notify_on_failure": False, "notify_summary": False,
+        "transcribe_provider": "groq",
+    }]
     settings = settings.model_copy(update={"transcribe_provider": "groq"})
+    # Don't add a groq connection - this tests the "no groq key" case
+    db.routes["select:connections"] = lambda kw: [
+        {
+            "id": CONNECTION, "user_id": USER, "account_id": ACCOUNT, "kind": "openrouter",
+            "label": "default", "priority": 0,
+            "secret_ciphertext": encrypt_for(settings, CONNECTION, "ai-key"),
+            "metadata": {}, "status": "connected",
+        },
+    ]
 
     captured: dict = {}
 
@@ -445,7 +472,7 @@ def test_describe_cycle_groq_without_key_falls_back(make_settings) -> None:
     assert totals == {"accounts": 1, "described": 1, "failed": 0}
     assert captured["transcript"] is None
     infos = [c for c in db.calls if c[0] == "insert" and c[1] == "activity_logs"]
-    assert any("no groq API key" in c[2]["message"] for c in infos)
+    assert any("no groq API key is connected" in c[2]["message"] for c in infos)
 
 
 def test_local_transcriber_missing_dependency_is_a_clean_error(

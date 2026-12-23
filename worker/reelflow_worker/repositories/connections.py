@@ -12,7 +12,7 @@ from pydantic import SecretStr
 from ..crypto import Cipher, connection_aad
 from ..errors import CryptoError
 from ..models import ConnectionKind, ConnectionSecret
-from ..supabase_rest import SupabaseRest, eq, is_null
+from ..supabase_rest import SupabaseRest, eq
 
 log = logging.getLogger(__name__)
 
@@ -32,19 +32,18 @@ class ConnectionRepository:
         user_id: UUID,
         kind: ConnectionKind,
         *,
-        account_id: UUID | None = None,
+        account_id: UUID,
         only_connected: bool = True,
     ) -> list[ConnectionSecret]:
-        """All matching credentials, best first (priority desc, oldest first).
+        """All matching credentials for a specific brand (account), best first (priority desc, oldest first).
 
-        Account-wide kinds (apify, openrouter, nvidia, telegram) use account_id=None.
-        Credentials that cannot be decrypted are marked 'error' and skipped, so one bad
-        row never stops the worker.
+        ALL connections now require an account_id (per-brand). Credentials that cannot
+        be decrypted are marked 'error' and skipped, so one bad row never stops the worker.
         """
         filters = {
             "user_id": eq(user_id),
             "kind": eq(kind),
-            "account_id": is_null() if account_id is None else eq(account_id),
+            "account_id": eq(account_id),
         }
         if only_connected:
             filters["status"] = eq("connected")
@@ -70,7 +69,7 @@ class ConnectionRepository:
                     id=UUID(row["id"]),
                     kind=row["kind"],
                     label=row["label"],
-                    account_id=UUID(row["account_id"]) if row.get("account_id") else None,
+                    account_id=UUID(row["account_id"]),
                     metadata=row.get("metadata") or {},
                     value=SecretStr(plaintext),
                 )
@@ -78,7 +77,7 @@ class ConnectionRepository:
         return secrets
 
     def first_secret(
-        self, user_id: UUID, kind: ConnectionKind, *, account_id: UUID | None = None
+        self, user_id: UUID, kind: ConnectionKind, *, account_id: UUID
     ) -> ConnectionSecret | None:
         found = self.list_secrets(user_id, kind, account_id=account_id)
         return found[0] if found else None
