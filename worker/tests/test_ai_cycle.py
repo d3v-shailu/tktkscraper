@@ -124,10 +124,17 @@ def make_db(
         "select:accounts": lambda kw: [dict(ACCOUNT_ROW)],
         "select:videos": lambda kw: [dict(VIDEO_ROW)],
         "select:brand_config": lambda kw: [{
-            "brand_id": ACCOUNT, "user_id": USER, "ai_provider": provider, "ai_primary_model": "my-model",
-            "ai_fallback_model": None, "ai_requests_per_minute": 600,
-            "apify_actor_id": "a", "scrape_interval_hours": 24,
-            "notify_on_success": False, "notify_on_failure": False, "notify_summary": False,
+            "brand_id": ACCOUNT,
+            "user_id": USER,
+            "ai_provider": provider,
+            "ai_primary_model": "my-model",
+            "ai_fallback_model": None,
+            "ai_requests_per_minute": 600,
+            "apify_actor_id": "a",
+            "scrape_interval_hours": 24,
+            "notify_on_success": False,
+            "notify_on_failure": False,
+            "notify_summary": False,
             "transcribe_provider": "local",
         }],
         "select:connections": lambda kw: (
@@ -390,10 +397,17 @@ def test_describe_cycle_uses_groq_when_configured(
     _add_groq_row(db, settings)
     # Update brand_config to use groq for transcription
     db.routes["select:brand_config"] = lambda kw: [{
-        "brand_id": ACCOUNT, "user_id": USER, "ai_provider": "openrouter", "ai_primary_model": "my-model",
-        "ai_fallback_model": None, "ai_requests_per_minute": 600,
-        "apify_actor_id": "a", "scrape_interval_hours": 24,
-        "notify_on_success": False, "notify_on_failure": False, "notify_summary": False,
+        "brand_id": ACCOUNT,
+        "user_id": USER,
+        "ai_provider": "openrouter",
+        "ai_primary_model": "my-model",
+        "ai_fallback_model": None,
+        "ai_requests_per_minute": 600,
+        "apify_actor_id": "a",
+        "scrape_interval_hours": 24,
+        "notify_on_success": False,
+        "notify_on_failure": False,
+        "notify_summary": False,
         "transcribe_provider": "groq",
     }]
     settings = settings.model_copy(update={"transcribe_provider": "groq"})
@@ -440,10 +454,17 @@ def test_describe_cycle_groq_without_key_falls_back(make_settings) -> None:
     db, settings = make_db(make_settings)
     # Update brand_config to use groq for transcription
     db.routes["select:brand_config"] = lambda kw: [{
-        "brand_id": ACCOUNT, "user_id": USER, "ai_provider": "openrouter", "ai_primary_model": "my-model",
-        "ai_fallback_model": None, "ai_requests_per_minute": 600,
-        "apify_actor_id": "a", "scrape_interval_hours": 24,
-        "notify_on_success": False, "notify_on_failure": False, "notify_summary": False,
+        "brand_id": ACCOUNT,
+        "user_id": USER,
+        "ai_provider": "openrouter",
+        "ai_primary_model": "my-model",
+        "ai_fallback_model": None,
+        "ai_requests_per_minute": 600,
+        "apify_actor_id": "a",
+        "scrape_interval_hours": 24,
+        "notify_on_success": False,
+        "notify_on_failure": False,
+        "notify_summary": False,
         "transcribe_provider": "groq",
     }]
     settings = settings.model_copy(update={"transcribe_provider": "groq"})

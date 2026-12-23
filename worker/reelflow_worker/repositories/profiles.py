@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, Literal, cast
 from uuid import UUID
 
+from ..config import Settings
 from ..models import Account, BrandConfig, Platform, TikTokProfile, UserSettings
 from ..supabase_rest import SupabaseRest, eq
 
@@ -84,9 +85,15 @@ def get_user_settings(db: SupabaseRest, user_id: UUID) -> UserSettings:
     )
 
 
-def get_brand_config(db: SupabaseRest, brand_id: UUID, settings: "Settings") -> BrandConfig:
-    """Per-brand pipeline settings; falls back to defaults from Settings if row doesn't exist."""
-    rows = db.select("brand_config", columns=_BRAND_CONFIG_COLUMNS, filters={"brand_id": eq(brand_id)})
+def get_brand_config(db: SupabaseRest, brand_id: UUID, settings: Settings) -> BrandConfig:
+    """Per-brand pipeline settings; falls back to defaults from Settings
+    if row doesn't exist.
+    """
+    rows = db.select(
+        "brand_config",
+        columns=_BRAND_CONFIG_COLUMNS,
+        filters={"brand_id": eq(brand_id)},
+    )
     if not rows:
         return BrandConfig(
             brand_id=brand_id,

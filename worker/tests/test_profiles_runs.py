@@ -54,13 +54,21 @@ def test_list_accounts_falls_back_when_platforms_missing() -> None:
 
 
 def test_get_brand_config_defaults_when_row_missing() -> None:
-    from reelflow_worker.config import Settings
-    # Valid base64-encoded 32-byte key: "a" * 32 base64 encoded = "YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE="
-    # Actually need 32 bytes = 44 chars base64. Let's use a proper one.
     import base64
+
+    from reelflow_worker.config import Settings
+
+    # Valid base64-encoded 32-byte key: "a" * 32 base64 encoded =
+    # "YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE="
+    # Actually need 32 bytes = 44 chars base64. Let's use a proper one.
     settings = Settings(
         supabase_url="https://test.supabase.co",
-        supabase_service_role_key="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRlc3QiLCJyb2xlIjoic2VydmljZV9yb2xlIiwiaWF0IjoxNjQwOTk1MjAwLCJleHAiOjE5NTY1NzEyMDB9.test",  # valid JWT format
+        supabase_service_role_key=(
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
+            "eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRlc3QiLCJyb2xlIjoi"
+            "c2VydmljZV9yb2xlIiwiaWF0IjoxNjQwOTk1MjAwLCJleHAiOjE5"
+            "NTY1NzEyMDB9.test"
+        ),  # valid JWT format
         encryption_key=base64.b64encode(b"a" * 32).decode(),  # 32 bytes base64 encoded
     )
     db = FakeDb({"select:brand_config": lambda kw: []})
@@ -71,11 +79,18 @@ def test_get_brand_config_defaults_when_row_missing() -> None:
 
 
 def test_get_brand_config_reads_row() -> None:
-    from reelflow_worker.config import Settings
     import base64
+
+    from reelflow_worker.config import Settings
+
     settings = Settings(
         supabase_url="https://test.supabase.co",
-        supabase_service_role_key="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRlc3QiLCJyb2xlIjoic2VydmljZV9yb2xlIiwiaWF0IjoxNjQwOTk1MjAwLCJleHAiOjE5NTY1NzEyMDB9.test",
+        supabase_service_role_key=(
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
+            "eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRlc3QiLCJyb2xlIjoi"
+            "c2VydmljZV9yb2xlIiwiaWF0IjoxNjQwOTk1MjAwLCJleHAiOjE5"
+            "NTY1NzEyMDB9.test"
+        ),
         encryption_key=base64.b64encode(b"a" * 32).decode(),
     )
     db = FakeDb({"select:brand_config": lambda kw: [{

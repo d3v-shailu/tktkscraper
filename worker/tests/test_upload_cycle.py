@@ -45,10 +45,17 @@ def make_db(
     routes = {
         "select:accounts": lambda kw: [dict(ACCOUNT_ROW)],
         "select:brand_config": lambda kw: [{
-            "brand_id": ACCOUNT, "user_id": USER, "ai_provider": "openrouter", "ai_primary_model": None,
-            "ai_fallback_model": None, "ai_requests_per_minute": 20,
-            "apify_actor_id": "a", "scrape_interval_hours": 24,
-            "notify_on_success": False, "notify_on_failure": False, "notify_summary": False,
+            "brand_id": ACCOUNT,
+            "user_id": USER,
+            "ai_provider": "openrouter",
+            "ai_primary_model": None,
+            "ai_fallback_model": None,
+            "ai_requests_per_minute": 20,
+            "apify_actor_id": "a",
+            "scrape_interval_hours": 24,
+            "notify_on_success": False,
+            "notify_on_failure": False,
+            "notify_summary": False,
             "transcribe_provider": "local",
         }],
         "select:connections": lambda kw: [

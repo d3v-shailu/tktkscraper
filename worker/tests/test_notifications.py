@@ -165,11 +165,19 @@ def test_pass_summary_only_when_activity_and_flag(make_settings) -> None:
     send_pass_summary(notifier, db, make_settings(), {"scrape": {"videos_new": 3}})
     assert SENT == []
 
-    db.routes["select:brand_config"] = lambda kw: [{"brand_id": ACCOUNT, "user_id": USER, "notify_summary": True}]
+    db.routes["select:brand_config"] = lambda kw: [
+        {"brand_id": ACCOUNT, "user_id": USER, "notify_summary": True}
+    ]
     send_pass_summary(
-        notifier, db, make_settings(),
-        {"scrape": {"videos_new": 2}, "describe": {"described": 2},
-         "upload": {"uploaded": 1, "failed": 1}, "connections": {"failed": 0}},
+        notifier,
+        db,
+        make_settings(),
+        {
+            "scrape": {"videos_new": 2},
+            "describe": {"described": 2},
+            "upload": {"uploaded": 1, "failed": 1},
+            "connections": {"failed": 0},
+        },
     )
     assert len(SENT) == 1 and "2 new video" in SENT[0][2]
 
@@ -179,15 +187,24 @@ def test_pass_summary_survives_db_errors(make_settings) -> None:
     notifier = make_notifier(make_settings, _sender_ok)
     db = notifier._connections._db  # noqa: SLF001
     db.routes["select:accounts"] = lambda kw: [{
-        "id": ACCOUNT, "user_id": USER, "name": "Brand", "timezone": "UTC",
-        "videos_per_day": 2, "posting_times": [], "enabled_platforms": ["youtube"],
-        "queue_mode": "newest_first", "max_attempts": 5, "paused": False,
+        "id": ACCOUNT,
+        "user_id": USER,
+        "name": "Brand",
+        "timezone": "UTC",
+        "videos_per_day": 2,
+        "posting_times": [],
+        "enabled_platforms": ["youtube"],
+        "queue_mode": "newest_first",
+        "max_attempts": 5,
+        "paused": False,
     }]
     db.routes["select:connections"] = lambda kw: [{"user_id": USER}]
     db.routes["select:brand_config"] = lambda kw: [
         {"brand_id": ACCOUNT, "user_id": USER, "notify_summary": False}
     ]
-    send_pass_summary(notifier, db, make_settings(), {"scrape": {"videos_new": 1}})  # must not raise
+    send_pass_summary(
+        notifier, db, make_settings(), {"scrape": {"videos_new": 1}}
+    )  # must not raise
 
 
 @pytest.mark.parametrize("kind", ["youtube", "apify"])

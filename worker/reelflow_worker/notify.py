@@ -17,7 +17,7 @@ from .crypto import Cipher
 from .models import Account, BrandConfig, ConnectionSecret, TikTokProfile
 from .repositories.connections import ConnectionRepository
 from .repositories.logs import ActivityLog
-from .supabase_rest import SupabaseRest, eq
+from .supabase_rest import SupabaseRest
 
 log = logging.getLogger(__name__)
 
@@ -83,7 +83,11 @@ class Notifier:
                 delivered += 1
             except Exception as exc:  # noqa: BLE001 - notifications never break a cycle
                 self._logs.write(
-                    user_id, "warn", "notifier", f"telegram send failed: {exc}", account_id=account_id
+                    user_id,
+                    "warn",
+                    "notifier",
+                    f"telegram send failed: {exc}",
+                    account_id=account_id,
                 )
         return delivered
 
@@ -158,8 +162,12 @@ def send_pass_summary(
 
         notifier.send(
             account.user_id,
-            "📋 VELTRIX run for “{name}”: {new} new video(s), {described} described, {uploaded} uploaded, "
-            "{failed} upload failure(s), {conn} connection(s) failed their check.".format(
+            (
+                "📋 VELTRIX run for “{name}”: {new} new video(s), "
+                "{described} described, {uploaded} uploaded, "
+                "{failed} upload failure(s), {conn} connection(s) "
+                "failed their check."
+            ).format(
                 name=account.name,
                 new=scrape.get("videos_new", 0),
                 described=totals.get("describe", {}).get("described", 0),

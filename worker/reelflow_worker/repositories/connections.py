@@ -35,10 +35,12 @@ class ConnectionRepository:
         account_id: UUID,
         only_connected: bool = True,
     ) -> list[ConnectionSecret]:
-        """All matching credentials for a specific brand (account), best first (priority desc, oldest first).
+        """All matching credentials for a specific brand (account),
+        best first (priority desc, oldest first).
 
-        ALL connections now require an account_id (per-brand). Credentials that cannot
-        be decrypted are marked 'error' and skipped, so one bad row never stops the worker.
+        ALL connections now require an account_id (per-brand).
+        Credentials that cannot be decrypted are marked 'error'
+        and skipped, so one bad row never stops the worker.
         """
         filters = {
             "user_id": eq(user_id),
