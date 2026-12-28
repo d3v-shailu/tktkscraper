@@ -18,17 +18,17 @@
  */
 export const brandColors = {
   primary: {
-    50: '#fef7f7',
-    100: '#fdeaea',
-    200: '#fbd5d5',
-    300: '#f7b1b1',
-    400: '#f28787',
-    500: '#f04460',  // Main brand color
-    600: '#d4143d',  // Hover/active
-    700: '#b81034',
-    800: '#9b102d',
-    900: '#82132a',
-    950: '#480512',
+    50: '#f5f8f7',
+    100: '#ddf7f0',
+    200: '#bdeee3',
+    300: '#99e6d7',
+    400: '#5ed8c4',
+    500: '#007f73',  // Main brand color
+    600: '#00695f',  // Hover/active
+    700: '#14524a',
+    800: '#0e3b36',
+    900: '#0b1413',
+    950: '#08231e',
   },
   secondary: {
     50: '#eff6ff',
@@ -105,7 +105,7 @@ export const lunarTheme = {
   // Borders
   border: '#1e2d42',
   borderHover: '#2a3d57',
-  borderFocus: '#f04460',
+  borderFocus: '#007f73',
 
   // Text
   text: '#f8fafc',
@@ -114,10 +114,10 @@ export const lunarTheme = {
   textInverse: '#060a12',
 
   // Brand
-  primary: '#f04460',
-  primaryHover: '#d4143d',
-  primaryLight: '#f7b1b1',
-  primaryMuted: 'rgba(240, 68, 96, 0.15)',
+  primary: '#007f73',
+  primaryHover: '#00695f',
+  primaryLight: '#99e6d7',
+  primaryMuted: 'rgba(0, 127, 115, 0.1)',
 
   secondary: '#60a5fa',
   secondaryHover: '#3b82f6',
@@ -148,7 +148,7 @@ export const lunarTheme = {
   inputFocusBg: '#101a2c',
 
   // Buttons
-  btnPrimaryBg: 'linear-gradient(135deg, #f04460 0%, #d4143d 100%)',
+  btnPrimaryBg: 'linear-gradient(135deg, #007f73 0%, #00695f 100%)',
   btnPrimaryHover: 'linear-gradient(135deg, #ff5a76 0%, #e8244d 100%)',
   btnSecondaryBg: 'rgba(255, 255, 255, 0.04)',
   btnSecondaryHover: 'rgba(255, 255, 255, 0.08)',
@@ -170,10 +170,10 @@ export const lunarTheme = {
   scrollbarTrack: 'transparent',
 
   // Selection
-  selection: 'rgba(240, 68, 96, 0.25)',
+  selection: 'rgba(0, 127, 115, 0.16)',
 
   // Focus ring
-  focusRing: 'rgba(240, 68, 96, 0.3)',
+  focusRing: 'rgba(0, 127, 115, 0.24)',
 } as const;
 
 /**
@@ -192,17 +192,17 @@ export const solarTheme = {
 
   border: '#e2e8f0',
   borderHover: '#cbd5e1',
-  borderFocus: '#d4143d',
+  borderFocus: '#00695f',
 
   text: '#0f172a',
   textMuted: '#64748b',
   textSubtle: '#94a3b8',
   textInverse: '#ffffff',
 
-  primary: '#d4143d',
-  primaryHover: '#b81034',
+  primary: '#00695f',
+  primaryHover: '#14524a',
   primaryLight: '#fecaca',
-  primaryMuted: 'rgba(212, 20, 61, 0.1)',
+  primaryMuted: 'rgba(0, 127, 115, 0.1)',
 
   secondary: '#2563eb',
   secondaryHover: '#1d4ed8',
@@ -230,7 +230,7 @@ export const solarTheme = {
   inputHoverBg: '#f8fafc',
   inputFocusBg: '#ffffff',
 
-  btnPrimaryBg: 'linear-gradient(135deg, #d4143d 0%, #b81034 100%)',
+  btnPrimaryBg: 'linear-gradient(135deg, #00695f 0%, #14524a 100%)',
   btnPrimaryHover: 'linear-gradient(135deg, #e8244d 0%, #c81038 100%)',
   btnSecondaryBg: '#f1f5f9',
   btnSecondaryHover: '#e2e8f0',
@@ -248,9 +248,9 @@ export const solarTheme = {
   scrollbarThumb: 'rgba(148, 163, 184, 0.4)',
   scrollbarTrack: 'transparent',
 
-  selection: 'rgba(212, 20, 61, 0.15)',
+  selection: 'rgba(0, 127, 115, 0.16)',
 
-  focusRing: 'rgba(212, 20, 61, 0.25)',
+  focusRing: 'rgba(0, 127, 115, 0.24)',
 } as const;
 
 export type ThemeColors = typeof lunarTheme;
@@ -511,8 +511,8 @@ export const shadows = {
   glassHover: '0 12px 40px rgba(0, 0, 0, 0.4)',
 
   // Colored shadows
-  primary: '0 6px 20px rgba(212, 20, 61, 0.28)',
-  primaryHover: '0 8px 26px rgba(212, 20, 61, 0.38)',
+  primary: '0 6px 20px rgba(0, 127, 115, 0.14)',
+  primaryHover: '0 8px 26px rgba(0, 127, 115, 0.2)',
   secondary: '0 6px 20px rgba(37, 99, 235, 0.22)',
   success: '0 6px 20px rgba(22, 163, 74, 0.25)',
   error: '0 6px 20px rgba(220, 38, 38, 0.25)',
@@ -523,8 +523,8 @@ export const shadows = {
   insetStrong: 'inset 0 1px 0 rgba(255, 255, 255, 0.15)',
 
   // Focus rings
-  focus: '0 0 0 3px rgba(240, 68, 96, 0.3)',
-  focusLight: '0 0 0 3px rgba(212, 20, 61, 0.2)',
+  focus: '0 0 0 3px rgba(0, 127, 115, 0.24)',
+  focusLight: '0 0 0 3px rgba(0, 127, 115, 0.2)',
 } as const;
 
 // ============================================================================

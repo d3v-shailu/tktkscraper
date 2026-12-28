@@ -7,7 +7,7 @@ import { useMemo } from "react";
 const PLATFORM_COLORS: Record<string, string> = {
   youtube: "var(--color-error, #f87171)",
   instagram: "var(--color-secondary, #60a5fa)",
-  facebook: "var(--color-primary, #f04460)",
+  facebook: "var(--color-primary, #007f73)",
   tiktok: "var(--color-text, #f8fafc)",
 };
 

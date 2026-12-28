@@ -30,8 +30,8 @@ const HeroScene = dynamic(() => import("@/components/ui/hero-scene"), {
 import type { SceneColors } from "@/components/ui/hero-scene";
 
 const SCENE_COLORS: Record<"lunar" | "solar", SceneColors> = {
-  lunar: { accent: "#f04460", accent2: "#d4143d", accent3: "#60a5fa" },
-  solar: { accent: "#d4143d", accent2: "#b81034", accent3: "#2563eb" },
+  lunar: { accent: "#5ed8c4", accent2: "#3fb09c", accent3: "#99e6d7" },
+  solar: { accent: "#007f73", accent2: "#00695f", accent3: "#99e6d7" },
 };
 
 const rise = {
@@ -215,7 +215,7 @@ function LiveStats() {
 
 export default function Landing({ loggedIn }: { loggedIn: boolean }) {
   const reduce = useReducedMotion();
-  const { mode } = useTheme();
+  const { resolvedMode } = useTheme();
   return (
     <main className="relative min-h-dvh overflow-hidden">
       <ScrollProgress />
@@ -255,7 +255,7 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
           aria-hidden
           className="pointer-events-none absolute inset-0 -z-[1] opacity-50 [mask-image:radial-gradient(ellipse_70%_60%_at_60%_30%,black,transparent)]"
         >
-          <HeroScene colors={SCENE_COLORS[mode]} />
+          <HeroScene colors={SCENE_COLORS[resolvedMode]} />
         </div>
 
         <div className="grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr]">

@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 /** Sets the saved theme before first paint to avoid a flash of the wrong mode. */
-const themeBootstrap = `(function(){try{var t=localStorage.getItem("reelflow-theme");if(t==="solar"||t==="lunar")document.documentElement.dataset.theme=t;else document.documentElement.dataset.theme="lunar";}catch(e){document.documentElement.dataset.theme="lunar"}})();`;
+const themeBootstrap = `(function(){try{var t=localStorage.getItem("reelflow-theme");var m=window.matchMedia("(prefers-color-scheme: dark)");document.documentElement.dataset.theme=t==="solar"||t==="lunar"?t:(m.matches?"lunar":"solar");}catch(e){document.documentElement.dataset.theme="lunar"}})();`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
