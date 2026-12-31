@@ -334,8 +334,8 @@ do $$ begin
   assert (select count(*) from public.video_platform_status s where not exists (select 1 from public.videos v where v.id = s.video_id)) = 0;
   delete from public.tiktok_profiles where id = 'ca000000-0000-0000-0000-000000000001';
   assert (select count(*) from public.videos where tiktok_video_id = 'tt-9' and tiktok_profile_id is null) = 1, 'deleting a profile keeps its videos';
-  assert (select value from public.app_meta where key = 'schema_version') = '20',
-         'schema version matches the last applied migration (0020)';
+  assert (select value from public.app_meta where key = 'schema_version') = '22',
+         'schema version matches the last applied migration (0022)';
 end $$;
 
 select 'ALL DB TESTS PASSED' as result;

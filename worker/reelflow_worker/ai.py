@@ -287,9 +287,13 @@ def parse_clip_suggestions(
     for item in raw_items:
         if not isinstance(item, dict):
             continue
+        raw_start = item.get("start")
+        raw_end = item.get("end")
+        if raw_start is None or raw_end is None:
+            continue
         try:
-            start = float(item.get("start"))
-            end = float(item.get("end"))
+            start = float(raw_start)
+            end = float(raw_end)
         except (TypeError, ValueError):
             continue
         start = max(0.0, min(start, duration))
