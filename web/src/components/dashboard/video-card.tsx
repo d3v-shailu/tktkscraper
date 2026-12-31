@@ -7,6 +7,7 @@ import { ConfirmButton } from "@/components/ui/confirm-button";
 import { StatusChip } from "@/components/ui/badge";
 import { Input } from "@/components/ui/controls";
 import { timeAgo, truncate } from "@/lib/format";
+import { transformCloudinaryUrl } from "@/lib/cloudinary-url";
 
 export interface Vps {
   status: string;
@@ -38,10 +39,24 @@ const PLATFORM_LABEL: Record<string, string> = {
   tiktok: "TikTok",
 };
 
-/** Cover image with a graceful gradient fallback when the URL is missing/dead. */
-export function Thumbnail({ src, alt }: { src?: string | null; alt: string }) {
+/** Cover image with a graceful gradient fallback when the URL is missing/dead.
+ *
+ *  Cloudinary URLs are requested pre-sized + auto-formatted (WebP/AVIF) so a
+ *  phone downloads a few KB per card instead of a full-resolution original. */
+export function Thumbnail({
+  src,
+  alt,
+  width = 320,
+  height,
+}: {
+  src?: string | null;
+  alt: string;
+  width?: number;
+  height?: number;
+}) {
   const [failed, setFailed] = useState(false);
-  if (!src || failed) {
+  const url = transformCloudinaryUrl(src, { width, height });
+  if (!url || failed) {
     return (
       <div
         aria-hidden
@@ -52,11 +67,14 @@ export function Thumbnail({ src, alt }: { src?: string | null; alt: string }) {
     );
   }
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- remote Apify CDN URLs, no optimizer config
+    // eslint-disable-next-line @next/next/no-img-element -- remote CDN URLs, no optimizer config
     <img
-      src={src}
+      src={url}
       alt={alt}
       loading="lazy"
+      decoding="async"
+      width={width}
+      height={height}
       onError={() => setFailed(true)}
       className="h-full w-full object-cover"
     />
@@ -157,13 +175,13 @@ export function VideoCard({
           type="checkbox"
           checked={selected}
           onChange={toggleSelected}
-          className="h-4 w-4 accent-[var(--color-accent)]"
+          className="h-4 w-4 accent-[var(--accent)]"
         />
       </label>
 
       {/* thumbnail */}
       <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border border-border/60 sm:h-24 sm:w-40">
-        <Thumbnail src={video.thumbnail_url} alt="" />
+        <Thumbnail src={video.thumbnail_url} alt="" width={320} height={180} />
         <span className="absolute bottom-1 left-1 rounded-md bg-black/60 px-1.5 py-0.5 font-mono text-[10px] text-white">
           #{rank}
         </span>

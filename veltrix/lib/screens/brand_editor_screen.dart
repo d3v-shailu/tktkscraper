@@ -47,6 +47,10 @@ class _BrandEditorScreenState extends State<BrandEditorScreen> {
   bool _saving = false;
   bool _deleting = false;
 
+  String _logoUrl = '';
+  String _brandImageUrl = '';
+  bool _savingVisuals = false;
+
   List<BrandProfile> _profiles = const [];
   bool _profilesLoading = false;
 
@@ -81,6 +85,8 @@ class _BrandEditorScreenState extends State<BrandEditorScreen> {
           ..addAll(brand.enabledPlatforms);
         _queueMode = brand.queueMode;
         _paused = brand.paused;
+        _logoUrl = brand.logoUrl;
+        _brandImageUrl = brand.brandImageUrl;
         _loading = false;
       });
       _loadProfiles();
@@ -235,6 +241,8 @@ class _BrandEditorScreenState extends State<BrandEditorScreen> {
           enabledPlatforms: draft.enabledPlatforms,
           queueMode: _queueMode,
           paused: _paused,
+          logoUrl: _logoUrl,
+          brandImageUrl: _brandImageUrl,
         );
         _times = times;
         _slug = effectiveSlug;
@@ -278,6 +286,121 @@ class _BrandEditorScreenState extends State<BrandEditorScreen> {
         friendlyError(error, 'Could not delete this brand.'),
         tone: ToastTone.error,
       );
+    }
+  }
+
+  Future<void> _saveVisuals() async {
+    if (_savingVisuals || _isNew) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _savingVisuals = true);
+    try {
+      await context.app.brands.setBrandImage(
+        widget.brandId!,
+        logoUrl: _logoUrl,
+        brandImageUrl: _brandImageUrl,
+      );
+      if (!mounted) return;
+      setState(() {
+        _brand = _brand?.copyWith(
+          logoUrl: _logoUrl.trim(),
+          brandImageUrl: _brandImageUrl.trim(),
+        );
+      });
+      AppToast.show(context, 'Visuals saved.', tone: ToastTone.success);
+    } catch (error) {
+      if (!mounted) return;
+      AppToast.show(
+        context,
+        friendlyError(error, 'Could not save the visuals.'),
+        tone: ToastTone.error,
+      );
+    } finally {
+      if (mounted) setState(() => _savingVisuals = false);
+    }
+  }
+
+  Future<void> _editAvatar(BrandProfile profile) async {
+    var value = profile.avatarUrl;
+    final saved = await showGlassSheet<bool>(
+      context: context,
+      title: 'Profile avatar',
+      subtitle: 'Paste a Cloudinary or CDN image URL. The worker uploads and transforms it.',
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          final c = ctx.c;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  LetterTile(
+                    name: profile.username,
+                    size: 52,
+                    circle: true,
+                    imageUrl: value,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      '@${profile.username}',
+                      style: context.tt.titleMedium?.copyWith(fontSize: 14),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Sp.m),
+              AppTextField(
+                value: value,
+                onChanged: (v) => setSheet(() => value = v),
+                placeholder: 'https://res.cloudinary.com/.../avatar.jpg',
+                prefixIcon: Icons.image_outlined,
+              ),
+              const SizedBox(height: Sp.m),
+              PrimaryButton(
+                label: 'Save avatar',
+                onPressed: () async {
+                  try {
+                    await context.app.brands.setProfileAvatar(profile.id, value);
+                    if (!ctx.mounted) return;
+                    Navigator.of(ctx).pop(true);
+                  } catch (error) {
+                    if (!ctx.mounted) return;
+                    AppToast.show(
+                      ctx,
+                      friendlyError(error, 'Could not save the avatar.'),
+                      tone: ToastTone.error,
+                    );
+                  }
+                },
+              ),
+              const SizedBox(height: 6),
+              TextButton(
+                onPressed: () => setSheet(() => value = ''),
+                child: Text(
+                  'Clear avatar URL',
+                  style: TextStyle(
+                    color: c.muted,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: 'Manrope',
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (saved == true && mounted) {
+      setState(() {
+        _profiles = [
+          for (final p in _profiles)
+            p.id == profile.id
+                ? p.copyWith(avatarUrl: value.trim())
+                : p,
+        ];
+      });
+      AppToast.show(context, 'Avatar saved.', tone: ToastTone.success);
     }
   }
 
@@ -353,7 +476,7 @@ class _BrandEditorScreenState extends State<BrandEditorScreen> {
           DetailHero(title: heroTitle, subtitle: heroSubtitle),
           Expanded(
             child: _loading
-                ? Center(child: CircularProgressIndicator(color: c.accent))
+                ? Center(child: CircularProgressIndicator(color: c.goldInk))
                 : _loadError.isNotEmpty && _brand == null
                     ? Center(child: ErrorRetry(message: _loadError, onRetry: _load))
                     : PageWidth(
@@ -420,6 +543,72 @@ class _BrandEditorScreenState extends State<BrandEditorScreen> {
                                 ),
                               ],
                             ),
+                            // Visuals (logo / banner from Cloudinary or CDN).
+                            if (!_isNew)
+                              _SectionCard(
+                                title: 'Visuals',
+                                icon: Icons.image_rounded,
+                                children: [
+                                  Row(
+                                    children: [
+                                      LetterTile(
+                                        name: _name,
+                                        size: 54,
+                                        imageUrl: _logoUrl,
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(
+                                          'Brand logo, banner image and profile avatars come from Cloudinary URLs (or any CDN). Transforms keep downloads small.',
+                                          style: context.support.copyWith(color: c.muted, height: 1.4),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: Sp.m),
+                                  AppField(
+                                    label: 'Logo image URL',
+                                    hint: 'Square PNG/JPG/WebP — shown on brand cards.',
+                                    child: AppTextField(
+                                      value: _logoUrl,
+                                      onChanged: (v) => setState(() => _logoUrl = v),
+                                      placeholder: 'https://res.cloudinary.com/.../logo.png',
+                                      prefixIcon: Icons.image_outlined,
+                                    ),
+                                  ),
+                                  const SizedBox(height: Sp.l),
+                                  AppField(
+                                    label: 'Banner image URL',
+                                    hint: 'Wide 16:9 image for the brand hero.',
+                                    child: AppTextField(
+                                      value: _brandImageUrl,
+                                      onChanged: (v) => setState(() => _brandImageUrl = v),
+                                      placeholder: 'https://res.cloudinary.com/.../banner.jpg',
+                                      prefixIcon: Icons.photo_outlined,
+                                    ),
+                                  ),
+                                  const SizedBox(height: Sp.s),
+                                  if (_brandImageUrl.trim().isNotEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.only(bottom: Sp.m),
+                                      child: AppThumb(
+                                        url: _brandImageUrl,
+                                        height: 110,
+                                        radius: Rd.m,
+                                        fallbackIcon: Icons.image_outlined,
+                                      ),
+                                    ),
+                                  Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: GhostButton(
+                                      label: _savingVisuals ? 'Saving…' : 'Save visuals',
+                                      icon: Icons.check_rounded,
+                                      dense: true,
+                                      onPressed: _savingVisuals ? null : _saveVisuals,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             // Timezone.
                             _SectionCard(
                               title: 'Timezone',
@@ -506,7 +695,7 @@ class _BrandEditorScreenState extends State<BrandEditorScreen> {
                                 const SizedBox(height: Sp.m),
                                 MeterBar(
                                   value: _videosPerDay / 6,
-                                  color: c.accent,
+                                  color: c.gold,
                                   height: 6,
                                 ),
                                 const SizedBox(height: Sp.l),
@@ -712,6 +901,7 @@ class _BrandEditorScreenState extends State<BrandEditorScreen> {
                                             profile: _profiles[i],
                                             onToggle: (v) => _toggleProfile(_profiles[i], v),
                                             onRemove: () => _removeProfile(_profiles[i]),
+                                            onEditAvatar: () => _editAvatar(_profiles[i]),
                                           ),
                                         ],
                                       ],
@@ -732,7 +922,7 @@ class _BrandEditorScreenState extends State<BrandEditorScreen> {
                               label: _isNew ? 'Create brand' : 'Save changes',
                               busy: _saving,
                               onPressed: _save,
-                              icon: Icon(Icons.check_rounded, size: 18, color: c.onAccent),
+                              icon: Icon(Icons.check_rounded, size: 18, color: c.onGold),
                             ),
                             // Delete.
                             if (!_isNew) ...[
@@ -819,7 +1009,7 @@ class _SectionCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                IconTile(icon: icon, color: c.accent, size: 30, radius: 9, iconSize: 15),
+                IconTile(icon: icon, color: c.goldInk, size: 30, radius: 9, iconSize: 15),
                 const SizedBox(width: 9),
                 Expanded(
                   child: Text(
@@ -852,14 +1042,14 @@ class _TimeChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.only(left: 11, right: 4, top: 4, bottom: 4),
       decoration: BoxDecoration(
-        color: c.accent.withValues(alpha: 0.1),
+        color: c.goldSoft,
         borderRadius: BorderRadius.circular(Rd.pill),
-        border: Border.all(color: c.accent.withValues(alpha: 0.3)),
+        border: Border.all(color: c.gold.withValues(alpha: 0.35)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.schedule_rounded, size: 13, color: c.accent),
+          Icon(Icons.schedule_rounded, size: 13, color: c.goldInk),
           const SizedBox(width: 5),
           Text(
             time,
@@ -880,7 +1070,7 @@ class _TimeChip extends StatelessWidget {
               haptic: true,
               child: Padding(
                 padding: const EdgeInsets.all(4),
-                child: Icon(Icons.close_rounded, size: 13, color: c.accent),
+                child: Icon(Icons.close_rounded, size: 13, color: c.goldInk),
               ),
             ),
           ),
@@ -891,10 +1081,16 @@ class _TimeChip extends StatelessWidget {
 }
 
 class _ProfileRow extends StatelessWidget {
-  const _ProfileRow({required this.profile, required this.onToggle, required this.onRemove});
+  const _ProfileRow({
+    required this.profile,
+    required this.onToggle,
+    required this.onRemove,
+    required this.onEditAvatar,
+  });
   final BrandProfile profile;
   final ValueChanged<bool> onToggle;
   final VoidCallback onRemove;
+  final VoidCallback onEditAvatar;
 
   @override
   Widget build(BuildContext context) {
@@ -906,7 +1102,21 @@ class _ProfileRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          LetterTile(name: profile.username, size: 36),
+          Semantics(
+            button: true,
+            label: 'Edit avatar for @${profile.username}',
+            child: PressableScale(
+              onTap: onEditAvatar,
+              scale: 0.9,
+              haptic: true,
+              child: LetterTile(
+                name: profile.username,
+                size: 36,
+                circle: true,
+                imageUrl: profile.avatarUrl,
+              ),
+            ),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -946,8 +1156,8 @@ class _ProfileRow extends StatelessWidget {
               child: Switch(
                 value: profile.active,
                 onChanged: onToggle,
-                activeTrackColor: c.accent,
-                activeThumbColor: c.onAccent,
+                activeTrackColor: c.gold,
+                activeThumbColor: c.onGold,
                 inactiveTrackColor: c.surface3,
                 inactiveThumbColor: c.muted,
                 trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
@@ -1038,7 +1248,7 @@ class _TimezonePickerState extends State<_TimezonePicker> {
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
                 margin: const EdgeInsets.only(bottom: 3),
                 decoration: BoxDecoration(
-                  color: selected ? c.accent.withValues(alpha: 0.1) : Colors.transparent,
+                  color: selected ? c.goldSoft : Colors.transparent,
                   borderRadius: BorderRadius.circular(Rd.xs),
                 ),
                 child: Row(
@@ -1046,21 +1256,21 @@ class _TimezonePickerState extends State<_TimezonePicker> {
                     Icon(
                       Icons.public_rounded,
                       size: 15,
-                      color: selected ? c.accent : c.muted,
+                      color: selected ? c.goldInk : c.muted,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         tz,
                         style: TextStyle(
-                          color: selected ? c.accent : c.text,
+                          color: selected ? c.goldInk : c.text,
                           fontSize: 13.5,
                           fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                           fontFamily: 'Manrope',
                         ),
                       ),
                     ),
-                    if (selected) Icon(Icons.check_rounded, size: 17, color: c.accent),
+                    if (selected) Icon(Icons.check_rounded, size: 17, color: c.goldInk),
                   ],
                 ),
               ),
@@ -1193,7 +1403,7 @@ class _AddProfileSheetState extends State<_AddProfileSheet> {
           label: 'Add profile',
           busy: _busy,
           onPressed: _submit,
-          icon: Icon(Icons.add_rounded, size: 18, color: c.onAccent),
+          icon: Icon(Icons.add_rounded, size: 18, color: c.onGold),
         ),
       ],
     );

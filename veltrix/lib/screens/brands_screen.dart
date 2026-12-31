@@ -125,7 +125,7 @@ class _BrandsScreenState extends State<BrandsScreen> {
             child: PageWidth(
               child: RefreshIndicator(
                 onRefresh: _load,
-                color: c.accent,
+                color: c.goldInk,
                 backgroundColor: c.surface,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
@@ -193,7 +193,7 @@ class _BrandsScreenState extends State<BrandsScreen> {
                             PrimaryButton(
                               label: 'Create brand',
                               expand: false,
-                              icon: Icon(Icons.add_rounded, size: 18, color: c.onAccent),
+                              icon: Icon(Icons.add_rounded, size: 18, color: c.onGold),
                               onPressed: () => _openEditor(),
                             ),
                           ],
@@ -255,7 +255,7 @@ class _NewBrandButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(Rd.pill),
           boxShadow: [
             BoxShadow(
-              color: c.accent.withValues(alpha: 0.3),
+              color: c.gold.withValues(alpha: 0.34),
               blurRadius: 12,
               offset: const Offset(0, 5),
             ),
@@ -264,12 +264,12 @@ class _NewBrandButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.add_rounded, size: 16, color: c.onAccent),
+            Icon(Icons.add_rounded, size: 16, color: c.onGold),
             const SizedBox(width: 4),
             Text(
               'New brand',
               style: TextStyle(
-                color: c.onAccent,
+                color: c.onGold,
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 fontFamily: 'Manrope',
@@ -310,7 +310,7 @@ class _BrandCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              LetterTile(name: brand.name, size: 44),
+              LetterTile(name: brand.name, size: 44, imageUrl: brand.logoUrl),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -428,7 +428,7 @@ class _BrandCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(Icons.schedule_rounded, size: 14, color: c.accent),
+                Icon(Icons.schedule_rounded, size: 14, color: c.goldInk),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -482,7 +482,7 @@ class _BrandCard extends StatelessWidget {
               Expanded(
                 child: MeterBar(
                   value: brand.videosPerDay / 6,
-                  color: paused ? c.warn : c.accent,
+                  color: paused ? c.warn : c.gold,
                   height: 6,
                 ),
               ),

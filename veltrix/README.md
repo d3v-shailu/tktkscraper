@@ -1,8 +1,9 @@
 ﻿# VELTRIX (Flutter)
 
 **Automate. Publish. Amplify.** — the production Flutter app for the VELTRIX
-content automation platform. Monochrome *Graphite* design system, frosted
-five-tab floating navigation, brand splash and smooth motion throughout.
+content automation platform. *Graphite & Gold* design system (graphite
+surfaces with golden orange accents), frosted five-tab floating navigation,
+brand splash and smooth motion throughout.
 
 - **Production mode** — talks to your Supabase project under the signed-in
   user's JWT; every query is scoped by row-level security. No sample data,
@@ -22,7 +23,7 @@ five-tab floating navigation, brand splash and smooth motion throughout.
 | Brands | Brand cards, posting plans, profiles and pause controls |
 | More | Settings (scrape interval, AI writer, theme), Activity log, Connections, About |
 | Navigation | Floating frosted-glass pill: Home · Content · Calendar · Brands · More |
-| Themes | Graphite light / dark (plus follow system), persisted, animated |
+| Themes | Graphite & Gold light / dark (plus follow system), persisted, animated |
 
 ## Toolchain (already installed on this PC)
 
@@ -125,7 +126,7 @@ lib/
   data/                  Supabase REST client, services, helpers
   screens/               all screens (home, content, calendar, brands, more…)
   state/                 AppServices graph + InheritedWidget scope
-  theme/                 Graphite palettes + ThemeController
+  theme/                 Graphite & Gold palettes + ThemeController
   widgets/               shared UI kit (cards, buttons, sheets, animations)
 android/                 Gradle project (com.veltrix.app / "VELTRIX")
 web/                     PWA shell

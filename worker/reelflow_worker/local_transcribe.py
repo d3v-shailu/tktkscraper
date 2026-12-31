@@ -68,3 +68,40 @@ class LocalTranscriber:
         if not text:
             raise TranscribeError("local transcription produced no text")
         return text
+
+    def transcribe_detailed(self, audio_path: str) -> Any:
+        """Word-timestamped transcript (faster-whisper word_timestamps=True)."""
+        from .transcribe import Transcript, TranscriptSegment, TranscriptWord
+
+        model = _load_model(self._model_size)
+        try:
+            segments_iter, _info = model.transcribe(
+                audio_path, vad_filter=True, word_timestamps=True
+            )
+            segments: list[TranscriptSegment] = []
+            words: list[TranscriptWord] = []
+            for part in segments_iter:
+                part_words: list[TranscriptWord] = []
+                for raw in getattr(part, "words", None) or []:
+                    word = str(getattr(raw, "word", "") or "").strip()
+                    start = float(getattr(raw, "start", 0.0) or 0.0)
+                    end = float(getattr(raw, "end", start) or start)
+                    if not word:
+                        continue
+                    item = TranscriptWord(start=max(0.0, start), end=max(start, end), word=word)
+                    part_words.append(item)
+                    words.append(item)
+                segments.append(
+                    TranscriptSegment(
+                        start=max(0.0, float(getattr(part, "start", 0.0) or 0.0)),
+                        end=max(0.0, float(getattr(part, "end", 0.0) or 0.0)),
+                        text=str(getattr(part, "text", "") or "").strip(),
+                        words=tuple(part_words),
+                    )
+                )
+        except Exception as exc:  # faster-whisper raises lazily while iterating
+            raise TranscribeError(f"local transcription failed: {exc}") from exc
+        text = " ".join(seg.text for seg in segments).strip()
+        if not text:
+            raise TranscribeError("local transcription produced no text")
+        return Transcript(text=text, segments=tuple(segments), words=tuple(words))

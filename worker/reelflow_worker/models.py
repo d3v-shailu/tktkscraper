@@ -138,6 +138,22 @@ class GeneratedMeta:
 
 
 @dataclass(frozen=True)
+class ClipSuggestion:
+    """One highlight chosen by the AI (or the offline heuristic) inside a source video."""
+
+    start: float
+    end: float
+    title: str
+    description: str = ""
+    hook: str = ""
+    score: int = 50
+
+    @property
+    def duration(self) -> float:
+        return max(0.0, self.end - self.start)
+
+
+@dataclass(frozen=True)
 class DownloadedVideo:
     path: str
     size_bytes: int

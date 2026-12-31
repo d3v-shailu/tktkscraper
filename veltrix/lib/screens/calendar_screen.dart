@@ -129,7 +129,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             child: PageWidth(
               child: RefreshIndicator(
                 onRefresh: () => _load(silent: true),
-                color: c.accent,
+                color: c.goldInk,
                 backgroundColor: c.surface,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
@@ -253,7 +253,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              _LegendDot(color: c.accent, label: 'Published'),
+                              _LegendDot(color: c.gold, label: 'Published'),
                               const SizedBox(width: 14),
                               _LegendDot(color: c.err, label: 'Failed'),
                               const SizedBox(width: 14),
@@ -409,7 +409,7 @@ class _MonthGrid extends StatelessWidget {
                     if (isSelected) {
                       fill = null;
                     } else if (bucket != null && bucket.published > 0) {
-                      fill = c.accent.withValues(alpha: intensity.toDouble());
+                      fill = c.gold.withValues(alpha: intensity.toDouble());
                     } else if (bucket != null && bucket.failed > 0) {
                       fill = c.err.withValues(alpha: 0.12);
                     }
@@ -442,7 +442,7 @@ class _MonthGrid extends StatelessWidget {
                               boxShadow: isSelected
                                   ? [
                                       BoxShadow(
-                                        color: c.accent.withValues(alpha: 0.35),
+                                        color: c.gold.withValues(alpha: 0.38),
                                         blurRadius: 12,
                                         offset: const Offset(0, 5),
                                       ),
@@ -455,7 +455,7 @@ class _MonthGrid extends StatelessWidget {
                                 Text(
                                   '$dayNumber',
                                   style: TextStyle(
-                                    color: isSelected ? c.onAccent : c.text,
+                                    color: isSelected ? c.onGold : c.text,
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w800,
                                     fontFamily: 'Manrope',
@@ -476,7 +476,7 @@ class _MonthGrid extends StatelessWidget {
                                                 width: 5,
                                                 height: 5,
                                                 decoration: BoxDecoration(
-                                                  color: isSelected ? c.onAccent : c.ok,
+                                                  color: isSelected ? c.onGold : c.ok,
                                                   shape: BoxShape.circle,
                                                 ),
                                               ),
@@ -484,7 +484,7 @@ class _MonthGrid extends StatelessWidget {
                                               Text(
                                                 '${bucket.published}',
                                                 style: TextStyle(
-                                                  color: isSelected ? c.onAccent : c.ok,
+                                                  color: isSelected ? c.onGold : c.ok,
                                                   fontSize: 9.5,
                                                   fontWeight: FontWeight.w800,
                                                   fontFamily: 'Manrope',
@@ -787,7 +787,7 @@ class _RecentRow extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? c.accent.withValues(alpha: 0.08) : Colors.transparent,
+          color: selected ? c.gold.withValues(alpha: 0.1) : Colors.transparent,
           borderRadius: BorderRadius.circular(Rd.s),
         ),
         child: Row(

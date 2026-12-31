@@ -49,6 +49,23 @@ def doctor(settings: Settings) -> int:
     except CryptoError as exc:
         report(False, "encryption round-trip", str(exc))
 
+    import shutil
+
+    if settings.cloudinary_enabled:
+        report(True, "cloudinary configured", f"folder {settings.cloudinary_folder}")
+    else:
+        print(
+            "  [info] cloudinary not configured - covers keep source URLs and "
+            "clips fall back to Supabase Storage"
+        )
+    if shutil.which("ffmpeg") and shutil.which("ffprobe"):
+        print("  [info] ffmpeg available - Clip Studio rendering enabled")
+    else:
+        print(
+            "  [info] ffmpeg not found - Clip Studio jobs will fail until ffmpeg "
+            "is installed (the Docker image includes it)"
+        )
+
     db = _client(settings)
     try:
         version = check_schema(db)

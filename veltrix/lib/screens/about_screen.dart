@@ -48,12 +48,12 @@ class AboutScreen extends StatelessWidget {
                         Positioned(
                           top: -60,
                           right: -50,
-                          child: DriftOrb(size: 190, color: c.accentCyan, opacity: 0.42, drift: 8),
+                          child: DriftOrb(size: 190, color: c.gold, opacity: 0.45, drift: 8),
                         ),
                         Positioned(
                           bottom: -70,
                           left: -40,
-                          child: DriftOrb(size: 170, color: c.accentBlue, opacity: 0.4, drift: 8),
+                          child: DriftOrb(size: 170, color: c.gold2, opacity: 0.35, drift: 8),
                         ),
                         Padding(
                           padding: const EdgeInsets.all(Sp.l),
@@ -267,7 +267,7 @@ class _StepRow extends StatelessWidget {
           Stack(
             clipBehavior: Clip.none,
             children: [
-              IconTile(icon: icon, color: c.accent, size: 38, radius: 12),
+              IconTile(icon: icon, color: c.goldInk, size: 38, radius: 12),
               Positioned(
                 right: -4,
                 top: -4,
@@ -283,7 +283,7 @@ class _StepRow extends StatelessWidget {
                   child: Text(
                     number,
                     style: TextStyle(
-                      color: c.onAccent,
+                      color: c.onGold,
                       fontSize: 9,
                       fontWeight: FontWeight.w800,
                       fontFamily: 'Manrope',

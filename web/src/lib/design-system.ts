@@ -11,44 +11,44 @@
 // ============================================================================
 
 /**
- * Brand colors - VELTRIX signature palette
- * Primary: Vibrant coral/red for actions and highlights
- * Secondary: Electric blue for secondary actions and data viz
+ * Brand colors - VELTRIX Graphite & Gold palette
+ * Primary: Golden orange for actions and highlights
+ * Secondary: Graphite for neutral actions and data viz
  * Accent: Warm amber for warnings and highlights
  */
 export const brandColors = {
   primary: {
-    50: '#f5f8f7',
-    100: '#ddf7f0',
-    200: '#bdeee3',
-    300: '#99e6d7',
-    400: '#5ed8c4',
-    500: '#007f73',  // Main brand color
-    600: '#00695f',  // Hover/active
-    700: '#14524a',
-    800: '#0e3b36',
-    900: '#0b1413',
-    950: '#08231e',
+    50: '#fffbeb',
+    100: '#fef3c7',
+    200: '#fde68a',
+    300: '#fcd34d',
+    400: '#fbbf24',
+    500: '#f59e0b', // Main brand color
+    600: '#d97706', // Hover/active
+    700: '#b45309',
+    800: '#92400e',
+    900: '#78350f',
+    950: '#451a03',
   },
   secondary: {
-    50: '#eff6ff',
-    100: '#dbeafe',
-    200: '#bfdbfe',
-    300: '#93c5fd',
-    400: '#60a5fa',
-    500: '#3b82f6',
-    600: '#2563eb',
-    700: '#1d4ed8',
-    800: '#1e40af',
-    900: '#1e3a8a',
-    950: '#172554',
+    50: '#fafafa',
+    100: '#f4f4f5',
+    200: '#e4e4e7',
+    300: '#d4d4d8',
+    400: '#a1a1aa',
+    500: '#71717a',
+    600: '#52525b',
+    700: '#3f3f46',
+    800: '#27272a',
+    900: '#18181b',
+    950: '#09090b',
   },
   accent: {
     50: '#fffbeb',
     100: '#fef3c7',
     200: '#fde68a',
     300: '#fcd34d',
-    400: '#fbbf24',
+    400: '#ffb020',
     500: '#f59e0b',
     600: '#d97706',
     700: '#b45309',
@@ -88,169 +88,230 @@ export const brandColors = {
 
 /**
  * Lunar (Dark) theme - default
- * Deep navy/space background with high contrast
+ * Graphite surfaces with golden orange accents (mirrors the Flutter app).
  */
 export const lunarTheme = {
   // Base surfaces
-  bg: '#060a12',
-  bgElevated: '#0b1220',
-  bgOverlay: '#0e1624',
+  bg: '#0a0a0b',
+  bgElevated: '#18181b',
+  bgOverlay: '#1f1f23',
 
   // Surface layers
-  surface: '#0f1726',
-  surfaceElevated: '#141d2e',
-  surfaceHover: '#182235',
-  surfacePressed: '#1c2a40',
+  surface: '#18181b',
+  surface2: '#1f1f23',
+  surface3: '#26262b',
+  surfaceElevated: '#1f1f23',
+  surfaceHover: '#26262b',
+  surfacePressed: '#2e2e34',
 
   // Borders
-  border: '#1e2d42',
-  borderHover: '#2a3d57',
-  borderFocus: '#007f73',
+  divider: '#222226',
+  border: '#29292e',
+  borderHover: '#3a3a41',
+  borderFocus: '#ffb020',
 
   // Text
-  text: '#f8fafc',
-  textMuted: '#94a3b8',
-  textSubtle: '#64748b',
-  textInverse: '#060a12',
+  text: '#fafafa',
+  textMuted: '#a1a1aa',
+  textMutedStrong: '#c6c6ce',
+  textSubtle: '#71717a',
+  textInverse: '#1a1205',
 
   // Brand
-  primary: '#007f73',
-  primaryHover: '#00695f',
-  primaryLight: '#99e6d7',
-  primaryMuted: 'rgba(0, 127, 115, 0.1)',
+  gold: '#ffb020',
+  gold2: '#f59e0b',
+  goldInk: '#ffc24b',
+  goldSoft: '#33260f',
+  onGold: '#1a1205',
+  ctaStart: '#ffc233',
+  ctaEnd: '#f59e0b',
 
-  secondary: '#60a5fa',
-  secondaryHover: '#3b82f6',
-  secondaryMuted: 'rgba(96, 165, 250, 0.15)',
+  primary: '#ffb020',
+  primaryHover: '#ffc24b',
+  primaryLight: '#ffc24b',
+  primaryMuted: 'rgba(255, 176, 32, 0.14)',
 
-  accent: '#fbbf24',
-  accentHover: '#f59e0b',
-  accentMuted: 'rgba(251, 191, 36, 0.15)',
+  secondary: '#d4d4d8',
+  secondaryHover: '#fafafa',
+  secondaryMuted: 'rgba(212, 212, 216, 0.12)',
 
-  success: '#34d399',
-  successMuted: 'rgba(52, 211, 153, 0.15)',
+  accent: '#ffc24b',
+  accentHover: '#ffb020',
+  accentMuted: 'rgba(255, 194, 75, 0.16)',
+  accent2: '#d4d4d8',
+  accentViolet: '#62626b',
+  accentBlue: '#7faeec',
+  accentCyan: '#3f3f46',
+  onAccent: '#09090b',
 
-  error: '#f87171',
-  errorMuted: 'rgba(248, 113, 113, 0.15)',
+  ok: '#4ecb98',
+  warn: '#e2a94e',
+  err: '#f2737f',
+  success: '#4ecb98',
+  successMuted: 'rgba(78, 203, 152, 0.15)',
+
+  error: '#f2737f',
+  errorMuted: 'rgba(242, 115, 127, 0.15)',
+
+  // Graphite accents
+  navy: '#26262b',
+  navy2: '#303036',
+  heroStart: '#18181b',
+  heroMid: '#131316',
+  heroEnd: '#0a0a0b',
+  chartTrack: '#232328',
 
   // Glassmorphism
-  glassBg: 'linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015))',
-  glassStrongBg: 'linear-gradient(180deg, rgba(20, 29, 46, 0.9), rgba(14, 22, 38, 0.95))',
+  glassBg: 'linear-gradient(180deg, rgba(31, 31, 35, 0.86), rgba(24, 24, 27, 0.9))',
+  glassStrongBg: 'rgba(24, 24, 27, 0.94)',
   glassBorder: 'rgba(255, 255, 255, 0.08)',
-  glassStrongBorder: 'rgba(255, 255, 255, 0.12)',
-  glassShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
-  glassStrongShadow: '0 16px 48px rgba(0, 0, 0, 0.5)',
+  glassStrongBorder: 'rgba(255, 255, 255, 0.1)',
+  glassShadow: '0 8px 28px rgba(0, 0, 0, 0.28)',
+  glassStrongShadow: '0 14px 38px rgba(0, 0, 0, 0.36)',
   glassInset: 'inset 0 1px 0 rgba(255, 255, 255, 0.06)',
 
   // Inputs
-  inputBg: '#0a111d',
-  inputHoverBg: '#0e1624',
-  inputFocusBg: '#101a2c',
+  inputBg: '#0a0a0b',
+  inputHoverBg: '#18181b',
+  inputFocusBg: '#18181b',
 
   // Buttons
-  btnPrimaryBg: 'linear-gradient(135deg, #007f73 0%, #00695f 100%)',
-  btnPrimaryHover: 'linear-gradient(135deg, #ff5a76 0%, #e8244d 100%)',
-  btnSecondaryBg: 'rgba(255, 255, 255, 0.04)',
-  btnSecondaryHover: 'rgba(255, 255, 255, 0.08)',
+  btnPrimaryBg: 'linear-gradient(180deg, #ffc233 0%, #f59e0b 100%)',
+  btnPrimaryHover: '#ffc24b',
+  btnSecondaryBg: 'rgba(255, 255, 255, 0.05)',
+  btnSecondaryHover: 'rgba(255, 255, 255, 0.09)',
   btnGhostHover: 'rgba(255, 255, 255, 0.06)',
+  btnDangerBg: 'linear-gradient(180deg, #e35b68 0%, #c43d4b 100%)',
+  btnDangerBorder: 'rgba(242, 115, 127, 0.5)',
+  btnDangerShadow: '0 6px 20px rgba(242, 115, 127, 0.22)',
 
   // Status
-  online: '#34d399',
-  offline: '#94a3b8',
-  busy: '#fbbf24',
-  away: '#f87171',
+  online: '#4ecb98',
+  offline: '#71717a',
+  busy: '#ffb020',
+  away: '#f2737f',
 
   // Charts/Visualization
-  chartGrid: 'rgba(255, 255, 255, 0.03)',
-  chartAxis: 'rgba(255, 255, 255, 0.15)',
-  chartTooltip: '#0f1726',
+  chartGrid: 'rgba(255, 255, 255, 0.04)',
+  chartAxis: 'rgba(255, 255, 255, 0.16)',
+  chartTooltip: '#18181b',
 
   // Scrollbar
-  scrollbarThumb: 'rgba(255, 255, 255, 0.15)',
+  scrollbarThumb: 'rgba(255, 255, 255, 0.16)',
   scrollbarTrack: 'transparent',
 
   // Selection
-  selection: 'rgba(0, 127, 115, 0.16)',
+  selection: 'rgba(255, 176, 32, 0.28)',
 
   // Focus ring
-  focusRing: 'rgba(0, 127, 115, 0.24)',
+  focusRing: 'rgba(255, 176, 32, 0.3)',
 } as const;
 
 /**
  * Solar (Light) theme
- * Clean, bright surfaces with deep navy text
+ * Porcelain surfaces with golden orange accents and espresso ink on gold.
  */
 export const solarTheme = {
-  bg: '#f8fafc',
+  bg: '#f5f5f7',
   bgElevated: '#ffffff',
-  bgOverlay: '#f1f5f9',
+  bgOverlay: '#efeff1',
 
   surface: '#ffffff',
+  surface2: '#efeff1',
+  surface3: '#e9e9ec',
   surfaceElevated: '#ffffff',
-  surfaceHover: '#f1f5f9',
-  surfacePressed: '#e2e8f0',
+  surfaceHover: '#f5f5f7',
+  surfacePressed: '#e9e9ec',
 
-  border: '#e2e8f0',
-  borderHover: '#cbd5e1',
-  borderFocus: '#00695f',
+  divider: '#ececee',
+  border: '#e4e4e7',
+  borderHover: '#d4d4d8',
+  borderFocus: '#b45309',
 
-  text: '#0f172a',
-  textMuted: '#64748b',
-  textSubtle: '#94a3b8',
-  textInverse: '#ffffff',
+  text: '#09090b',
+  textMuted: '#62626b',
+  textMutedStrong: '#52525b',
+  textSubtle: '#8e8e96',
+  textInverse: '#1c1204',
 
-  primary: '#00695f',
-  primaryHover: '#14524a',
-  primaryLight: '#fecaca',
-  primaryMuted: 'rgba(0, 127, 115, 0.1)',
+  gold: '#f59e0b',
+  gold2: '#d97706',
+  goldInk: '#b45309',
+  goldSoft: '#fdf1dc',
+  onGold: '#1c1204',
+  ctaStart: '#f7a81b',
+  ctaEnd: '#e37d06',
 
-  secondary: '#2563eb',
-  secondaryHover: '#1d4ed8',
-  secondaryMuted: 'rgba(37, 99, 235, 0.1)',
+  primary: '#f59e0b',
+  primaryHover: '#d97706',
+  primaryLight: '#f7a81b',
+  primaryMuted: 'rgba(245, 158, 11, 0.14)',
 
-  accent: '#d97706',
-  accentHover: '#b45309',
-  accentMuted: 'rgba(217, 119, 6, 0.1)',
+  secondary: '#3f3f46',
+  secondaryHover: '#18181b',
+  secondaryMuted: 'rgba(63, 63, 70, 0.1)',
 
-  success: '#16a34a',
-  successMuted: 'rgba(22, 163, 74, 0.1)',
+  accent: '#b45309',
+  accentHover: '#92400e',
+  accentMuted: 'rgba(180, 83, 9, 0.12)',
+  accent2: '#3f3f46',
+  accentViolet: '#71717a',
+  accentBlue: '#2864b0',
+  accentCyan: '#d4d4d8',
+  onAccent: '#ffffff',
 
-  error: '#dc2626',
-  errorMuted: 'rgba(220, 38, 38, 0.1)',
+  ok: '#16805c',
+  warn: '#a16207',
+  err: '#c43d4b',
+  success: '#16805c',
+  successMuted: 'rgba(22, 128, 92, 0.12)',
 
-  glassBg: 'linear-gradient(180deg, #ffffff 0%, #fefefe 100%)',
+  error: '#c43d4b',
+  errorMuted: 'rgba(196, 61, 75, 0.12)',
+
+  navy: '#18181b',
+  navy2: '#27272a',
+  heroStart: '#ffffff',
+  heroMid: '#fafafb',
+  heroEnd: '#f5f5f7',
+  chartTrack: '#ececee',
+
+  glassBg: 'linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(254, 254, 255, 0.92))',
   glassStrongBg: '#ffffff',
-  glassBorder: 'rgba(148, 163, 184, 0.2)',
-  glassStrongBorder: 'rgba(148, 163, 184, 0.3)',
-  glassShadow: '0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.08)',
-  glassStrongShadow: '0 8px 28px rgba(15, 23, 42, 0.1)',
+  glassBorder: 'rgba(24, 24, 27, 0.08)',
+  glassStrongBorder: 'rgba(24, 24, 27, 0.1)',
+  glassShadow: '0 1px 3px rgba(9, 9, 11, 0.06), 0 4px 12px rgba(9, 9, 11, 0.07)',
+  glassStrongShadow: '0 8px 28px rgba(9, 9, 11, 0.1)',
   glassInset: 'inset 0 1px 0 rgba(255, 255, 255, 0.9)',
 
   inputBg: '#ffffff',
-  inputHoverBg: '#f8fafc',
+  inputHoverBg: '#f5f5f7',
   inputFocusBg: '#ffffff',
 
-  btnPrimaryBg: 'linear-gradient(135deg, #00695f 0%, #14524a 100%)',
-  btnPrimaryHover: 'linear-gradient(135deg, #e8244d 0%, #c81038 100%)',
-  btnSecondaryBg: '#f1f5f9',
-  btnSecondaryHover: '#e2e8f0',
-  btnGhostHover: '#f1f5f9',
+  btnPrimaryBg: 'linear-gradient(180deg, #f7a81b 0%, #e37d06 100%)',
+  btnPrimaryHover: '#d97706',
+  btnSecondaryBg: '#efeff1',
+  btnSecondaryHover: '#e9e9ec',
+  btnGhostHover: '#efeff1',
+  btnDangerBg: 'linear-gradient(180deg, #d14a57 0%, #b3313e 100%)',
+  btnDangerBorder: 'rgba(196, 61, 75, 0.5)',
+  btnDangerShadow: '0 6px 20px rgba(196, 61, 75, 0.2)',
 
-  online: '#16a34a',
-  offline: '#94a3b8',
-  busy: '#d97706',
-  away: '#dc2626',
+  online: '#16805c',
+  offline: '#8e8e96',
+  busy: '#a16207',
+  away: '#c43d4b',
 
-  chartGrid: 'rgba(148, 163, 184, 0.15)',
-  chartAxis: 'rgba(148, 163, 184, 0.3)',
+  chartGrid: 'rgba(9, 9, 11, 0.05)',
+  chartAxis: 'rgba(9, 9, 11, 0.12)',
   chartTooltip: '#ffffff',
 
-  scrollbarThumb: 'rgba(148, 163, 184, 0.4)',
+  scrollbarThumb: 'rgba(9, 9, 11, 0.18)',
   scrollbarTrack: 'transparent',
 
-  selection: 'rgba(0, 127, 115, 0.16)',
+  selection: 'rgba(245, 158, 11, 0.28)',
 
-  focusRing: 'rgba(0, 127, 115, 0.24)',
+  focusRing: 'rgba(245, 158, 11, 0.35)',
 } as const;
 
 export type ThemeColors = typeof lunarTheme;
@@ -511,9 +572,9 @@ export const shadows = {
   glassHover: '0 12px 40px rgba(0, 0, 0, 0.4)',
 
   // Colored shadows
-  primary: '0 6px 20px rgba(0, 127, 115, 0.14)',
-  primaryHover: '0 8px 26px rgba(0, 127, 115, 0.2)',
-  secondary: '0 6px 20px rgba(37, 99, 235, 0.22)',
+  primary: '0 6px 20px rgba(245, 158, 11, 0.22)',
+  primaryHover: '0 8px 26px rgba(245, 158, 11, 0.3)',
+  secondary: '0 6px 20px rgba(245, 158, 11, 0.18)',
   success: '0 6px 20px rgba(22, 163, 74, 0.25)',
   error: '0 6px 20px rgba(220, 38, 38, 0.25)',
 
@@ -523,8 +584,8 @@ export const shadows = {
   insetStrong: 'inset 0 1px 0 rgba(255, 255, 255, 0.15)',
 
   // Focus rings
-  focus: '0 0 0 3px rgba(0, 127, 115, 0.24)',
-  focusLight: '0 0 0 3px rgba(0, 127, 115, 0.2)',
+  focus: '0 0 0 3px rgba(245, 158, 11, 0.3)',
+  focusLight: '0 0 0 3px rgba(245, 158, 11, 0.26)',
 } as const;
 
 // ============================================================================

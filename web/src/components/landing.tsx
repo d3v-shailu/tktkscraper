@@ -30,8 +30,8 @@ const HeroScene = dynamic(() => import("@/components/ui/hero-scene"), {
 import type { SceneColors } from "@/components/ui/hero-scene";
 
 const SCENE_COLORS: Record<"lunar" | "solar", SceneColors> = {
-  lunar: { accent: "#5ed8c4", accent2: "#3fb09c", accent3: "#99e6d7" },
-  solar: { accent: "#007f73", accent2: "#00695f", accent3: "#99e6d7" },
+  lunar: { accent: "#ffb020", accent2: "#f59e0b", accent3: "#ffc24b" },
+  solar: { accent: "#f59e0b", accent2: "#d97706", accent3: "#f7a81b" },
 };
 
 const rise = {
@@ -67,7 +67,7 @@ function ProductMock() {
           <span className="h-2.5 w-2.5 rounded-full bg-accent/70" />
           <span className="h-2.5 w-2.5 rounded-full bg-success/70" />
         </div>
-        <span className="font-mono text-[10px] uppercase tracking-widest text-muted">reelflow · queue</span>
+        <span className="font-mono text-[10px] uppercase tracking-widest text-muted">veltrix · queue</span>
         <span className="font-mono text-[10px] text-accent">live</span>
       </div>
       <div className="divide-y divide-border/60">
@@ -194,7 +194,7 @@ function LiveStats() {
   return (
     <section aria-label="Live platform stats" className="mx-auto max-w-6xl px-6 pb-4">
       <FadeIn>
-        <div className="glass mx-auto grid max-w-4xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-muted/10 sm:grid-cols-4">
+        <div className="glass mx-auto grid max-w-4xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-divider sm:grid-cols-4">
           {stats.map((s) => (
             <div key={s.label} className="bg-bg px-5 py-4 text-center">
               <p
@@ -217,20 +217,22 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
   const reduce = useReducedMotion();
   const { resolvedMode } = useTheme();
   return (
-    <main className="relative min-h-dvh overflow-hidden">
+    <main className="hero-surface relative min-h-dvh overflow-hidden">
       <ScrollProgress />
 
-      <div aria-hidden className="absolute inset-0 -z-[5]">
-        <div className="absolute left-[-10%] top-[-20%] h-[420px] w-[420px] rounded-full bg-primary/[0.06] blur-3xl" />
-        <div className="absolute right-[-15%] top-[30%] h-[380px] w-[380px] rounded-full bg-secondary/[0.05] blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-[5]">
+        <div className="hero-glow absolute inset-0" />
+        <div className="aurora-grid absolute inset-0 opacity-60" />
+        <div className="absolute left-[-10%] top-[-20%] h-[420px] w-[420px] rounded-full bg-gold/[0.07] blur-3xl" />
+        <div className="absolute right-[-15%] top-[30%] h-[380px] w-[380px] rounded-full bg-gold-ink/[0.05] blur-3xl" />
       </div>
 
       {/* nav */}
       <FadeIn className="sticky top-0 z-40">
-        <nav className="glass-strong mx-auto mt-4 flex max-w-6xl items-center justify-between rounded-xl px-5 py-3">
-          <Link href="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+        <nav className="glass-strong glass-sheen mx-auto mt-4 flex max-w-6xl items-center justify-between rounded-2xl px-5 py-3">
+          <Link href="/" className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/veltrix-logo.png" alt="VELTRIX logo" className="h-8 w-8 rounded-lg object-cover" />
+            <img src="/veltrix-logo.png" alt="VELTRIX logo" className="h-8 w-8 rounded-xl object-cover shadow-md" />
             VELTRIX
           </Link>
           <div className="flex items-center gap-3 sm:gap-5">
@@ -262,8 +264,8 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
           {/* left: copy */}
           <div className="min-w-0">
             <motion.div variants={rise} initial="hidden" animate="show" custom={0}>
-              <span className="glass-chip inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-mono text-[11px] tracking-wide text-muted">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
+              <span className="glass-chip inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-mono text-[11px] tracking-wide text-muted-strong">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-gold" />
                 OPEN SOURCE · SELF-HOSTED · BYO KEYS
               </span>
             </motion.div>
@@ -328,7 +330,7 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
             transition={{ duration: 0.8, delay: 0.4, ease: [0.21, 0.6, 0.35, 1] }}
             className="relative min-w-0"
           >
-            <div aria-hidden className="absolute -inset-6 rounded-3xl bg-accent/[0.06] blur-2xl" />
+            <div aria-hidden className="absolute -inset-6 rounded-3xl bg-gold/[0.08] blur-2xl" />
             <div className={reduce ? "" : "float-slow"}>
               <ProductMock />
             </div>
@@ -392,7 +394,7 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
             Boring where it counts.
           </h2>
         </FadeIn>
-        <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-border bg-muted/10 sm:grid-cols-2">
+        <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-border bg-divider sm:grid-cols-2">
           {FEATURES.map((f, i) => {
             const Icon = f.icon;
             return (

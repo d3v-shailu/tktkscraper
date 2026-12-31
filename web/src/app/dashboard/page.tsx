@@ -180,8 +180,8 @@ export default function OverviewPage() {
           />
           <div
             aria-hidden
-            className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-25 blur-3xl"
-            style={{ backgroundImage: "var(--grad-text)" }}
+            className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-30 blur-3xl"
+            style={{ background: "radial-gradient(circle, var(--gold), transparent 70%)" }}
           />
           <div className="relative flex flex-wrap items-start justify-between gap-6">
             <div className="min-w-0 max-w-2xl">
@@ -421,7 +421,7 @@ export default function OverviewPage() {
                         <div className="h-1 w-16 overflow-hidden rounded-full bg-muted/20">
                           <div
                             className="h-full rounded-full"
-                            style={{ width: `${okPct}%`, backgroundImage: "var(--progress-grad)" }}
+                            style={{ width: `${okPct}%`, backgroundImage: "var(--grad-progress)" }}
                           />
                         </div>
                         <span className="ml-auto text-xs text-muted">{timeAgo(r.started_at)}</span>

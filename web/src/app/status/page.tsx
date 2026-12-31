@@ -45,44 +45,54 @@ export default function StatusPage() {
   const workerOk = data?.worker_seen_seconds === null ? null : (data?.worker_seen_seconds ?? 9999) < 600;
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-14">
-      <PageHeader title="VELTRIX status" subtitle="Live service health. Refreshes every 30 seconds." />
-      <ErrorNote>{error}</ErrorNote>
-      {!data ? (
-        <Spinner />
-      ) : (
-        <FadeIn>
-          <Card className="glass-strong space-y-3">
-            <CardTitle>Components</CardTitle>
-            <ul className="space-y-2 text-sm">
-              <li className="flex items-center justify-between">
-                <span className="flex items-center gap-2"><Dot ok={true} /> Dashboard & API</span>
-                <Badge tone="success">{data.web}</Badge>
-              </li>
-              <li className="flex items-center justify-between">
-                <span className="flex items-center gap-2"><Dot ok={data.database === "ok"} /> Database</span>
-                <Badge tone={data.database === "ok" ? "success" : "error"}>{data.database}</Badge>
-              </li>
-              <li className="flex items-center justify-between">
-                <span className="flex items-center gap-2">
-                  <Dot ok={workerOk} /> Publishing worker
-                </span>
-                <Badge tone={workerOk === null ? "neutral" : workerOk ? "success" : "error"}>
-                  {data.worker_seen_seconds === null
-                    ? "never seen"
-                    : `seen ${Math.round(data.worker_seen_seconds / 60)} min ago`}
-                </Badge>
-              </li>
-            </ul>
-            <p className="text-[11px] text-muted">
-              Schema version {data.schema_version ?? "—"} · checked {new Date(data.checked_at).toLocaleTimeString()} ·{" "}
-              <Link href="/" className="text-accent hover:underline">
-                back to VELTRIX
-              </Link>
-            </p>
-          </Card>
-        </FadeIn>
-      )}
+    <div className="hero-surface relative min-h-dvh overflow-hidden">
+      <div aria-hidden className="hero-glow pointer-events-none absolute inset-0" />
+      <div className="relative mx-auto max-w-xl px-4 py-14">
+        <PageHeader
+          title="VELTRIX status"
+          subtitle="Live service health. Refreshes every 30 seconds."
+          kicker="System"
+        />
+        <ErrorNote>{error}</ErrorNote>
+        {!data ? (
+          <Spinner />
+        ) : (
+          <FadeIn>
+            <Card className="glass-strong glass-sheen space-y-4 p-6">
+              <CardTitle className="flex items-center justify-between">
+                <span>Components</span>
+                <span className="font-mono text-[10px] font-normal uppercase tracking-widest text-muted">live</span>
+              </CardTitle>
+              <ul className="divide-y divide-border/60 text-sm">
+                <li className="flex items-center justify-between py-2.5">
+                  <span className="flex items-center gap-2"><Dot ok={true} /> Dashboard &amp; API</span>
+                  <Badge tone="success">{data.web}</Badge>
+                </li>
+                <li className="flex items-center justify-between py-2.5">
+                  <span className="flex items-center gap-2"><Dot ok={data.database === "ok"} /> Database</span>
+                  <Badge tone={data.database === "ok" ? "success" : "error"}>{data.database}</Badge>
+                </li>
+                <li className="flex items-center justify-between py-2.5">
+                  <span className="flex items-center gap-2">
+                    <Dot ok={workerOk} /> Publishing worker
+                  </span>
+                  <Badge tone={workerOk === null ? "neutral" : workerOk ? "success" : "error"}>
+                    {data.worker_seen_seconds === null
+                      ? "never seen"
+                      : `seen ${Math.round(data.worker_seen_seconds / 60)} min ago`}
+                  </Badge>
+                </li>
+              </ul>
+              <p className="border-t border-border/60 pt-3 text-[11px] text-muted">
+                Schema version {data.schema_version ?? "—"} · checked {new Date(data.checked_at).toLocaleTimeString()} ·{" "}
+                <Link href="/" className="text-gold-ink hover:underline">
+                  back to VELTRIX
+                </Link>
+              </p>
+            </Card>
+          </FadeIn>
+        )}
+      </div>
     </div>
   );
 }

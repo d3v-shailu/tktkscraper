@@ -5,14 +5,17 @@
 import { useMemo } from "react";
 
 const PLATFORM_COLORS: Record<string, string> = {
-  youtube: "var(--color-error, #f87171)",
-  instagram: "var(--color-secondary, #60a5fa)",
-  facebook: "var(--color-primary, #007f73)",
-  tiktok: "var(--color-text, #f8fafc)",
+  youtube: "var(--gold)",
+  instagram: "var(--gold-2)",
+  facebook: "var(--accent)",
+  tiktok: "var(--text)",
 };
 
 function platformColor(platform: string, index: number): string {
-  return PLATFORM_COLORS[platform] ?? ["var(--color-primary)", "var(--color-secondary)", "var(--color-accent)", "var(--color-text-muted)"][index % 4]!;
+  return (
+    PLATFORM_COLORS[platform] ??
+    ["var(--gold)", "var(--secondary)", "var(--accent)", "var(--faint)"][index % 4]!
+  );
 }
 
 /** 14-day upload activity: rounded bars with hover tooltips. */
@@ -35,8 +38,8 @@ export function UploadBars({ data }: { data: { date: string; count: number }[] }
                   height: `${Math.max(pct, d.count > 0 ? 6 : 2)}%`,
                   minHeight: 3,
                   backgroundImage: d.count > 0 ? "var(--grad-progress)" : undefined,
-                  backgroundColor: d.count > 0 ? undefined : "var(--color-text-subtle)",
-                  opacity: d.count > 0 ? 0.9 : 0.4,
+                  backgroundColor: d.count > 0 ? undefined : "var(--chart-track)",
+                  opacity: d.count > 0 ? 0.95 : 1,
                 }}
               />
               <span
@@ -73,9 +76,9 @@ export function StatusDonut({
   const segments = useMemo(
     () =>
       [
-        { label: "uploaded", value: uploaded, color: "var(--color-success, #34d399)" },
-        { label: "pending", value: pending, color: "var(--color-accent, #fbbf24)" },
-        { label: "failed", value: failed, color: "var(--color-error, #f87171)" },
+        { label: "uploaded", value: uploaded, color: "var(--success)" },
+        { label: "pending", value: pending, color: "var(--gold)" },
+        { label: "failed", value: failed, color: "var(--error)" },
       ].filter((s) => s.value > 0),
     [uploaded, pending, failed],
   );
@@ -86,7 +89,7 @@ export function StatusDonut({
   return (
     <div className="flex items-center gap-4">
       <svg viewBox="0 0 42 42" className="h-28 w-28 shrink-0 -rotate-90" role="img" aria-label="Upload status split">
-        <circle cx="21" cy="21" r={R} fill="none" stroke="var(--color-border)" strokeWidth="5" opacity="0.35" />
+        <circle cx="21" cy="21" r={R} fill="none" stroke="var(--chart-track)" strokeWidth="5" />
         {total > 0
           ? segments.map((s) => {
               const dash = (s.value / total) * 100;
@@ -144,9 +147,9 @@ export function PlatformBars({ slices }: { slices: { platform: string; uploaded:
               </span>
             </div>
             <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted/20">
-              <div style={{ width: `${(s.uploaded / sum) * 100}%`, backgroundColor: "var(--color-success, #34d399)" }} />
-              <div style={{ width: `${(s.pending / sum) * 100}%`, backgroundColor: "var(--color-accent, #fbbf24)" }} />
-              <div style={{ width: `${(s.failed / sum) * 100}%`, backgroundColor: "var(--color-error, #f87171)" }} />
+              <div style={{ width: `${(s.uploaded / sum) * 100}%`, backgroundColor: "var(--success)" }} />
+              <div style={{ width: `${(s.pending / sum) * 100}%`, backgroundColor: "var(--gold)" }} />
+              <div style={{ width: `${(s.failed / sum) * 100}%`, backgroundColor: "var(--error)" }} />
             </div>
             <span className="sr-only">{`/${sum} total on ${s.platform}`}</span>
           </div>

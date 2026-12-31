@@ -16,6 +16,7 @@ from uuid import UUID
 
 from .ai import AIError, DescriptionProvider, OpenAICompatibleProvider, normalise_model_id
 from .apify import ApifyError, ApifyScraper
+from .cloudinary import build_cloudinary, rehost_image
 from .config import Settings
 from .downloads import (
     download_audio,
@@ -119,33 +120,48 @@ def _scrape_all(
         )
     )
 
+    cloud = build_cloudinary(settings)
+    remaining = [max(0, settings.thumbnail_rehost_batch)]
+
+    def rehost_thumb(url: str, user_id: Any) -> str:
+        """Copy a scraped cover into Cloudinary (bounded per pass), best effort."""
+        if cloud is None or remaining[0] <= 0 or "res.cloudinary.com/" in url:
+            return url
+        remaining[0] -= 1
+        return rehost_image(cloud, url, folder=f"{user_id}/covers") or url
+
     totals = {"accounts": 0, "profiles": 0, "videos_new": 0}
-    for account in list_accounts(db):
-        if account.paused:
-            continue
-        totals["accounts"] += 1
-        brand_config = get_brand_config(db, account.id, settings)
-        token = connections.first_secret(account.user_id, "apify", account_id=account.id)
-        if token is None:
-            logs.write(
-                account.user_id, "warn", "scraper",
-                "no Apify token connected - profiles of this account are not scraped",
-                account_id=account.id,
-            )
-            continue
-        due = [
-            p
-            for p in profiles_due(
-                db, account.user_id, interval_hours=brand_config.scrape_interval_hours
-            )
-            if p.account_id == account.id
-        ]
-        for profile in due:
-            totals["profiles"] += 1
-            totals["videos_new"] += _scrape_profile(
-                db, logs, queue, account, profile, brand_config, make_scraper, token,
-                notifier,
-            )
+    try:
+        for account in list_accounts(db):
+            if account.paused:
+                continue
+            totals["accounts"] += 1
+            brand_config = get_brand_config(db, account.id, settings)
+            token = connections.first_secret(account.user_id, "apify", account_id=account.id)
+            if token is None:
+                logs.write(
+                    account.user_id, "warn", "scraper",
+                    "no Apify token connected - profiles of this account are not scraped",
+                    account_id=account.id,
+                )
+                continue
+            due = [
+                p
+                for p in profiles_due(
+                    db, account.user_id, interval_hours=brand_config.scrape_interval_hours
+                )
+                if p.account_id == account.id
+            ]
+            for profile in due:
+                totals["profiles"] += 1
+                totals["videos_new"] += _scrape_profile(
+                    db, logs, queue, account, profile, brand_config, make_scraper, token,
+                    notifier,
+                    rehost_thumb=rehost_thumb if cloud is not None else None,
+                )
+    finally:
+        if cloud is not None:
+            cloud.close()
     return totals
 
 
@@ -159,6 +175,7 @@ def _scrape_profile(
     make_scraper: ScraperFactory,
     token: Any,
     notifier: Notifier,
+    rehost_thumb: Callable[[str, Any], str] | None = None,
 ) -> int:
     """Returns the number of newly inserted videos."""
     mode = "incremental" if profile.initial_scraped else "initial"
@@ -185,10 +202,13 @@ def _scrape_profile(
                 new += 1
                 if item.thumbnail_url:
                     # Best effort: a missing cover must never fail the scrape.
+                    cover = item.thumbnail_url[:1000]
+                    if rehost_thumb is not None:
+                        cover = rehost_thumb(cover, account.user_id)[:1000]
                     try:
                         db.update(
                             "videos",
-                            {"thumbnail_url": item.thumbnail_url[:1000]},
+                            {"thumbnail_url": cover},
                             filters={"id": f"eq.{result.video_id}"},
                         )
                     except ReelflowError as exc:
@@ -586,10 +606,13 @@ def run_all_cycles(
     settings: Settings, db: SupabaseRest, *, checker: Checker | None = None
 ) -> dict[str, dict[str, int]]:
     """One pass of the whole pipeline (used by `run-once` and tests)."""
+    from .clips import clips_cycle
+
     results = {
         "scrape": scrape_cycle(settings, db),
         "describe": describe_cycle(settings, db),
         "upload": upload_cycle(settings, db),
+        "clips": clips_cycle(settings, db),
         "connections": connections_cycle(settings, db, checker=checker),
     }
     notifier = Notifier(

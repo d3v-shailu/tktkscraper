@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../config/performance.dart';
 import '../theme/app_theme.dart';
 import 'animations.dart';
 
@@ -46,7 +47,7 @@ class AppCard extends StatelessWidget {
                   ? Colors.white.withValues(alpha: 0.12)
                   : c.border),
         ),
-        boxShadow: shadow
+        boxShadow: shadow && !PerformancePolicy.lowEnd
             ? [
                 BoxShadow(
                   color: (shadowColor ?? c.shadow)
@@ -87,22 +88,27 @@ class GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: Container(
-          padding: padding,
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: opacity),
-            borderRadius: BorderRadius.circular(radius),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.18),
-            ),
-          ),
-          child: child,
+    final body = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: PerformancePolicy.lowEnd ? opacity + 0.06 : opacity),
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.18),
         ),
       ),
+      child: child,
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      // A live backdrop blur re-rasterises everything behind the card every
+      // frame; on low-RAM phones the translucent fill alone reads the same.
+      child: PerformancePolicy.lowEnd
+          ? body
+          : BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: body,
+            ),
     );
   }
 }

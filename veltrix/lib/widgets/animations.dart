@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../config/performance.dart';
 import '../theme/app_theme.dart';
 
 /* ------------------------------------------------------------------ reveal */
@@ -55,7 +56,8 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    final reduce = MediaQuery.of(context).disableAnimations;
+    final reduce =
+        MediaQuery.of(context).disableAnimations || PerformancePolicy.lowEnd;
     if (reduce) {
       _controller.value = 1;
     } else {
@@ -73,7 +75,9 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.of(context).disableAnimations) return widget.child;
+    if (MediaQuery.of(context).disableAnimations || PerformancePolicy.lowEnd) {
+      return widget.child;
+    }
     return AnimatedBuilder(
       animation: _curve,
       child: widget.child,
@@ -152,7 +156,8 @@ class _PressableScaleState extends State<PressableScale> {
 
   @override
   Widget build(BuildContext context) {
-    final reduce = MediaQuery.of(context).disableAnimations;
+    final reduce =
+        MediaQuery.of(context).disableAnimations || PerformancePolicy.lowEnd;
     final active = widget.enabled && widget.onTap != null;
     return MouseRegion(
       cursor: active ? SystemMouseCursors.click : MouseCursor.defer,
@@ -206,7 +211,8 @@ class AnimatedCounter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reduce = MediaQuery.of(context).disableAnimations;
+    final reduce =
+        MediaQuery.of(context).disableAnimations || PerformancePolicy.lowEnd;
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: value.toDouble()),
       duration: reduce ? Duration.zero : duration,
@@ -251,7 +257,8 @@ class _PulseDotState extends State<PulseDot>
     _c = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1700),
-    )..repeat();
+    );
+    if (!PerformancePolicy.lowEnd) _c.repeat();
   }
 
   @override
@@ -262,7 +269,8 @@ class _PulseDotState extends State<PulseDot>
 
   @override
   Widget build(BuildContext context) {
-    final reduce = MediaQuery.of(context).disableAnimations;
+    final reduce =
+        MediaQuery.of(context).disableAnimations || PerformancePolicy.lowEnd;
     final s = widget.size;
     final box = s * 2.4;
     if (reduce) {
@@ -348,7 +356,8 @@ class _ShimmerBoxState extends State<ShimmerBox>
     _c = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1500),
-    )..repeat();
+    );
+    if (!PerformancePolicy.lowEnd) _c.repeat();
   }
 
   @override
@@ -362,7 +371,7 @@ class _ShimmerBoxState extends State<ShimmerBox>
     final c = context.c;
     final base = c.surface2;
     final highlight = Color.lerp(c.surface2, c.surface, 0.85) ?? c.surface;
-    if (MediaQuery.of(context).disableAnimations) {
+    if (MediaQuery.of(context).disableAnimations || PerformancePolicy.lowEnd) {
       return Container(
         width: widget.width,
         height: widget.height,
@@ -433,7 +442,8 @@ class _DriftOrbState extends State<DriftOrb>
     _c = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 7),
-    )..repeat(reverse: true);
+    );
+    if (!PerformancePolicy.lowEnd) _c.repeat(reverse: true);
   }
 
   @override
@@ -444,7 +454,8 @@ class _DriftOrbState extends State<DriftOrb>
 
   @override
   Widget build(BuildContext context) {
-    final reduce = MediaQuery.of(context).disableAnimations;
+    final reduce =
+        MediaQuery.of(context).disableAnimations || PerformancePolicy.lowEnd;
     final orb = Container(
       width: widget.size,
       height: widget.size,

@@ -134,7 +134,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [c.accent.withValues(alpha: 0.12), c.bg.withValues(alpha: 0)],
+                  colors: [c.gold.withValues(alpha: 0.16), c.bg.withValues(alpha: 0)],
                   stops: const [0, 0.4],
                 ),
               ),
@@ -182,19 +182,29 @@ class _AuthScreenState extends State<AuthScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                             decoration: BoxDecoration(
-                              color: c.accent.withValues(alpha: 0.1),
+                              color: isLive
+                                  ? c.gold.withValues(alpha: 0.12)
+                                  : c.surface2,
                               borderRadius: BorderRadius.circular(Rd.pill),
-                              border: Border.all(color: c.accent.withValues(alpha: 0.25)),
+                              border: Border.all(
+                                color: isLive
+                                    ? c.gold.withValues(alpha: 0.35)
+                                    : c.border,
+                              ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.lock_outline_rounded, size: 12, color: c.accent),
+                                Icon(
+                                  Icons.lock_outline_rounded,
+                                  size: 12,
+                                  color: isLive ? c.goldInk : c.muted,
+                                ),
                                 const SizedBox(width: 5),
                                 Text(
                                   isLive ? 'LIVE WORKSPACE' : 'NOT CONNECTED',
                                   style: TextStyle(
-                                    color: c.accent,
+                                    color: isLive ? c.goldInk : c.muted,
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 1.1,
@@ -321,7 +331,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   child: Text(
                                     'Forgot password?',
                                     style: TextStyle(
-                                      color: c.accent,
+                                      color: c.goldInk,
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w700,
                                       fontFamily: 'Manrope',
@@ -362,7 +372,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   ? Icons.mark_email_read_rounded
                                   : Icons.arrow_forward_rounded,
                               size: 17,
-                              color: c.onAccent,
+                              color: c.onGold,
                             ),
                           ),
                           const SizedBox(height: Sp.m),
@@ -444,7 +454,7 @@ class _ModeSwitch extends StatelessWidget {
             child: Text(
               action,
               style: TextStyle(
-                color: c.accent,
+                color: c.goldInk,
                 fontSize: 12.5,
                 fontWeight: FontWeight.w800,
                 fontFamily: 'Manrope',

@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
-/// VELTRIX design tokens — "Graphite".
+/// VELTRIX design tokens — "Graphite & Gold".
 ///
 /// Two hand-balanced palettes (light + dark) expressed through one semantic
-/// [AppColors] theme extension. MaterialApp's AnimatedTheme lerps between
-/// them, so every colour below must be numeric (no `Colors.transparent`
-/// tricks) and everything visual in the app reads from here — no scattered
-/// hard-coded colours inside screens.
+/// [AppColors] theme extension. Graphite surfaces stay neutral while golden
+/// orange powers primary actions, highlights and ambient glows. MaterialApp's
+/// AnimatedTheme lerps between palettes, so every colour below must be numeric
+/// (no `Colors.transparent` tricks) and everything visual in the app reads
+/// from here — no scattered hard-coded colours inside screens.
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
@@ -26,6 +27,11 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.accentViolet,
     required this.accentBlue,
     required this.accentCyan,
+    required this.gold,
+    required this.gold2,
+    required this.goldInk,
+    required this.goldSoft,
+    required this.onGold,
     required this.ok,
     required this.warn,
     required this.err,
@@ -73,6 +79,21 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// Subtle accent tint.
   final Color accentCyan;
+
+  /// Golden orange — signature accent for primary actions and highlights.
+  final Color gold;
+
+  /// Deeper golden orange for gradient ends and glows.
+  final Color gold2;
+
+  /// Readable golden ink for text/icons on light and dark surfaces.
+  final Color goldInk;
+
+  /// Soft warm tint behind golden highlights.
+  final Color goldSoft;
+
+  /// Text/icon colour that sits on [gold] fills.
+  final Color onGold;
 
   final Color ok;
   final Color warn;
@@ -123,6 +144,11 @@ class AppColors extends ThemeExtension<AppColors> {
     accentViolet: Color(0xFF71717A),
     accentBlue: Color(0xFF2864B0),
     accentCyan: Color(0xFFD4D4D8),
+    gold: Color(0xFFF59E0B),
+    gold2: Color(0xFFD97706),
+    goldInk: Color(0xFFB45309),
+    goldSoft: Color(0xFFFDF1DC),
+    onGold: Color(0xFF1C1204),
     ok: Color(0xFF16805C),
     warn: Color(0xFFA16207),
     err: Color(0xFFC43D4B),
@@ -131,8 +157,8 @@ class AppColors extends ThemeExtension<AppColors> {
     heroStart: Color(0xFFFFFFFF),
     heroMid: Color(0xFFFAFAFB),
     heroEnd: Color(0xFFF5F5F7),
-    ctaStart: Color(0xFF18181B),
-    ctaEnd: Color(0xFF27272A),
+    ctaStart: Color(0xFFF7A81B),
+    ctaEnd: Color(0xFFE37D06),
     glassBg: Color(0xD1FFFFFF),
     glassBorder: Color(0xA6FFFFFF),
     shadow: Color(0xFF09090B),
@@ -157,6 +183,11 @@ class AppColors extends ThemeExtension<AppColors> {
     accentViolet: Color(0xFF62626B),
     accentBlue: Color(0xFF7FAEEC),
     accentCyan: Color(0xFF3F3F46),
+    gold: Color(0xFFFFB020),
+    gold2: Color(0xFFF59E0B),
+    goldInk: Color(0xFFFFC24B),
+    goldSoft: Color(0xFF33260F),
+    onGold: Color(0xFF1A1205),
     ok: Color(0xFF4ECB98),
     warn: Color(0xFFE2A94E),
     err: Color(0xFFF2737F),
@@ -165,8 +196,8 @@ class AppColors extends ThemeExtension<AppColors> {
     heroStart: Color(0xFF18181B),
     heroMid: Color(0xFF131316),
     heroEnd: Color(0xFF0A0A0B),
-    ctaStart: Color(0xFFFAFAFA),
-    ctaEnd: Color(0xFFD4D4D8),
+    ctaStart: Color(0xFFFFC233),
+    ctaEnd: Color(0xFFF59E0B),
     glassBg: Color(0xD618181B),
     glassBorder: Color(0x14FFFFFF),
     shadow: Color(0xFF000000),
@@ -184,11 +215,18 @@ class AppColors extends ThemeExtension<AppColors> {
         end: Alignment.bottomRight,
       );
 
-  /// Primary action fill. Flat ink, no neon glow.
+  /// Primary action fill — golden orange with a warm glow.
   LinearGradient get ctaLinear => LinearGradient(
         colors: [ctaStart, ctaEnd],
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
+      );
+
+  /// Golden orange accent gradient for highlights, badges and ambient orbs.
+  LinearGradient get goldLinear => LinearGradient(
+        colors: [gold, gold2],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
       );
 
   LinearGradient get navyLinear => LinearGradient(
@@ -222,6 +260,11 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? accentViolet,
     Color? accentBlue,
     Color? accentCyan,
+    Color? gold,
+    Color? gold2,
+    Color? goldInk,
+    Color? goldSoft,
+    Color? onGold,
     Color? ok,
     Color? warn,
     Color? err,
@@ -255,6 +298,11 @@ class AppColors extends ThemeExtension<AppColors> {
       accentViolet: accentViolet ?? this.accentViolet,
       accentBlue: accentBlue ?? this.accentBlue,
       accentCyan: accentCyan ?? this.accentCyan,
+      gold: gold ?? this.gold,
+      gold2: gold2 ?? this.gold2,
+      goldInk: goldInk ?? this.goldInk,
+      goldSoft: goldSoft ?? this.goldSoft,
+      onGold: onGold ?? this.onGold,
       ok: ok ?? this.ok,
       warn: warn ?? this.warn,
       err: err ?? this.err,
@@ -294,6 +342,11 @@ class AppColors extends ThemeExtension<AppColors> {
       accentViolet: mix(accentViolet, other.accentViolet),
       accentBlue: mix(accentBlue, other.accentBlue),
       accentCyan: mix(accentCyan, other.accentCyan),
+      gold: mix(gold, other.gold),
+      gold2: mix(gold2, other.gold2),
+      goldInk: mix(goldInk, other.goldInk),
+      goldSoft: mix(goldSoft, other.goldSoft),
+      onGold: mix(onGold, other.onGold),
       ok: mix(ok, other.ok),
       warn: mix(warn, other.warn),
       err: mix(err, other.err),
@@ -363,11 +416,11 @@ class Motion {
   static const Curve exit = Curves.easeInCubic;
 }
 
-/// Avatar ring gradients — graphite monochrome only.
+/// Avatar ring gradients — golden orange leading the graphite set.
 const List<List<Color>> kRingGradients = [
-  [Color(0xFF18181B), Color(0xFFA1A1AA)],
+  [Color(0xFFF59E0B), Color(0xFFB45309)],
+  [Color(0xFFF7A81B), Color(0xFFD97706)],
   [Color(0xFF3F3F46), Color(0xFFD4D4D8)],
-  [Color(0xFF62626B), Color(0xFFD4D4D8)],
   [Color(0xFFA1A1AA), Color(0xFFF5F5F7)],
 ];
 
@@ -386,13 +439,13 @@ ThemeData buildAppTheme(AppColors c) {
       ? ThemeData.dark(useMaterial3: true)
       : ThemeData.light(useMaterial3: true);
   final scheme = ColorScheme.fromSeed(
-    seedColor: c.accent,
+    seedColor: c.gold,
     brightness: c.dark ? Brightness.dark : Brightness.light,
   ).copyWith(
     primary: c.accent,
     onPrimary: c.onAccent,
-    secondary: c.accentCyan,
-    onSecondary: c.text,
+    secondary: c.gold,
+    onSecondary: c.onGold,
     surface: c.surface,
     onSurface: c.text,
     error: c.err,
@@ -464,16 +517,16 @@ ThemeData buildAppTheme(AppColors c) {
       surfaceTintColor: Colors.transparent,
     ),
     textSelectionTheme: TextSelectionThemeData(
-      cursorColor: c.accent,
-      selectionColor: c.accent.withValues(alpha: 0.22),
-      selectionHandleColor: c.accent,
+      cursorColor: c.goldInk,
+      selectionColor: c.gold.withValues(alpha: 0.28),
+      selectionHandleColor: c.goldInk,
     ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
     ),
-    progressIndicatorTheme: ProgressIndicatorThemeData(color: c.accent),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: c.goldInk),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
         color: c.dark ? c.surface2 : c.navy,

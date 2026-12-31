@@ -278,7 +278,9 @@ export default function OnboardingPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center px-4 py-10">
+    <main className="hero-surface relative mx-auto flex min-h-dvh max-w-xl flex-col justify-center overflow-hidden px-4 py-10">
+      <div aria-hidden className="aurora-grid pointer-events-none absolute inset-0 -z-10 opacity-60" />
+      <div aria-hidden className="hero-glow pointer-events-none absolute inset-0 -z-10" />
       <div className="mb-2 flex items-center justify-between">
         <span className="font-mono text-[10px] uppercase tracking-widest text-muted">
           step {step + 1} of {STEP_TITLES.length} · {STEP_TITLES[step]}
@@ -296,11 +298,11 @@ export default function OnboardingPage() {
             <div
               className={`h-1 rounded-full transition-all duration-300 ${
                 i <= step
-                  ? "bg-gradient-to-r from-primary to-secondary "
-                  : "bg-muted/15"
+                  ? "bg-gradient-to-r from-gold to-gold-2 shadow-[0_0_12px_var(--focus-ring)]"
+                  : "bg-surface-3"
               }`}
             />
-            <span className={`hidden max-sm:text-[9px] sm:block ${i === step ? "text-text" : "text-muted"}`}>{t}</span>
+            <span className={`hidden max-sm:text-[9px] sm:block ${i === step ? "font-medium text-gold-ink" : "text-muted"}`}>{t}</span>
           </div>
         ))}
       </div>
@@ -427,8 +429,8 @@ export default function OnboardingPage() {
                           }
                           className={`rounded-xl border px-3 py-1.5 text-sm backdrop-blur-sm transition-all ${
                             on
-                              ? "border-primary/50 bg-primary/15 text-text shadow-[0_0_16px_rgba(163,230,53,0.15),inset_0_1px_0_rgba(255,255,255,0.1)]"
-                              : "border-border bg-muted/[0.08] text-muted hover:text-text"
+                              ? "border-gold/50 bg-gold/15 text-text shadow-[0_0_16px_var(--focus-ring),inset_0_1px_0_rgba(255,255,255,0.1)]"
+                              : "border-border bg-surface-2/60 text-muted hover:border-border-hover hover:text-text"
                           }`}
                         >
                           {p.label}
@@ -590,39 +592,30 @@ export default function OnboardingPage() {
                 <div className="border-t border-border pt-3 space-y-2">
                   <p className="text-xs font-medium text-muted">Notify on:</p>
                   <div className="flex flex-wrap gap-2">
-                    <label className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm backdrop-blur-sm transition-all cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={notifyOnSuccess}
-                        onChange={(e) => setNotifyOnSuccess(e.target.checked)}
-                        className="sr-only peer"
-                      />
-                      <span className="peer-checked:text-primary peer-checked:border-primary/50 peer-checked:bg-primary/15 text-muted border-border">
-                        <Check size={12} className="peer-checked:inline peer-checked:text-primary hidden" /> Success
-                      </span>
-                    </label>
-                    <label className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm backdrop-blur-sm transition-all cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={notifyOnFailure}
-                        onChange={(e) => setNotifyOnFailure(e.target.checked)}
-                        className="sr-only peer"
-                      />
-                      <span className="peer-checked:text-error peer-checked:border-error/50 peer-checked:bg-error/15 text-muted border-border">
-                        <Check size={12} className="peer-checked:inline peer-checked:text-error hidden" /> Failure
-                      </span>
-                    </label>
-                    <label className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm backdrop-blur-sm transition-all cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={notifySummary}
-                        onChange={(e) => setNotifySummary(e.target.checked)}
-                        className="sr-only peer"
-                      />
-                      <span className="peer-checked:text-secondary peer-checked:border-secondary/50 peer-checked:bg-secondary/15 text-muted border-border">
-                        <Check size={12} className="peer-checked:inline peer-checked:text-secondary hidden" /> Daily summary
-                      </span>
-                    </label>
+                    {([
+                      { label: "Success", on: notifyOnSuccess, set: setNotifyOnSuccess, tone: "ok" },
+                      { label: "Failure", on: notifyOnFailure, set: setNotifyOnFailure, tone: "err" },
+                      { label: "Daily summary", on: notifySummary, set: setNotifySummary, tone: "accent" },
+                    ] as const).map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        aria-pressed={item.on}
+                        onClick={() => item.set(!item.on)}
+                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm transition-all ${
+                          item.on
+                            ? item.tone === "ok"
+                              ? "border-ok/45 bg-ok/12 text-ok"
+                              : item.tone === "err"
+                                ? "border-err/45 bg-err/12 text-err"
+                                : "border-accent/45 bg-accent/12 text-accent"
+                            : "border-border bg-surface-2/50 text-muted hover:text-text"
+                        }`}
+                      >
+                        <Check size={12} className={item.on ? "opacity-100" : "opacity-30"} aria-hidden />
+                        {item.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
               </div>
@@ -630,7 +623,7 @@ export default function OnboardingPage() {
 
             {step === 7 ? (
               <div className="flex flex-col items-center gap-3 py-6 text-center">
-                <span className="grid h-12 w-12 place-items-center rounded-full border border-success/30 bg-success/15 text-success shadow-[0_0_24px_rgba(52,211,153,0.25)]">
+                <span className="grid h-12 w-12 place-items-center rounded-full border border-success/30 bg-success/15 text-success shadow-[0_0_24px_rgba(78,203,152,0.25)]">
                   <PartyPopper size={22} />
                 </span>
                 <h1 className="text-lg font-semibold">You&apos;re all set</h1>

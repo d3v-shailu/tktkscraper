@@ -40,6 +40,24 @@ class Settings(BaseSettings):
     # public URL). The bucket must exist and allow public reads.
     storage_bucket: str = "videos"
 
+    # --- Cloudinary: thumbnails, brand visuals and rendered clips -----------------
+    # Optional. When the three credentials are unset, thumbnails keep their
+    # source URL and clips fall back to the Supabase Storage bucket above.
+    cloudinary_cloud_name: str | None = None
+    cloudinary_api_key: SecretStr | None = None
+    cloudinary_api_secret: SecretStr | None = None
+    cloudinary_folder: str = "veltrix"
+    cloudinary_timeout_seconds: float = 300.0
+    # How many existing remote video covers one clips pass rehosts to Cloudinary.
+    thumbnail_rehost_batch: int = 25
+
+    # --- Clip Studio: server-side highlight rendering (needs ffmpeg) --------------
+    clips_poll_seconds: int = 30
+    clip_target_seconds: int = 35
+    clip_max_source_seconds: int = 900
+    clip_max_count: int = 5
+    clip_crf: int = 26
+
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
     default_openrouter_model: str = "nvidia/nemotron-3.5-lightning:free"
@@ -135,19 +153,73 @@ class Settings(BaseSettings):
             raise ValueError("must be between 1 and 65535")
         return value
 
-    @field_validator("request_timeout_seconds")
+    @field_validator("request_timeout_seconds", "cloudinary_timeout_seconds")
     @classmethod
     def _check_timeout(cls, value: float) -> float:
         if not 1 <= value <= 300:
             raise ValueError("must be between 1 and 300 seconds")
         return value
 
-    @field_validator("download_dir", "storage_bucket")
+    @field_validator("download_dir", "storage_bucket", "cloudinary_folder")
     @classmethod
     def _check_non_empty(cls, value: str) -> str:
         if not value.strip():
             raise ValueError("must not be empty")
         return value.strip()
+
+    @field_validator(
+        "cloudinary_cloud_name",
+        "cloudinary_api_key",
+        "cloudinary_api_secret",
+        mode="before",
+    )
+    @classmethod
+    def _blank_cloudinary_to_none(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
+    @field_validator("clips_poll_seconds")
+    @classmethod
+    def _check_clips_poll(cls, value: int) -> int:
+        if not 5 <= value <= 3600:
+            raise ValueError("must be between 5 and 3600 seconds")
+        return value
+
+    @field_validator("clip_target_seconds")
+    @classmethod
+    def _check_clip_target(cls, value: int) -> int:
+        if not 10 <= value <= 90:
+            raise ValueError("must be between 10 and 90 seconds")
+        return value
+
+    @field_validator("clip_max_source_seconds")
+    @classmethod
+    def _check_clip_source(cls, value: int) -> int:
+        if not 30 <= value <= 7200:
+            raise ValueError("must be between 30 and 7200 seconds")
+        return value
+
+    @field_validator("clip_max_count")
+    @classmethod
+    def _check_clip_count(cls, value: int) -> int:
+        if not 1 <= value <= 8:
+            raise ValueError("must be between 1 and 8")
+        return value
+
+    @field_validator("clip_crf")
+    @classmethod
+    def _check_clip_crf(cls, value: int) -> int:
+        if not 18 <= value <= 34:
+            raise ValueError("must be between 18 and 34")
+        return value
+
+    @field_validator("thumbnail_rehost_batch")
+    @classmethod
+    def _check_rehost_batch(cls, value: int) -> int:
+        if not 0 <= value <= 200:
+            raise ValueError("must be between 0 and 200")
+        return value
 
     @field_validator("openrouter_base_url", "nvidia_base_url")
     @classmethod
@@ -239,6 +311,16 @@ class Settings(BaseSettings):
     def resolved_worker_id(self) -> str:
         return self.worker_id.strip() or socket.gethostname()
 
+    @property
+    def cloudinary_enabled(self) -> bool:
+        return bool(
+            (self.cloudinary_cloud_name or "").strip()
+            and self.cloudinary_api_key is not None
+            and self.cloudinary_api_key.get_secret_value().strip()
+            and self.cloudinary_api_secret is not None
+            and self.cloudinary_api_secret.get_secret_value().strip()
+        )
+
     def build_cipher(self) -> Cipher:
         previous: list[bytes] = []
         if self.encryption_key_previous is not None:
@@ -257,6 +339,9 @@ class Settings(BaseSettings):
             values.extend(
                 p.strip() for p in self.encryption_key_previous.get_secret_value().split(",")
             )
+        for secret in (self.cloudinary_api_key, self.cloudinary_api_secret):
+            if secret is not None and secret.get_secret_value().strip():
+                values.append(secret.get_secret_value().strip())
         return [v for v in values if v]
 
 

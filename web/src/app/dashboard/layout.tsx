@@ -12,6 +12,7 @@ import {
   Link2,
   LogOut,
   Menu,
+  Scissors,
   Store,
   RotateCcw,
   Settings,
@@ -41,6 +42,7 @@ const NAV_GROUPS: {
     label: "Content",
     items: [
       { href: "/dashboard/profiles", label: "Brands & profiles", icon: UserRound },
+      { href: "/dashboard/clips", label: "Clip Studio", icon: Scissors },
       { href: "/dashboard/connections", label: "Connections", icon: Link2 },
       { href: "/dashboard/logs", label: "Logs", icon: Activity },
     ],
@@ -103,13 +105,16 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                   href={item.href}
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors ${
+                  className={`group relative flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-all ${
                     active
-                      ? "border border-accent/25 bg-accent/[0.08] font-medium text-text"
-                      : "text-muted hover:bg-muted/[0.06] hover:text-text"
+                      ? "border border-gold/25 bg-gold/[0.1] font-medium text-text shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+                      : "border border-transparent text-muted hover:bg-surface-2 hover:text-text"
                   }`}
                 >
-                  <Icon size={15} className={active ? "text-accent" : ""} aria-hidden />
+                  {active ? (
+                    <span aria-hidden className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-gold" />
+                  ) : null}
+                  <Icon size={15} className={active ? "text-gold-ink" : "opacity-80 group-hover:opacity-100"} aria-hidden />
                   {item.label}
                 </Link>
               );
@@ -120,7 +125,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       <Link
         href="/onboarding"
         onClick={onNavigate}
-        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-muted transition-colors hover:text-text"
+        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-text"
       >
         <RotateCcw size={15} aria-hidden />
         Onboarding
@@ -129,15 +134,37 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="flex min-h-dvh">
+    <div className="relative flex min-h-dvh">
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[420px] opacity-70"
+        style={{
+          background:
+            "radial-gradient(60% 70% at 70% 0%, color-mix(in srgb, var(--gold) 9%, transparent), transparent 70%)",
+        }}
+      />
       {/* ------------------------------------------------- desktop sidebar -- */}
-      <aside className="sticky top-0 flex h-dvh w-56 shrink-0 flex-col gap-5 border-r border-border/60 bg-surface/60 px-3 py-4 max-md:hidden">
-        <Link href="/" className="flex items-center gap-2 px-1.5 text-sm font-semibold tracking-tight" aria-label="VELTRIX home">
+      <aside className="sticky top-0 flex h-dvh w-60 shrink-0 flex-col gap-5 border-r border-border/70 bg-surface/70 px-3 py-4 backdrop-blur-xl max-md:hidden">
+        <Link href="/" className="flex items-center gap-2.5 px-1.5 py-1 text-sm font-semibold tracking-tight" aria-label="VELTRIX home">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/veltrix-logo.png" alt="" className="h-8 w-8 rounded-xl object-cover" />
-          VELTRIX
+          <img src="/veltrix-logo.png" alt="" className="h-9 w-9 rounded-xl object-cover shadow-md" />
+          <span className="flex flex-col leading-tight">
+            <span>VELTRIX</span>
+            <span className="font-mono text-[9px] font-medium uppercase tracking-[0.18em] text-faint">command center</span>
+          </span>
         </Link>
         <div className="flex-1 space-y-5 overflow-y-auto">{navBody()}</div>
+        {userEmail ? (
+          <div className="flex items-center gap-2.5 rounded-xl border border-border/70 bg-surface-2/70 px-2.5 py-2">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-gold/30 bg-gold/15 text-xs font-semibold text-gold-ink">
+              {userEmail.slice(0, 1).toUpperCase()}
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-[11px] font-medium">{userEmail}</span>
+              <span className="block text-[10px] text-faint">Signed in</span>
+            </span>
+          </div>
+        ) : null}
         <button
           type="button"
           onClick={signOut}
@@ -150,7 +177,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* ------------------------------------------------- mobile topbar -- */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-border/60 bg-bg/80 px-4 backdrop-blur-md md:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-border/60 bg-bg/80 px-4 backdrop-blur-xl md:px-6">
           <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-muted">
             <Link href="/" className="md:hidden" aria-label="VELTRIX home">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -239,7 +266,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, ease: "easeOut" }}
-            className="mx-auto max-w-6xl"
+            className="mx-auto w-full max-w-6xl"
           >
             {children}
           </motion.div>

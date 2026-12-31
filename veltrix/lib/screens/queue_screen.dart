@@ -10,6 +10,7 @@ import '../data/schedule.dart';
 import '../state/app_scope.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animations.dart';
+import '../widgets/common.dart';
 import '../widgets/feedback.dart';
 import '../widgets/forms.dart';
 import '../widgets/headers.dart';
@@ -46,6 +47,8 @@ class _QueueScreenState extends State<QueueScreen> {
   String _filter = 'all';
   bool _loadingMore = false;
   bool _hasMore = true;
+  bool _retrying = false;
+  String? _retryingId;
   int _requestId = 0;
   Timer? _debounce;
   final ScrollController _scroll = ScrollController();
@@ -154,6 +157,58 @@ class _QueueScreenState extends State<QueueScreen> {
     if (mounted) _load(reset: true);
   }
 
+  Future<void> _retryVideo(String id) async {
+    if (_retrying || _retryingId != null) return;
+    setState(() => _retryingId = id);
+    try {
+      final count = await context.app.queue.retryVideo(id);
+      if (!mounted) return;
+      AppToast.show(
+        context,
+        count > 0
+            ? '$count platform upload${count == 1 ? '' : 's'} queued for retry.'
+            : 'Nothing to retry for this video.',
+        tone: count > 0 ? ToastTone.success : ToastTone.info,
+      );
+      await _load(reset: true);
+    } catch (error) {
+      if (!mounted) return;
+      AppToast.show(
+        context,
+        friendlyError(error, 'Could not queue the retry.'),
+        tone: ToastTone.error,
+      );
+    } finally {
+      if (mounted) setState(() => _retryingId = null);
+    }
+  }
+
+  Future<void> _retryAll() async {
+    if (_retrying || _retryingId != null) return;
+    setState(() => _retrying = true);
+    try {
+      final count = await context.app.queue.retryAllFailed();
+      if (!mounted) return;
+      AppToast.show(
+        context,
+        count > 0
+            ? '$count upload${count == 1 ? '' : 's'} queued for retry.'
+            : 'Nothing to retry right now.',
+        tone: count > 0 ? ToastTone.success : ToastTone.info,
+      );
+      await _load(reset: true);
+    } catch (error) {
+      if (!mounted) return;
+      AppToast.show(
+        context,
+        friendlyError(error, 'Could not queue retries.'),
+        tone: ToastTone.error,
+      );
+    } finally {
+      if (mounted) setState(() => _retrying = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -244,8 +299,8 @@ class _QueueScreenState extends State<QueueScreen> {
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: c.accent.withValues(
-                                    alpha: active ? 0.30 : 0.0,
+                                  color: c.gold.withValues(
+                                    alpha: active ? 0.34 : 0.0,
                                   ),
                                   blurRadius: active ? 14 : 0,
                                   offset: Offset(0, active ? 5 : 0),
@@ -256,7 +311,7 @@ class _QueueScreenState extends State<QueueScreen> {
                               duration: const Duration(milliseconds: 220),
                               curve: Curves.easeOutCubic,
                               style: TextStyle(
-                                color: active ? c.onAccent : c.muted,
+                                color: active ? c.onGold : c.muted,
                                 fontSize: 12.5,
                                 fontWeight:
                                     active ? FontWeight.w800 : FontWeight.w700,
@@ -273,6 +328,17 @@ class _QueueScreenState extends State<QueueScreen> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(Sp.l, Sp.m, Sp.l, 0),
                       child: InlineBanner(message: _error, error: true),
+                    ),
+                  if (_filter == 'failed' &&
+                      isLive &&
+                      items != null &&
+                      items.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(Sp.l, Sp.m, Sp.l, 0),
+                      child: _RetryBanner(
+                        busy: _retrying,
+                        onRetry: _retryAll,
+                      ),
                     ),
                   if (!isLive && items != null)
                     Padding(
@@ -300,7 +366,7 @@ class _QueueScreenState extends State<QueueScreen> {
                         ? _skeletonList(c)
                         : RefreshIndicator(
                             onRefresh: _refresh,
-                            color: c.accent,
+                            color: c.goldInk,
                             backgroundColor: c.surface,
                             child: items.isEmpty && _error.isEmpty
                                 ? ListView(
@@ -332,6 +398,10 @@ class _QueueScreenState extends State<QueueScreen> {
                                         child: _QueueCard(
                                           video: items[i],
                                           onTap: () => _openVideo(items[i].id),
+                                          retrying: _retryingId == items[i].id,
+                                          onRetry: isLive && items[i].isRetryable
+                                              ? () => _retryVideo(items[i].id)
+                                              : null,
                                         ),
                                       );
                                     },
@@ -384,7 +454,7 @@ class _QueueScreenState extends State<QueueScreen> {
           child: SizedBox(
             width: 20,
             height: 20,
-            child: CircularProgressIndicator(strokeWidth: 2.2, color: c.accent),
+            child: CircularProgressIndicator(strokeWidth: 2.2, color: c.goldInk),
           ),
         ),
       );
@@ -421,9 +491,16 @@ class _QueueScreenState extends State<QueueScreen> {
 }
 
 class _QueueCard extends StatelessWidget {
-  const _QueueCard({required this.video, required this.onTap});
+  const _QueueCard({
+    required this.video,
+    required this.onTap,
+    this.retrying = false,
+    this.onRetry,
+  });
   final QueueVideo video;
   final VoidCallback onTap;
+  final bool retrying;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -438,19 +515,12 @@ class _QueueCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: SizedBox(
-              width: 54,
-              height: 68,
-              child: video.thumbnailUrl != null && video.thumbnailUrl!.isNotEmpty
-                  ? Image.network(
-                      video.thumbnailUrl!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => _thumbFallback(c),
-                    )
-                  : _thumbFallback(c),
-            ),
+          AppThumb(
+            url: video.thumbnailUrl,
+            width: 54,
+            height: 68,
+            radius: 12,
+            placeholder: _thumbFallback(c),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -486,9 +556,15 @@ class _QueueCard extends StatelessWidget {
                   Wrap(
                     spacing: 5,
                     runSpacing: 5,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       for (final entry in statuses)
                         StatusChip(status: entry.value),
+                      if (onRetry != null)
+                        _RetryPill(
+                          busy: retrying,
+                          onTap: retrying ? null : onRetry,
+                        ),
                     ],
                   ),
                 ],
@@ -510,15 +586,110 @@ class _QueueCard extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            c.accent.withValues(alpha: 0.24),
-            c.accentViolet.withValues(alpha: 0.16),
+            c.gold.withValues(alpha: 0.24),
+            c.gold2.withValues(alpha: 0.16),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
       ),
       alignment: Alignment.center,
-      child: Icon(Icons.movie_creation_outlined, size: 20, color: c.accent),
+      child: Icon(Icons.movie_creation_outlined, size: 20, color: c.goldInk),
+    );
+  }
+}
+
+class _RetryPill extends StatelessWidget {
+  const _RetryPill({required this.busy, required this.onTap});
+  final bool busy;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return PressableScale(
+      onTap: onTap,
+      scale: 0.93,
+      haptic: true,
+      child: Container(
+        height: 24,
+        padding: const EdgeInsets.symmetric(horizontal: 9),
+        decoration: BoxDecoration(
+          color: c.gold.withValues(alpha: c.dark ? 0.16 : 0.12),
+          borderRadius: BorderRadius.circular(Rd.pill),
+          border: Border.all(color: c.gold.withValues(alpha: 0.4)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (busy)
+              SizedBox(
+                width: 11,
+                height: 11,
+                child: CircularProgressIndicator(strokeWidth: 1.8, color: c.goldInk),
+              )
+            else
+              Icon(Icons.replay_rounded, size: 12, color: c.goldInk),
+            const SizedBox(width: 4),
+            Text(
+              busy ? 'Queuing' : 'Retry',
+              style: TextStyle(
+                color: c.goldInk,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.2,
+                fontFamily: 'Manrope',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RetryBanner extends StatelessWidget {
+  const _RetryBanner({required this.busy, required this.onRetry});
+  final bool busy;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return AppCard(
+      padding: const EdgeInsets.all(12),
+      color: c.warn.withValues(alpha: 0.07),
+      borderColor: c.warn.withValues(alpha: 0.28),
+      shadow: false,
+      child: Row(
+        children: [
+          Icon(Icons.replay_circle_filled_rounded, size: 20, color: c.warn),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Revive failed uploads',
+                  style: context.cardTitle.copyWith(fontSize: 13),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Queues failed and skipped platforms for the next worker run.',
+                  style: context.support.copyWith(color: c.muted, height: 1.35),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          GhostButton(
+            label: busy ? 'Queuing…' : 'Retry all',
+            icon: Icons.replay_rounded,
+            dense: true,
+            onPressed: busy ? null : onRetry,
+          ),
+        ],
+      ),
     );
   }
 }

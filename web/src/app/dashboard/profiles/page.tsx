@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Pause, Play, Store, Trash2, UserRoundPlus, Wand2 } from "lucide-react";
+import { Image as ImageIcon, Pause, Play, Store, Trash2, UserRoundPlus, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardTitle, Field, Input, Select } from "@/components/ui/controls";
 import { EmptyState, ErrorNote, FadeIn, PageHeader, Spinner } from "@/components/ui/feedback";
+import { VisualUploader } from "@/components/dashboard/visual-uploader";
+import { transformCloudinaryUrl } from "@/lib/cloudinary-url";
 import { autoPostingTimes, formatPostingTimes, PLATFORMS, QUEUE_MODES, TIMEZONES, type PlatformValue } from "@/lib/schedule";
 import { timeAgo } from "@/lib/format";
 import { apiSend, useApi } from "@/lib/use-api";
@@ -21,6 +23,8 @@ interface Account {
   enabled_platforms: string[];
   queue_mode: string;
   paused: boolean;
+  logo_url?: string;
+  brand_image_url?: string;
 }
 interface Profile {
   id: string;
@@ -30,9 +34,10 @@ interface Profile {
   video_limit: number;
   active: boolean;
   last_scraped_at: string | null;
+  avatar_url?: string;
 }
 
-function BrandEditor({ account, onDone }: { account: Account; onDone: () => void }) {
+function BrandEditor({ account, onDone, onRefresh }: { account: Account; onDone: () => void; onRefresh: () => void }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [platforms, setPlatforms] = useState<PlatformValue[]>(
@@ -143,6 +148,25 @@ function BrandEditor({ account, onDone }: { account: Account; onDone: () => void
           ))}
         </Select>
       </Field>
+      <div className="space-y-3 border-t border-border pt-3">
+        <VisualUploader
+          kind="brand_logo"
+          targetId={account.id}
+          currentUrl={account.logo_url}
+          label="Brand logo"
+          shape="square"
+          fallback={account.name.slice(0, 1).toUpperCase()}
+          onUpdated={onRefresh}
+        />
+        <VisualUploader
+          kind="brand_image"
+          targetId={account.id}
+          currentUrl={account.brand_image_url}
+          label="Brand banner"
+          shape="wide"
+          onUpdated={onRefresh}
+        />
+      </div>
       <ErrorNote>{error}</ErrorNote>
       <div className="flex gap-2">
         <Button size="sm" disabled={busy} onClick={() => void save()}>
@@ -162,6 +186,7 @@ export default function ProfilesPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  const [avatarFor, setAvatarFor] = useState<string | null>(null);
   const [brandFilter, setBrandFilter] = useState("all");
   const [username, setUsername] = useState("");
   const [theme, setTheme] = useState("");
@@ -269,12 +294,28 @@ export default function ProfilesPage() {
               accountList.map((a) => (
                 <div key={a.id} className="glass rounded-xl p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      {a.logo_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- pre-sized CDN logo
+                        <img
+                          src={transformCloudinaryUrl(a.logo_url, { width: 80, height: 80 })}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="h-9 w-9 shrink-0 rounded-xl border border-border/60 object-cover"
+                        />
+                      ) : (
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-accent/25 bg-accent/10 text-xs font-semibold text-accent">
+                          {a.name.slice(0, 1).toUpperCase()}
+                        </span>
+                      )}
+                      <div className="min-w-0">
                       <p className="text-sm font-medium">{a.name}</p>
                       <p className="mt-0.5 text-[11px] text-muted">
                         {a.timezone} · {a.videos_per_day}/day at {formatPostingTimes(a.posting_times ?? [])} ·{" "}
                         {a.enabled_platforms?.join(", ")}
                       </p>
+                      </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge tone={a.paused ? "warning" : "success"}>{a.paused ? "paused" : "active"}</Badge>
@@ -292,7 +333,11 @@ export default function ProfilesPage() {
                     </div>
                   </div>
                   {editing === a.id ? (
-                    <BrandEditor account={a} onDone={() => { setEditing(null); void accounts.refetch(); }} />
+                    <BrandEditor
+                      account={a}
+                      onDone={() => { setEditing(null); void accounts.refetch(); }}
+                      onRefresh={() => void accounts.refetch()}
+                    />
                   ) : null}
                 </div>
               ))
@@ -374,17 +419,43 @@ export default function ProfilesPage() {
           ) : (
             visibleProfiles.map((p, i) => (
               <motion.div key={p.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.04, 0.3) }}>
-                <Card className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">@{p.username}</p>
-                    <p className="mt-0.5 text-xs text-muted">
-                      {accountList.find((a) => a.id === p.account_id)?.name ?? "?"}
-                      {p.theme ? ` · ${p.theme}` : ""}
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-muted">last scraped: {timeAgo(p.last_scraped_at)}</p>
+                <Card>
+                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    {p.avatar_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- pre-sized CDN avatar
+                      <img
+                        src={transformCloudinaryUrl(p.avatar_url, { width: 96, height: 96 })}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="h-10 w-10 shrink-0 rounded-full border border-border/60 object-cover"
+                      />
+                    ) : (
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-accent/25 bg-accent/10 text-sm font-semibold text-accent">
+                        @
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">@{p.username}</p>
+                      <p className="mt-0.5 text-xs text-muted">
+                        {accountList.find((a) => a.id === p.account_id)?.name ?? "?"}
+                        {p.theme ? ` · ${p.theme}` : ""}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-muted">last scraped: {timeAgo(p.last_scraped_at)}</p>
+                    </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                     <Badge tone={p.active ? "success" : "neutral"}>{p.active ? "active" : "paused"}</Badge>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-expanded={avatarFor === p.id}
+                      onClick={() => setAvatarFor(avatarFor === p.id ? null : p.id)}
+                    >
+                      <ImageIcon size={13} />
+                      Avatar
+                    </Button>
                     <Button size="sm" variant="subtle" onClick={() => void toggleProfile(p)}>
                       {p.active ? <Pause size={13} /> : <Play size={13} />}
                       {p.active ? "Pause" : "Resume"}
@@ -399,6 +470,20 @@ export default function ProfilesPage() {
                       Delete
                     </ConfirmButton>
                   </div>
+                  </div>
+                  {avatarFor === p.id ? (
+                    <div className="mt-3 border-t border-border pt-3">
+                      <VisualUploader
+                        kind="profile_avatar"
+                        targetId={p.id}
+                        currentUrl={p.avatar_url}
+                        label={`@${p.username} avatar`}
+                        shape="circle"
+                        fallback="@"
+                        onUpdated={() => void profiles.refetch()}
+                      />
+                    </div>
+                  ) : null}
                 </Card>
               </motion.div>
             ))

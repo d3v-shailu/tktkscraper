@@ -35,6 +35,12 @@ def _clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         "TRANSCRIBE_MODEL",
         "TRANSCRIBE_BASE_URL",
         "TRANSCRIBE_LOCAL_MODEL",
+        "CLOUDINARY_CLOUD_NAME",
+        "CLOUDINARY_API_KEY",
+        "CLOUDINARY_API_SECRET",
+        "CLOUDINARY_FOLDER",
+        "CLIPS_POLL_SECONDS",
+        "THUMBNAIL_REHOST_BATCH",
     ):
         monkeypatch.delenv(name, raising=False)
     # Local STT stays offline in tests: importing faster_whisper raises, so the

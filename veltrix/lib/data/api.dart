@@ -69,13 +69,28 @@ class Api {
   }
 
   Future<List<Brand>> getBrands() async {
-    final rows = await backend.select(
-      'accounts',
-      columns:
-          'id,name,timezone,videos_per_day,posting_times,enabled_platforms,queue_mode,paused',
-      orderColumn: 'created_at',
-    );
-    return rows.map(Brand.fromJson).toList();
+    try {
+      final rows = await backend.select(
+        'accounts',
+        columns:
+            'id,name,timezone,videos_per_day,posting_times,enabled_platforms,queue_mode,paused,'
+            'logo_url,brand_image_url',
+        orderColumn: 'created_at',
+      );
+      return rows.map(Brand.fromJson).toList();
+    } on BackendException catch (e) {
+      if (isMissingColumnError(e)) {
+        // Database without the visuals migration yet.
+        final rows = await backend.select(
+          'accounts',
+          columns:
+              'id,name,timezone,videos_per_day,posting_times,enabled_platforms,queue_mode,paused',
+          orderColumn: 'created_at',
+        );
+        return rows.map(Brand.fromJson).toList();
+      }
+      rethrow;
+    }
   }
 
   Future<WorkerStatus> getWorkerStatus() async {

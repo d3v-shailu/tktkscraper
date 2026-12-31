@@ -26,6 +26,12 @@ int _asInt(dynamic v, [int fallback = 0]) {
   return fallback;
 }
 
+double _asDouble(dynamic v, [double fallback = 0]) {
+  if (v is num) return v.toDouble();
+  if (v is String) return double.tryParse(v) ?? fallback;
+  return fallback;
+}
+
 List<String> _asStringList(dynamic v) {
   if (v is List) return v.map((e) => '$e').toList();
   return const [];
@@ -72,6 +78,8 @@ class Brand {
     required this.enabledPlatforms,
     required this.queueMode,
     required this.paused,
+    this.logoUrl = '',
+    this.brandImageUrl = '',
   });
 
   final String id;
@@ -84,6 +92,12 @@ class Brand {
   final String queueMode;
   final bool paused;
 
+  /// Cloudinary (or any CDN) URL of the brand logo; '' when not set.
+  final String logoUrl;
+
+  /// Optional wide banner image for the brand.
+  final String brandImageUrl;
+
   factory Brand.fromJson(Map<String, dynamic> j, {bool withSlug = false}) {
     return Brand(
       id: '${j['id'] ?? ''}',
@@ -95,10 +109,12 @@ class Brand {
       enabledPlatforms: _asStringList(j['enabled_platforms']),
       queueMode: '${j['queue_mode'] ?? 'newest_first'}',
       paused: j['paused'] == true,
+      logoUrl: '${j['logo_url'] ?? ''}',
+      brandImageUrl: '${j['brand_image_url'] ?? ''}',
     );
   }
 
-  Brand copyWith({bool? paused}) => Brand(
+  Brand copyWith({bool? paused, String? logoUrl, String? brandImageUrl}) => Brand(
         id: id,
         name: name,
         slug: slug,
@@ -108,6 +124,8 @@ class Brand {
         enabledPlatforms: enabledPlatforms,
         queueMode: queueMode,
         paused: paused ?? this.paused,
+        logoUrl: logoUrl ?? this.logoUrl,
+        brandImageUrl: brandImageUrl ?? this.brandImageUrl,
       );
 }
 
@@ -120,6 +138,7 @@ class BrandProfile {
     required this.videoLimit,
     required this.active,
     this.lastScrapedAt,
+    this.avatarUrl = '',
   });
 
   final String id;
@@ -130,6 +149,9 @@ class BrandProfile {
   final bool active;
   final String? lastScrapedAt;
 
+  /// Profile picture URL (Cloudinary or CDN); '' when not set.
+  final String avatarUrl;
+
   factory BrandProfile.fromJson(Map<String, dynamic> j) => BrandProfile(
         id: '${j['id'] ?? ''}',
         accountId: '${j['account_id'] ?? ''}',
@@ -138,9 +160,10 @@ class BrandProfile {
         videoLimit: _asInt(j['video_limit'], 500),
         active: j['active'] == true,
         lastScrapedAt: j['last_scraped_at'] as String?,
+        avatarUrl: '${j['avatar_url'] ?? ''}',
       );
 
-  BrandProfile copyWith({bool? active}) => BrandProfile(
+  BrandProfile copyWith({bool? active, String? avatarUrl}) => BrandProfile(
         id: id,
         accountId: accountId,
         username: username,
@@ -148,6 +171,7 @@ class BrandProfile {
         videoLimit: videoLimit,
         active: active ?? this.active,
         lastScrapedAt: lastScrapedAt,
+        avatarUrl: avatarUrl ?? this.avatarUrl,
       );
 }
 
@@ -199,6 +223,12 @@ class QueueVideo {
   }
 
   bool get isFailed => kPlatforms.any((p) => statusOf(p) == 'failed');
+
+  /// True when at least one platform upload was skipped (e.g. no connection
+  /// existed at upload time). Skipped rows can be revived with a retry.
+  bool get hasSkipped => kPlatforms.any((p) => statusOf(p) == 'skipped');
+
+  bool get isRetryable => isFailed || hasSkipped;
 }
 
 class PlatformState {
@@ -243,9 +273,14 @@ class VideoDetail extends QueueVideo {
     super.tiktok,
     required super.fullyDone,
     required this.platforms,
+    this.accountId,
   });
 
   final List<PlatformState> platforms;
+  final String? accountId;
+
+  bool get hasRetryablePlatforms =>
+      platforms.any((p) => p.status == 'failed' || p.status == 'skipped');
 }
 
 /* ------------------------------------------------------------------ account */
@@ -412,4 +447,174 @@ class DayBucket {
   int published;
   int failed;
   final Map<String, int> platforms;
+}
+
+/* ------------------------------------------------------------------ metrics */
+
+/// One row of `public.video_metrics`: the latest synced stats for a video on
+/// one platform (written by the worker's analytics cycle).
+class VideoMetric {
+  const VideoMetric({
+    required this.videoId,
+    required this.platform,
+    required this.views,
+    required this.likes,
+    required this.comments,
+    required this.shares,
+    this.fetchedAt,
+  });
+
+  final String videoId;
+  final String platform;
+  final int views;
+  final int likes;
+  final int comments;
+  final int shares;
+  final String? fetchedAt;
+
+  int get engagements => likes + comments + shares;
+
+  factory VideoMetric.fromJson(Map<String, dynamic> j) => VideoMetric(
+        videoId: '${j['video_id'] ?? ''}',
+        platform: '${j['platform'] ?? ''}',
+        views: _asInt(j['views']),
+        likes: _asInt(j['likes']),
+        comments: _asInt(j['comments']),
+        shares: _asInt(j['shares']),
+        fetchedAt: j['fetched_at'] as String?,
+      );
+}
+
+/* -------------------------------------------------------------------- clips */
+
+/// One Clip Studio job: a long source video the worker cuts into highlights.
+class ClipJob {
+  const ClipJob({
+    required this.id,
+    required this.accountId,
+    required this.sourceUrl,
+    required this.sourceTitle,
+    required this.captionStyle,
+    this.mode = 'standard',
+    this.hookTitle = false,
+    required this.clipCount,
+    required this.status,
+    this.error,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String accountId;
+  final String sourceUrl;
+  final String sourceTitle;
+  final String captionStyle;
+
+  /// quick | standard | deep — how carefully the worker picks moments.
+  final String mode;
+  final bool hookTitle;
+  final int clipCount;
+  final String status; // queued | processing | ready | failed
+  final String? error;
+  final String createdAt;
+
+  bool get isPending => status == 'queued' || status == 'processing';
+  bool get isReady => status == 'ready';
+  bool get isFailed => status == 'failed';
+
+  factory ClipJob.fromJson(Map<String, dynamic> j) {
+    final rawError = (j['error'] as String?)?.trim();
+    final rawMode = '${j['mode'] ?? 'standard'}'.trim();
+    final hook = j['hook_title'];
+    return ClipJob(
+      id: '${j['id'] ?? ''}',
+      accountId: '${j['account_id'] ?? ''}',
+      sourceUrl: '${j['source_url'] ?? ''}',
+      sourceTitle: '${j['source_title'] ?? ''}',
+      captionStyle: '${j['caption_style'] ?? 'bold'}',
+      mode: const {'quick', 'standard', 'deep'}.contains(rawMode)
+          ? rawMode
+          : 'standard',
+      hookTitle: hook == true ||
+          (hook is String && hook.trim().toLowerCase() == 'true'),
+      clipCount: _asInt(j['clip_count'], 3),
+      status: '${j['status'] ?? 'queued'}',
+      error: (rawError == null || rawError.isEmpty) ? null : rawError,
+      createdAt: '${j['created_at'] ?? ''}',
+    );
+  }
+}
+
+/// One rendered 9:16 highlight inside a [ClipJob].
+///
+/// Named `ClipItem` because `Clip` collides with Flutter's own clip-behaviour
+/// enum from `dart:ui`.
+class ClipItem {
+  const ClipItem({
+    required this.id,
+    required this.accountId,
+    required this.jobId,
+    this.videoId,
+    required this.title,
+    required this.description,
+    required this.hook,
+    required this.startSeconds,
+    required this.endSeconds,
+    required this.durationSeconds,
+    required this.score,
+    required this.clipUrl,
+    required this.thumbnailUrl,
+    required this.captionStyle,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String accountId;
+  final String jobId;
+
+  /// Set once the clip was approved into the publish queue.
+  final String? videoId;
+  final String title;
+  final String description;
+  final String hook;
+  final double startSeconds;
+  final double endSeconds;
+  final double durationSeconds;
+  final int score;
+  final String clipUrl;
+  final String thumbnailUrl;
+  final String captionStyle;
+  final String createdAt;
+
+  bool get isApproved => videoId != null && videoId!.trim().isNotEmpty;
+  bool get hasMedia => clipUrl.trim().isNotEmpty;
+
+  String get durationLabel => _clock(durationSeconds);
+  String get rangeLabel => '${_clock(startSeconds)}–${_clock(endSeconds)}';
+
+  static String _clock(double seconds) {
+    final total = seconds < 0 ? 0 : seconds.round();
+    final m = total ~/ 60;
+    final s = total % 60;
+    return '$m:${s.toString().padLeft(2, '0')}';
+  }
+
+  factory ClipItem.fromJson(Map<String, dynamic> j) => ClipItem(
+        id: '${j['id'] ?? ''}',
+        accountId: '${j['account_id'] ?? ''}',
+        jobId: '${j['job_id'] ?? ''}',
+        videoId: (j['video_id'] as String?)?.trim().isEmpty ?? true
+            ? null
+            : j['video_id'] as String,
+        title: '${j['title'] ?? ''}',
+        description: '${j['description'] ?? ''}',
+        hook: '${j['hook'] ?? ''}',
+        startSeconds: _asDouble(j['start_seconds']),
+        endSeconds: _asDouble(j['end_seconds']),
+        durationSeconds: _asDouble(j['duration_seconds']),
+        score: _asInt(j['score']),
+        clipUrl: '${j['clip_url'] ?? ''}',
+        thumbnailUrl: '${j['thumbnail_url'] ?? ''}',
+        captionStyle: '${j['caption_style'] ?? 'bold'}',
+        createdAt: '${j['created_at'] ?? ''}',
+      );
 }

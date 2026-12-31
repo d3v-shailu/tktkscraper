@@ -168,7 +168,8 @@ class QueueService {
   }
 
   Future<VideoDetail> getVideo(String id) async {
-    const baseCols = 'id,title,description,video_url,queue_rank,created_at';
+    const baseCols =
+        'id,account_id,title,description,video_url,queue_rank,created_at';
     List<Map<String, dynamic>> rows;
     try {
       rows = await backend.select(
@@ -215,6 +216,7 @@ class QueueService {
 
     return VideoDetail(
       id: '${data['id'] ?? ''}',
+      accountId: data['account_id'] as String?,
       title: data['title'] as String?,
       description: data['description'] as String?,
       videoUrl: data['video_url'] as String?,
@@ -263,5 +265,104 @@ class QueueService {
         status: e.status,
       );
     }
+  }
+
+  /* ------------------------------------------------------------------ retry */
+
+  /// Revives failed + skipped platform rows for one video via the
+  /// authenticated `retry_failed_uploads_for_user` RPC. Returns rows revived.
+  Future<int> retryVideo(String videoId) async {
+    assertWritable(backend.isLive);
+    String accountId;
+    try {
+      final rows = await backend.select(
+        'videos',
+        columns: 'id,account_id',
+        filters: {'id': 'eq.$videoId'},
+      );
+      if (rows.isEmpty) {
+        throw BackendException('This video no longer exists.');
+      }
+      accountId = '${rows.first['account_id'] ?? ''}';
+      if (accountId.isEmpty) {
+        throw BackendException('Could not find the brand for this video.');
+      }
+    } on BackendException catch (e) {
+      if (e.code == null && e.status == null) rethrow;
+      throw BackendException(
+        readError(e.message, 'Could not find this video.'),
+        code: e.code,
+        status: e.status,
+      );
+    }
+    return retryAccount(accountId, videoId: videoId);
+  }
+
+  /// Revives failed + skipped platform rows for a brand (optionally only one
+  /// video). Returns the number of platform rows returned to `pending`.
+  Future<int> retryAccount(String accountId, {String? videoId}) async {
+    assertWritable(backend.isLive);
+    try {
+      final result = await backend.rpc('retry_failed_uploads_for_user', {
+        'p_account_id': accountId,
+        'p_video_id': videoId,
+      });
+      if (result is num) return result.toInt();
+      return int.tryParse('${result ?? ''}') ?? 0;
+    } on BackendException catch (e) {
+      throw _retryError(e);
+    }
+  }
+
+  /// Revives failed + skipped platform rows across every brand in the
+  /// workspace. Returns the total number of platform rows queued for retry.
+  Future<int> retryAllFailed() async {
+    assertWritable(backend.isLive);
+    List<Map<String, dynamic>> accounts;
+    try {
+      accounts = await backend.select('accounts', columns: 'id');
+    } on BackendException catch (e) {
+      throw BackendException(
+        readError(e.message, 'Could not load your brands.'),
+        code: e.code,
+        status: e.status,
+      );
+    }
+    var total = 0;
+    for (final row in accounts) {
+      final id = '${row['id'] ?? ''}';
+      if (id.isEmpty) continue;
+      total += await retryAccount(id);
+    }
+    return total;
+  }
+
+  /// Translates the most common retry failures into actionable copy, notably
+  /// the case where migration 0021 has not been applied to the project yet.
+  BackendException _retryError(BackendException e) {
+    final raw = '${e.code ?? ''} ${e.message}';
+    if (raw.contains('PGRST202') ||
+        raw.contains('retry_failed_uploads_for_user') ||
+        raw.contains('schema cache')) {
+      return BackendException(
+        'Retry needs the latest database migration '
+        '(0021_mobile_retry_rpc.sql). Apply it in Supabase, then try again.',
+        code: e.code,
+        status: e.status,
+      );
+    }
+    if (e.code == '42501' || raw.contains('permission denied')) {
+      return BackendException(
+        'Your account cannot retry uploads right now. Check the migration '
+        'grants in Supabase.',
+        code: e.code,
+        status: e.status,
+      );
+    }
+    return BackendException(
+      readError(e.message, 'Could not queue the retry.'),
+      code: e.code,
+      status: e.status,
+    );
   }
 }

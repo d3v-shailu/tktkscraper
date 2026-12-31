@@ -59,6 +59,19 @@ void assertWritable(bool live) {
   if (!live) throw BackendNotConfiguredException();
 }
 
+/// True when the backend rejected a query because a column does not exist
+/// yet (older database schema). Services use this to degrade gracefully —
+/// e.g. read a brand without its logo_url column instead of failing.
+bool isMissingColumnError(Object error) {
+  final message = error is BackendException
+      ? '${error.code ?? ''} ${error.message}'
+      : '$error';
+  return RegExp(
+    r'42703|PGRST204|does not exist|Could not find the .* column',
+    caseSensitive: false,
+  ).hasMatch(message);
+}
+
 /// Turn a backend failure into a message that is safe to show.
 String readError(String? error, String fallback) {
   if (error == null || error.trim().isEmpty) return fallback;

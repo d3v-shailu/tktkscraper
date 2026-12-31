@@ -51,8 +51,8 @@ class ScreenHero extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    (c.dark ? c.accent : c.accentCyan).withValues(alpha: 0.42),
-                    (c.dark ? c.accent : c.accentCyan).withValues(alpha: 0),
+                    c.gold.withValues(alpha: 0.42),
+                    c.gold.withValues(alpha: 0),
                   ],
                 ),
               ),
@@ -68,8 +68,8 @@ class ScreenHero extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    (c.dark ? c.accentBlue : c.accentCyan).withValues(alpha: 0.32),
-                    (c.dark ? c.accentBlue : c.accentCyan).withValues(alpha: 0),
+                    c.gold2.withValues(alpha: 0.3),
+                    c.gold2.withValues(alpha: 0),
                   ],
                 ),
               ),
@@ -94,9 +94,9 @@ class ScreenHero extends StatelessWidget {
                               child: Text(
                                 eyebrow!.toUpperCase(),
                                 style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.72),
+                                  color: c.gold,
                                   fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w800,
                                   letterSpacing: 1.4,
                                   fontFamily: 'Manrope',
                                 ),
@@ -191,7 +191,7 @@ class HeroAction extends StatelessWidget {
   }
 }
 
-/// White pill CTA for gradient hero bands.
+/// Golden pill CTA for gradient hero bands.
 class HeroPill extends StatelessWidget {
   const HeroPill({
     super.key,
@@ -215,12 +215,12 @@ class HeroPill extends StatelessWidget {
         height: 36,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          gradient: c.goldLinear,
           borderRadius: BorderRadius.circular(Rd.pill),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.18),
-              blurRadius: 12,
+              color: c.gold.withValues(alpha: 0.4),
+              blurRadius: 14,
               offset: const Offset(0, 4),
             ),
           ],
@@ -232,7 +232,7 @@ class HeroPill extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                color: c.navy,
+                color: c.onGold,
                 fontSize: 12.5,
                 fontWeight: FontWeight.w800,
                 fontFamily: 'Manrope',
@@ -335,8 +335,8 @@ class DetailHero extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    (c.dark ? c.accent : c.accentCyan).withValues(alpha: 0.4),
-                    (c.dark ? c.accent : c.accentCyan).withValues(alpha: 0),
+                    c.gold.withValues(alpha: 0.38),
+                    c.gold.withValues(alpha: 0),
                   ],
                 ),
               ),

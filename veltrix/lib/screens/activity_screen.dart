@@ -308,7 +308,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                   Expanded(
                     child: RefreshIndicator(
                       onRefresh: _refresh,
-                      color: c.accent,
+                      color: c.goldInk,
                       backgroundColor: c.surface,
                       child: entries == null
                           ? ListView(
@@ -453,7 +453,7 @@ class _FilterChip extends StatelessWidget {
             boxShadow: selected
                 ? [
                     BoxShadow(
-                      color: c.accent.withValues(alpha: 0.28),
+                      color: c.gold.withValues(alpha: 0.32),
                       blurRadius: 12,
                       offset: const Offset(0, 5),
                     ),
@@ -463,7 +463,7 @@ class _FilterChip extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              color: selected ? c.onAccent : c.muted,
+              color: selected ? c.onGold : c.muted,
               fontSize: 12.5,
               fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
               fontFamily: 'Manrope',

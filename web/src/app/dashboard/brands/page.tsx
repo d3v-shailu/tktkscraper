@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardTitle } from "@/components/ui/controls";
 import { EmptyState, ErrorNote, FadeIn, PageHeader, Spinner } from "@/components/ui/feedback";
 import { useApi } from "@/lib/use-api";
+import { transformCloudinaryUrl } from "@/lib/cloudinary-url";
 
 interface BrandStat {
   id: string;
@@ -13,6 +14,8 @@ interface BrandStat {
   paused: boolean;
   videos_per_day: number;
   enabled_platforms: string[];
+  logo_url?: string;
+  brand_image_url?: string;
   uploaded: number;
   queued: number;
   failed: number;
@@ -51,14 +54,40 @@ export default function BrandsPage() {
           {brands.map((b, i) => (
             <FadeIn key={b.id} delay={Math.min(i * 0.05, 0.3)}>
               <Link href={`/dashboard/brands/${b.id}`} className="block h-full">
-                <Card className="glass-sheen glass-hover flex h-full flex-col gap-3 p-5">
+                <Card className="glass-sheen glass-hover flex h-full flex-col gap-3 overflow-hidden p-5">
+                  {b.brand_image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- pre-sized CDN banner
+                    <img
+                      src={transformCloudinaryUrl(b.brand_image_url, { width: 640, height: 180 })}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="-mx-5 -mt-5 mb-1 h-24 w-[calc(100%+2.5rem)] object-cover"
+                    />
+                  ) : null}
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      {b.logo_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- pre-sized CDN logo
+                        <img
+                          src={transformCloudinaryUrl(b.logo_url, { width: 96, height: 96 })}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="h-9 w-9 shrink-0 rounded-xl border border-border/60 object-cover"
+                        />
+                      ) : (
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-accent/25 bg-accent/10 text-accent">
+                          <Store size={15} aria-hidden />
+                        </span>
+                      )}
+                      <div className="min-w-0">
                       <p className="truncate text-base font-semibold tracking-tight">{b.name}</p>
                       <p className="mt-0.5 text-[11px] text-muted">
                         {b.videos_per_day} video{b.videos_per_day === 1 ? "" : "s"}/day ·{" "}
                         {(b.enabled_platforms ?? []).join(", ") || "no platforms"}
                       </p>
+                      </div>
                     </div>
                     <Badge tone={b.paused ? "warning" : "success"}>{b.paused ? "paused" : "active"}</Badge>
                   </div>

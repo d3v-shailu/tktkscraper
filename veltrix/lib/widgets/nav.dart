@@ -95,12 +95,12 @@ class AppBottomNav extends StatelessWidget {
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                           colors: [
-                            c.accent.withValues(alpha: c.dark ? 0.22 : 0.13),
-                            c.accentViolet.withValues(alpha: c.dark ? 0.20 : 0.12),
+                            c.gold.withValues(alpha: c.dark ? 0.26 : 0.22),
+                            c.gold2.withValues(alpha: c.dark ? 0.14 : 0.12),
                           ],
                         ),
                         border: Border.all(
-                          color: c.accent.withValues(alpha: c.dark ? 0.32 : 0.20),
+                          color: c.gold.withValues(alpha: c.dark ? 0.46 : 0.38),
                         ),
                       ),
                     ),
@@ -169,7 +169,7 @@ class _NavItem extends StatelessWidget {
                     selected ? destination.activeIcon : destination.icon,
                     key: ValueKey(selected),
                     size: 22,
-                    color: selected ? c.accent : c.muted,
+                    color: selected ? c.goldInk : c.muted,
                   ),
                 ),
               ),
@@ -178,7 +178,7 @@ class _NavItem extends StatelessWidget {
                 duration: reduce ? Duration.zero : const Duration(milliseconds: 220),
                 curve: Curves.easeOutCubic,
                 style: TextStyle(
-                  color: selected ? c.accent : c.muted,
+                  color: selected ? c.goldInk : c.muted,
                   fontSize: 10.5,
                   fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                   letterSpacing: selected ? 0.1 : 0,
@@ -257,12 +257,12 @@ class AppDrawer extends StatelessWidget {
                 Positioned(
                   top: -70,
                   right: -50,
-                  child: DriftOrb(size: 190, color: c.accentCyan, opacity: 0.45, drift: 8),
+                  child: DriftOrb(size: 190, color: c.gold, opacity: 0.45, drift: 8),
                 ),
                 Positioned(
                   bottom: -80,
                   left: -50,
-                  child: DriftOrb(size: 170, color: c.accentBlue, opacity: 0.4, drift: 8),
+                  child: DriftOrb(size: 170, color: c.gold2, opacity: 0.35, drift: 8),
                 ),
                 SafeArea(
                   bottom: false,

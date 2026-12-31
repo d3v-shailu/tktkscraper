@@ -8,6 +8,7 @@ import {
   Calendar,
   ChevronRight,
   ExternalLink,
+  Image as ImageIcon,
   Logs,
   Plus,
   Settings,
@@ -26,6 +27,9 @@ import { useApi } from "@/lib/use-api";
 import { apiSend } from "@/lib/use-api";
 import { PLATFORMS, QUEUE_MODES, autoPostingTimes } from "@/lib/schedule";
 import { CONNECTION_KINDS, kindSpec, type ConnectionKind } from "@/lib/connections";
+import { VisualUploader } from "@/components/dashboard/visual-uploader";
+import { Thumbnail } from "@/components/dashboard/video-card";
+import { transformCloudinaryUrl } from "@/lib/cloudinary-url";
 
 interface Brand {
   id: string;
@@ -36,6 +40,8 @@ interface Brand {
   enabled_platforms: string[];
   queue_mode: string;
   paused: boolean;
+  logo_url?: string;
+  brand_image_url?: string;
   uploaded: number;
   queued: number;
   failed: number;
@@ -63,6 +69,7 @@ interface Profile {
   active: boolean;
   initial_scraped: boolean;
   last_scraped_at: string | null;
+  avatar_url?: string;
 }
 
 interface QueueItem {
@@ -107,6 +114,7 @@ export default function BrandDetailPage() {
   const [activeTab, setActiveTab] = useState<string>("overview");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [avatarProfile, setAvatarProfile] = useState<string | null>(null);
 
   // Fetch brand data
   const { data: brandData, error: brandError, loading: brandLoading, refetch: refetchBrand } = useApi<{ brand: Brand }>(
@@ -322,6 +330,35 @@ export default function BrandDetailPage() {
               </div>
             </FadeIn>
           </AnimatePresence>
+
+          <Card className="glass-strong">
+            <CardTitle className="flex items-center gap-2">
+              <ImageIcon size={18} />
+              Brand visuals
+            </CardTitle>
+            <CardDescription>
+              Logo and banner shown on your brands across the web dashboard and the mobile app.
+            </CardDescription>
+            <div className="mt-4 space-y-4">
+              <VisualUploader
+                kind="brand_logo"
+                targetId={brandId}
+                currentUrl={brand.logo_url}
+                label="Brand logo"
+                shape="square"
+                fallback={brand.name.slice(0, 1).toUpperCase()}
+                onUpdated={() => refetchBrand()}
+              />
+              <VisualUploader
+                kind="brand_image"
+                targetId={brandId}
+                currentUrl={brand.brand_image_url}
+                label="Brand banner"
+                shape="wide"
+                onUpdated={() => refetchBrand()}
+              />
+            </div>
+          </Card>
 
           <Card className="glass-strong">
             <CardTitle className="flex items-center gap-2">
@@ -621,20 +658,56 @@ export default function BrandDetailPage() {
                 ) : (
                   <div className="mt-4 space-y-2">
                     {profiles.map((p) => (
-                      <Card key={p.id} className="glass p-3 flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="grid h-10 w-10 place-items-center rounded-xl bg-primary/15 text-primary font-mono text-sm">
-                            @
+                      <Card key={p.id} className="glass p-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            {p.avatar_url ? (
+                              // eslint-disable-next-line @next/next/no-img-element -- pre-sized CDN avatar
+                              <img
+                                src={transformCloudinaryUrl(p.avatar_url, { width: 80, height: 80 })}
+                                alt=""
+                                loading="lazy"
+                                decoding="async"
+                                className="h-10 w-10 shrink-0 rounded-full border border-border/60 object-cover"
+                              />
+                            ) : (
+                              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/15 text-primary font-mono text-sm">
+                                @
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <p className="truncate font-medium">@{p.username}</p>
+                              <p className="text-xs text-muted">
+                                {p.theme ? `Theme: ${p.theme}` : "No theme set"} ·{" "}
+                                {p.initial_scraped ? `Last scraped: ${new Date(p.last_scraped_at!).toLocaleDateString()}` : "Not yet scraped"}
+                              </p>
+                            </div>
                           </div>
-                          <div className="min-w-0">
-                            <p className="truncate font-medium">@{p.username}</p>
-                            <p className="text-xs text-muted">
-                              {p.theme ? `Theme: ${p.theme}` : "No theme set"} ·{" "}
-                              {p.initial_scraped ? `Last scraped: ${new Date(p.last_scraped_at!).toLocaleDateString()}` : "Not yet scraped"}
-                            </p>
+                          <div className="flex shrink-0 items-center gap-2">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              aria-expanded={avatarProfile === p.id}
+                              onClick={() => setAvatarProfile(avatarProfile === p.id ? null : p.id)}
+                            >
+                              <ImageIcon size={13} /> Avatar
+                            </Button>
+                            <Badge tone={p.active ? "success" : "neutral"}>{p.active ? "Active" : "Paused"}</Badge>
                           </div>
                         </div>
-                        <Badge tone={p.active ? "success" : "neutral"}>{p.active ? "Active" : "Paused"}</Badge>
+                        {avatarProfile === p.id ? (
+                          <div className="mt-3 border-t border-border pt-3">
+                            <VisualUploader
+                              kind="profile_avatar"
+                              targetId={p.id}
+                              currentUrl={p.avatar_url}
+                              label={`@${p.username} avatar`}
+                              shape="circle"
+                              fallback="@"
+                              onUpdated={() => refetchProfiles()}
+                            />
+                          </div>
+                        ) : null}
                       </Card>
                     ))}
                   </div>
@@ -754,13 +827,9 @@ export default function BrandDetailPage() {
                   <div className="mt-4 space-y-2 max-h-[60vh] overflow-y-auto">
                     {queue.map((v) => (
                       <div key={v.id} className="glass rounded-xl p-3 flex items-start gap-3">
-                        {v.thumbnail_url && (
-                          <img
-                            src={v.thumbnail_url}
-                            alt=""
-                            className="h-20 w-20 rounded-lg object-cover flex-shrink-0"
-                          />
-                        )}
+                        <div className="h-20 w-20 overflow-hidden rounded-lg flex-shrink-0">
+                          <Thumbnail src={v.thumbnail_url} alt="" width={200} height={200} />
+                        </div>
                         <div className="flex-1 min-w-0">
                           <p className="truncate font-medium">{v.title || "Untitled"}</p>
                           <p className="text-xs text-muted">

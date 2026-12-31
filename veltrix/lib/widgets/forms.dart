@@ -171,7 +171,7 @@ class _AppTextFieldState extends State<AppTextField> {
         boxShadow: _focused
             ? [
                 BoxShadow(
-                  color: c.accent.withValues(alpha: 0.16),
+                  color: c.gold.withValues(alpha: 0.24),
                   blurRadius: 14,
                   spreadRadius: 0,
                 ),
@@ -202,7 +202,7 @@ class _AppTextFieldState extends State<AppTextField> {
           fontFamily: 'Manrope',
           // ignore: prefer_const_constructors
         ).merge(widget.style),
-        cursorColor: c.accent,
+        cursorColor: c.goldInk,
         decoration: InputDecoration(
           hintText: widget.placeholder,
           hintStyle: TextStyle(
@@ -238,7 +238,7 @@ class _AppTextFieldState extends State<AppTextField> {
           border: border,
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(Rd.s),
-            borderSide: BorderSide(color: c.accent, width: 1.6),
+            borderSide: BorderSide(color: c.goldInk, width: 1.6),
           ),
         ),
       ),
@@ -250,8 +250,8 @@ class _AppTextFieldState extends State<AppTextField> {
 
 enum ButtonTone { accent, danger, quiet, glass }
 
-/// The app's primary call-to-action. Accent and danger tones use a vivid
-/// gradient + coloured glow; quiet is a neutral surface button.
+/// The app's primary call-to-action. Accent uses the golden orange gradient
+/// with a warm glow, danger uses red, quiet is a neutral surface button.
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     super.key,
@@ -291,7 +291,7 @@ class PrimaryButton extends StatelessWidget {
                   ])
                 : null;
     final fg = tone == ButtonTone.accent
-        ? c.onAccent
+        ? c.onGold
         : tone == ButtonTone.quiet
             ? c.text
             : Colors.white;
@@ -346,9 +346,9 @@ class PrimaryButton extends StatelessWidget {
           boxShadow: (tone == ButtonTone.accent || tone == ButtonTone.danger) && !blocked
               ? [
                   BoxShadow(
-                    color: (tone == ButtonTone.danger ? c.err : c.accent)
-                        .withValues(alpha: c.dark ? 0.32 : 0.28),
-                    blurRadius: 18,
+                    color: (tone == ButtonTone.danger ? c.err : c.gold)
+                        .withValues(alpha: c.dark ? 0.42 : 0.34),
+                    blurRadius: 20,
                     offset: const Offset(0, 8),
                   ),
                 ]
@@ -388,6 +388,12 @@ class GhostButton extends StatelessWidget {
   final Color? color;
   final bool filled;
 
+  Color _fg(AppColors c, Color tint) {
+    if (tint == c.accent) return c.onAccent;
+    if (tint == c.gold || tint == c.gold2 || tint == c.goldInk) return c.onGold;
+    return Colors.white;
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -407,13 +413,13 @@ class GhostButton extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: dense ? 13 : 15, color: filled ? (tint == c.accent ? c.onAccent : Colors.white) : tint),
+              Icon(icon, size: dense ? 13 : 15, color: filled ? _fg(c, tint) : tint),
               const SizedBox(width: 6),
             ],
             Text(
               label,
               style: TextStyle(
-                color: filled ? (tint == c.accent ? c.onAccent : Colors.white) : tint,
+                color: filled ? _fg(c, tint) : tint,
                 fontSize: dense ? 11.5 : 12.5,
                 fontWeight: FontWeight.w700,
                 fontFamily: 'Manrope',
@@ -477,7 +483,7 @@ class Segmented<T> extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: c.surface,
                       borderRadius: BorderRadius.circular(Rd.s - 2),
-                      border: Border.all(color: c.border),
+                      border: Border.all(color: c.gold.withValues(alpha: 0.42)),
                       boxShadow: [
                         BoxShadow(
                           color: c.shadow.withValues(alpha: c.dark ? 0.3 : 0.06),
@@ -508,7 +514,7 @@ class Segmented<T> extends StatelessWidget {
                             child: AnimatedDefaultTextStyle(
                               duration: const Duration(milliseconds: 180),
                               style: TextStyle(
-                                color: o.id == value ? c.text : c.muted,
+                                color: o.id == value ? c.goldInk : c.muted,
                                 fontSize: 12.5,
                                 fontWeight:
                                     o.id == value ? FontWeight.w700 : FontWeight.w600,
@@ -608,7 +614,7 @@ class ToggleRow extends StatelessWidget {
                 boxShadow: value
                     ? [
                         BoxShadow(
-                          color: c.accent.withValues(alpha: 0.32),
+                          color: c.gold.withValues(alpha: 0.38),
                           blurRadius: 10,
                           offset: const Offset(0, 3),
                         ),
@@ -623,7 +629,7 @@ class ToggleRow extends StatelessWidget {
                   width: 21,
                   height: 21,
                   decoration: BoxDecoration(
-                    color: value ? c.onAccent : Colors.white,
+                    color: value ? c.onGold : Colors.white,
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
@@ -770,10 +776,10 @@ class CheckRow extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(Rd.s),
           border: Border.all(
-            color: checked ? c.accent.withValues(alpha: 0.7) : c.border,
+            color: checked ? c.goldInk.withValues(alpha: 0.7) : c.border,
             width: checked ? 1.4 : 1,
           ),
-          color: checked ? c.accent.withValues(alpha: 0.1) : c.surface,
+          color: checked ? c.goldSoft : c.surface,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -795,12 +801,12 @@ class CheckRow extends StatelessWidget {
                 scale: checked ? 1 : 0,
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOutBack,
-                child: Icon(Icons.check_rounded, size: 13, color: c.onAccent),
+                child: Icon(Icons.check_rounded, size: 13, color: c.onGold),
               ),
             ),
             const SizedBox(width: 8),
             if (icon != null) ...[
-              Icon(icon, size: 15, color: checked ? c.accent : c.muted),
+              Icon(icon, size: 15, color: checked ? c.goldInk : c.muted),
               const SizedBox(width: 6),
             ],
             Flexible(
@@ -871,7 +877,7 @@ class HeaderIconButton extends StatelessWidget {
                     width: 7,
                     height: 7,
                     decoration: BoxDecoration(
-                      color: c.accent,
+                      color: c.gold,
                       shape: BoxShape.circle,
                       border: Border.all(color: c.surface, width: 1.5),
                     ),

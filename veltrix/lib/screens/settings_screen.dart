@@ -258,7 +258,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   children: [
                                     IconTile(
                                       icon: Icons.play_arrow_rounded,
-                                      color: c.accent,
+                                      color: c.goldInk,
                                       size: 38,
                                       radius: 12,
                                     ),
@@ -286,7 +286,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                         height: 17,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2,
-                                          color: c.accent,
+                                          color: c.goldInk,
                                         ),
                                       )
                                     else
@@ -405,7 +405,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     busy: _saving,
                                     disabled: !_dirty || _saving,
                                     onPressed: _persist,
-                                    icon: Icon(Icons.memory_rounded, size: 17, color: c.onAccent),
+                                    icon: Icon(Icons.memory_rounded, size: 17, color: c.onGold),
                                   ),
                                   if (_error.isNotEmpty) ...[
                                     const SizedBox(height: Sp.m),
@@ -496,7 +496,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           children: [
                             _LinkRow(
                               icon: Icons.person_rounded,
-                              color: c.accent,
+                              color: c.goldInk,
                               label: 'Profile & security',
                               hint: 'Email, password reset, session',
                               onTap: () =>
@@ -636,7 +636,7 @@ class _StatusStrip extends StatelessWidget {
                 SizedBox(
                   width: 14,
                   height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: c.accent),
+                  child: CircularProgressIndicator(strokeWidth: 2, color: c.goldInk),
                 ),
                 const SizedBox(width: 8),
                 Text(
@@ -678,17 +678,17 @@ class _PresetChip extends StatelessWidget {
         height: 38,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: active ? c.accent.withValues(alpha: 0.12) : c.surface2,
+          color: active ? c.goldSoft : c.surface2,
           borderRadius: BorderRadius.circular(Rd.xs),
           border: Border.all(
-            color: active ? c.accent.withValues(alpha: 0.8) : c.border,
+            color: active ? c.goldInk.withValues(alpha: 0.8) : c.border,
             width: active ? 1.3 : 1,
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: active ? c.accent : c.muted,
+            color: active ? c.goldInk : c.muted,
             fontSize: 12.5,
             fontWeight: FontWeight.w800,
             fontFamily: 'Manrope',

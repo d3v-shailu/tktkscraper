@@ -15,7 +15,9 @@ import '../widgets/nav.dart';
 import '../widgets/surfaces.dart';
 import 'account_screen.dart';
 import 'activity_screen.dart';
+import 'alerts_screen.dart';
 import 'brand_editor_screen.dart';
+import 'insights_screen.dart';
 import 'video_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -84,6 +86,7 @@ class _HomeScreenState extends State<HomeScreen> {
       services.isLive
           ? services.brands.listProfiles().then<int?>((p) => p.length).catchError((_) => null)
           : Future<int?>.value(null),
+      _alertsQuiet(),
     ]);
     if (!mounted || token != _loadToken) return;
     setState(() {
@@ -134,6 +137,24 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) _load(silent: true);
   }
 
+  Future<void> _alertsQuiet() async {
+    try {
+      await context.app.alerts.refresh();
+    } catch (_) {
+      // Alerts are best-effort on the home dashboard.
+    }
+  }
+
+  Future<void> _openAlerts() async {
+    await pushScreen<void>(context, (_) => const AlertsScreen());
+    if (mounted) _load(silent: true);
+  }
+
+  Future<void> _openInsights() async {
+    await pushScreen<void>(context, (_) => const InsightsScreen());
+    if (mounted) _load(silent: true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -163,13 +184,14 @@ class _HomeScreenState extends State<HomeScreen> {
           _TopBar(
             email: email,
             onMenu: () => _scaffoldKey.currentState?.openDrawer(),
-            onActivity: () => pushScreen<void>(context, (_) => const ActivityScreen()),
+            onAlerts: _openAlerts,
+            alertBadge: context.app.alerts.unread > 0,
             onProfile: () => pushScreen<void>(context, (_) => const AccountScreen()),
           ),
           Expanded(
             child: RefreshIndicator(
               onRefresh: _refresh,
-              color: c.accent,
+              color: c.goldInk,
               backgroundColor: c.surface,
               edgeOffset: 4,
               child: PageWidth(
@@ -200,6 +222,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 size: 26,
                                 radius: 13,
                                 fontSize: 11,
+                                imageUrl: brands.isNotEmpty ? brands.first.logoUrl : null,
                               ),
                               const SizedBox(width: 8),
                               ConstrainedBox(
@@ -326,8 +349,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ),
                     ),
-                    const SizedBox(height: Sp.m),
-                    // Metrics.
+                    SectionTitle(
+                      'Overview',
+                      trailing: _TextAction(label: 'Insights', onTap: _openInsights),
+                    ),
                     _MetricGrid(overview: overview),
                     const SizedBox(height: Sp.m),
                     // Chart.
@@ -355,7 +380,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             icon: Icons.auto_awesome_rounded,
                             label: 'AI',
                             value: '—',
-                            color: c.accentCyan,
+                            color: c.gold,
                           ),
                           _PipelineDivider(),
                           _PipelineStage(
@@ -509,14 +534,16 @@ class _TopBar extends StatelessWidget {
   const _TopBar({
     required this.email,
     required this.onMenu,
-    required this.onActivity,
+    required this.onAlerts,
     required this.onProfile,
+    this.alertBadge = false,
   });
 
   final String email;
   final VoidCallback onMenu;
-  final VoidCallback onActivity;
+  final VoidCallback onAlerts;
   final VoidCallback onProfile;
+  final bool alertBadge;
 
   @override
   Widget build(BuildContext context) {
@@ -555,9 +582,12 @@ class _TopBar extends StatelessWidget {
             ),
             const Spacer(),
             HeaderIconButton(
-              icon: Icons.notifications_none_rounded,
-              label: 'Open activity log',
-              onPressed: onActivity,
+              icon: alertBadge
+                  ? Icons.notifications_active_rounded
+                  : Icons.notifications_none_rounded,
+              label: 'Open alerts',
+              onPressed: onAlerts,
+              badge: alertBadge,
             ),
             const SizedBox(width: 8),
             Semantics(
@@ -606,7 +636,7 @@ class _QuickPrimary extends StatelessWidget {
           borderRadius: BorderRadius.circular(Rd.s),
           boxShadow: [
             BoxShadow(
-              color: c.accent.withValues(alpha: 0.3),
+              color: c.gold.withValues(alpha: 0.34),
               blurRadius: 14,
               offset: const Offset(0, 6),
             ),
@@ -619,15 +649,15 @@ class _QuickPrimary extends StatelessWidget {
               SizedBox(
                 width: 13,
                 height: 13,
-                child: CircularProgressIndicator(strokeWidth: 2, color: c.onAccent),
+                child: CircularProgressIndicator(strokeWidth: 2, color: c.onGold),
               )
             else
-              Icon(icon ?? Icons.play_arrow_rounded, size: 16, color: c.onAccent),
+              Icon(icon ?? Icons.play_arrow_rounded, size: 16, color: c.onGold),
             const SizedBox(width: 6),
             Text(
               label,
               style: TextStyle(
-                color: c.onAccent,
+                color: c.onGold,
                 fontSize: 13,
                 fontWeight: FontWeight.w800,
                 fontFamily: 'Manrope',
@@ -664,7 +694,7 @@ class _QuickChip extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 15, color: c.text),
+            Icon(icon, size: 15, color: c.goldInk),
             const SizedBox(width: 5),
             Flexible(
               child: Text(
@@ -705,13 +735,13 @@ class _TextAction extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                color: c.accent,
+                color: c.goldInk,
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 fontFamily: 'Manrope',
               ),
             ),
-            Icon(Icons.chevron_right_rounded, size: 16, color: c.accent),
+            Icon(Icons.chevron_right_rounded, size: 16, color: c.goldInk),
           ],
         ),
       ),
@@ -740,7 +770,7 @@ class _MetricGrid extends StatelessWidget {
                   child: _MetricCell(
                     value: o != null ? '${o.queued}' : '—',
                     label: 'Queued',
-                    tone: c.accent,
+                    tone: c.goldInk,
                     icon: Icons.video_library_rounded,
                   ),
                 ),
@@ -906,7 +936,7 @@ class _ChartCard extends StatelessWidget {
         ? points.sublist(points.length - 7).fold<int>(0, (n, p) => n + p.published)
         : points.fold<int>(0, (n, p) => n + p.published);
     const weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-    final barColor = c.dark ? c.accent : c.accentCyan;
+    final barColor = c.gold;
     final maxBarHeight = range == 7 ? 66.0 : 76.0;
 
     return ClipRRect(
@@ -968,7 +998,7 @@ class _ChartCard extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
                                 decoration: BoxDecoration(
                                   color: range == r
-                                      ? Colors.white.withValues(alpha: 0.2)
+                                      ? c.gold.withValues(alpha: 0.34)
                                       : Colors.transparent,
                                   borderRadius: BorderRadius.circular(Rd.pill),
                                 ),
@@ -1196,7 +1226,7 @@ class _BrandRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
         child: Row(
           children: [
-            LetterTile(name: brand.name, size: 38),
+            LetterTile(name: brand.name, size: 38, imageUrl: brand.logoUrl),
             const SizedBox(width: 11),
             Expanded(
               child: Column(
@@ -1262,19 +1292,12 @@ class _UpcomingRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
         child: Row(
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: SizedBox(
-                width: 46,
-                height: 58,
-                child: video.thumbnailUrl != null
-                    ? Image.network(
-                        video.thumbnailUrl!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const _ThumbFallback(),
-                      )
-                    : const _ThumbFallback(),
-              ),
+            AppThumb(
+              url: video.thumbnailUrl,
+              width: 46,
+              height: 58,
+              radius: 10,
+              placeholder: const _ThumbFallback(),
             ),
             const SizedBox(width: 11),
             Expanded(

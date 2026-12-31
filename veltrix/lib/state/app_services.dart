@@ -1,12 +1,16 @@
 import 'package:flutter/foundation.dart';
 
 import '../config/env.dart';
+import '../config/performance.dart';
 import '../config/secure_store.dart';
 import '../data/account_service.dart';
+import '../data/alerts_controller.dart';
+import '../data/analytics_service.dart';
 import '../data/api.dart';
 import '../data/backend.dart';
 import '../data/brands_service.dart';
 import '../data/calendar_service.dart';
+import '../data/clips_service.dart';
 import '../data/queue_service.dart';
 import '../theme/theme_controller.dart';
 
@@ -20,6 +24,9 @@ class AppServices {
     required this.brands,
     required this.account,
     required this.calendar,
+    required this.clips,
+    required this.analytics,
+    required this.alerts,
     required this.theme,
   });
 
@@ -41,6 +48,9 @@ class AppServices {
       brands: BrandsService(backend),
       account: AccountService(backend),
       calendar: CalendarService(backend),
+      clips: ClipsService(backend),
+      analytics: AnalyticsService(backend),
+      alerts: AlertsController(backend, store),
       theme: ThemeController(store),
     );
   }
@@ -52,6 +62,9 @@ class AppServices {
   final BrandsService brands;
   final AccountService account;
   final CalendarService calendar;
+  final ClipsService clips;
+  final AnalyticsService analytics;
+  final AlertsController alerts;
   final ThemeController theme;
 
   /// True when a real Supabase project is configured.
@@ -74,6 +87,9 @@ class AppServices {
     await Future.wait([
       theme.load(),
       backend.init(),
+      // Device-tier detection + image-cache sizing: must finish before the
+      // first screens build so low-RAM phones never decode oversized images.
+      PerformancePolicy.init(store),
     ]);
   }
 }

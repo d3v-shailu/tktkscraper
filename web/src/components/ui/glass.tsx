@@ -43,7 +43,7 @@ export const GlassCard = forwardRef<HTMLDivElement, GlassCardProps>(
   ({ className, level, hover, sheen, spotlight = false, children, ...props }, ref) => {
     const mx = useMotionValue(0);
     const my = useMotionValue(0);
-    const background = useMotionTemplate`radial-gradient(340px circle at ${mx}px ${my}px, rgba(124,154,255,0.13), transparent 70%)`;
+    const background = useMotionTemplate`radial-gradient(340px circle at ${mx}px ${my}px, color-mix(in srgb, var(--gold) 16%, transparent), transparent 70%)`;
 
     return (
       <div

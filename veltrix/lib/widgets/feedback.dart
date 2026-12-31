@@ -79,7 +79,7 @@ class AppBadge extends StatelessWidget {
       case BadgeTone.err:
         return c.err;
       case BadgeTone.accent:
-        return c.accent;
+        return c.goldInk;
       case BadgeTone.violet:
         return c.accentViolet;
       case BadgeTone.neutral:
@@ -200,7 +200,7 @@ class Logo extends StatelessWidget {
         boxShadow: glow
             ? [
                 BoxShadow(
-                  color: c.accent.withValues(alpha: 0.35),
+                  color: c.gold.withValues(alpha: 0.42),
                   blurRadius: size * 0.5,
                   spreadRadius: 2,
                   offset: const Offset(0, 6),
@@ -341,15 +341,15 @@ class EmptyState extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: LinearGradient(
                   colors: [
-                    c.accent.withValues(alpha: 0.16),
-                    c.accentViolet.withValues(alpha: 0.16),
+                    c.gold.withValues(alpha: 0.2),
+                    c.gold2.withValues(alpha: 0.14),
                   ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-                border: Border.all(color: c.accent.withValues(alpha: 0.2)),
+                border: Border.all(color: c.gold.withValues(alpha: 0.3)),
               ),
-              child: Icon(icon, color: c.accent, size: 24),
+              child: Icon(icon, color: c.goldInk, size: 24),
             ),
             const SizedBox(height: 12),
             Text(title, style: context.cardTitle, textAlign: TextAlign.center),
@@ -403,7 +403,13 @@ class IconTile extends StatelessWidget {
       child: Icon(
         icon,
         size: iconSize ?? size * 0.5,
-        color: filled ? (color == c.accent ? c.onAccent : Colors.white) : color,
+        color: filled
+            ? (color == c.accent
+                ? c.onAccent
+                : (color == c.gold || color == c.gold2 || color == c.goldInk)
+                    ? c.onGold
+                    : Colors.white)
+            : color,
       ),
     );
   }
@@ -433,7 +439,7 @@ class AppToast {
         ? c.ok
         : tone == ToastTone.error
             ? (c.dark ? c.err : const Color(0xFFFF8A8A))
-            : (c.dark ? c.accentCyan : const Color(0xFF7DD3FC));
+            : c.gold;
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
@@ -485,6 +491,7 @@ class SoftPillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.c;
     return PressableScale(
       onTap: onTap,
       scale: 0.95,
@@ -493,19 +500,19 @@ class SoftPillButton extends StatelessWidget {
         height: 36,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.14),
+          color: c.gold.withValues(alpha: 0.18),
           borderRadius: BorderRadius.circular(Rd.pill),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+          border: Border.all(color: c.gold.withValues(alpha: 0.45)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 14, color: Colors.white),
+            Icon(icon, size: 14, color: c.gold),
             const SizedBox(width: 6),
             Text(
               label,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: c.gold,
                 fontFamily: 'Manrope',
                 fontSize: 12,
                 fontWeight: FontWeight.w700,

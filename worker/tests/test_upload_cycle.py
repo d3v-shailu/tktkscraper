@@ -235,6 +235,8 @@ def test_run_all_cycles_runs_everything_once(make_settings, tmp_path) -> None:
         "rpc:acquire_lease": lambda p: True,
         "rpc:release_lease": lambda p: None,
         "insert:activity_logs": lambda rows: [],
+        "update:clip_jobs": lambda payload: [],
+        "select:clip_jobs": lambda kw: [],
     })
     summary = run_all_cycles(settings, empty)
-    assert set(summary) == {"scrape", "describe", "upload", "connections"}
+    assert set(summary) == {"scrape", "describe", "upload", "clips", "connections"}

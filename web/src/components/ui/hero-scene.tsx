@@ -67,7 +67,7 @@ function Shell({ animate, c }: { animate: boolean; c: SceneColors }) {
   );
 }
 
-/** Thin teal orbit ring, tilted. */
+/** Thin golden orbit ring, tilted. */
 function Orbit({ animate, c }: { animate: boolean; c: SceneColors }) {
   const ref = useRef<Mesh>(null);
   useFrame((_, delta) => {
@@ -112,10 +112,10 @@ function Shard({
 export default function HeroScene({ colors }: { colors?: SceneColors }) {
   const reduce = useReducedMotion();
   const animate = !reduce;
-  const ACCENT = colors?.accent ?? "#5ed8c4";
-  const VIOLET = colors?.accent2 ?? "#3fb09c";
-  const TEAL = colors?.accent3 ?? "#99e6d7";
-  const C: SceneColors = { accent: ACCENT, accent2: VIOLET, accent3: TEAL };
+  const ACCENT = colors?.accent ?? "#ffb020";
+  const AMBER = colors?.accent2 ?? "#f59e0b";
+  const GOLD_INK = colors?.accent3 ?? "#ffc24b";
+  const C: SceneColors = { accent: ACCENT, accent2: AMBER, accent3: GOLD_INK };
 
   return (
     <Canvas

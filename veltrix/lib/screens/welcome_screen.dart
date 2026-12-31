@@ -223,7 +223,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                           const SizedBox(height: 14),
                           HeroPill(
                             label: 'Get started',
-                            icon: Icon(Icons.arrow_forward_rounded, size: 15, color: c.navy),
+                            icon: Icon(Icons.arrow_forward_rounded, size: 15, color: c.onGold),
                             onPressed: () => _openAuth(AuthMode.signUp),
                           ),
                         ],
@@ -304,17 +304,17 @@ class _Hero extends StatelessWidget {
           Positioned(
             top: -80,
             right: -70,
-            child: DriftOrb(size: 260, color: c.dark ? c.accent : c.accentCyan, opacity: 0.42, drift: 14),
+            child: DriftOrb(size: 260, color: c.gold, opacity: 0.46, drift: 14),
           ),
           Positioned(
             top: 160,
             left: -90,
-            child: DriftOrb(size: 240, color: c.accentBlue, opacity: 0.34, drift: 12),
+            child: DriftOrb(size: 240, color: c.gold2, opacity: 0.3, drift: 12),
           ),
           Positioned(
             bottom: -60,
             right: 30,
-            child: DriftOrb(size: 200, color: c.accentCyan, opacity: 0.24, drift: 10),
+            child: DriftOrb(size: 200, color: c.gold, opacity: 0.22, drift: 10),
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(Sp.xl, top + Sp.m, Sp.xl, Sp.xl),
@@ -380,7 +380,7 @@ class _Hero extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const PulseDot(color: Colors.white, size: 6),
+                      PulseDot(color: c.gold, size: 6),
                       const SizedBox(width: 6),
                       Text(
                         'INTELLIGENT CONTENT AUTOMATION',
@@ -408,8 +408,11 @@ class _Hero extends StatelessWidget {
                   ),
                 ),
                 ShaderMask(
-                  shaderCallback: (bounds) => const LinearGradient(
-                    colors: [Color(0xFFFFFFFF), Color(0xFFD4D4D8), Color(0xFFA1A1AA)],
+                  shaderCallback: (bounds) => LinearGradient(
+                    colors: [Colors.white, c.gold, c.gold2],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    stops: const [0, 0.58, 1],
                   ).createShader(bounds),
                   child: const Text(
                     'On autopilot.',
@@ -441,7 +444,7 @@ class _Hero extends StatelessWidget {
                       child: PrimaryButton(
                         label: 'Get started',
                         onPressed: onGetStarted,
-                        icon: Icon(Icons.rocket_launch_rounded, size: 16, color: c.onAccent),
+                        icon: Icon(Icons.rocket_launch_rounded, size: 16, color: c.onGold),
                       ),
                     ),
                     const SizedBox(width: Sp.m),
@@ -480,42 +483,39 @@ class _Hero extends StatelessWidget {
                 // Workflow strip.
                 ClipRRect(
                   borderRadius: BorderRadius.circular(Rd.l),
-                  child: BackdropFilter(
-                    filter: const ColorFilter.mode(Colors.transparent, BlendMode.srcOver),
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(Rd.l),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'FROM VIDEO TO PUBLISHED',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.62),
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.3,
-                              fontFamily: 'Manrope',
-                            ),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(Rd.l),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'FROM VIDEO TO PUBLISHED',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.62),
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.3,
+                            fontFamily: 'Manrope',
                           ),
-                          const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              const _PipelineStage(icon: Icons.movie_filter_rounded, label: 'Content'),
-                              _PipelineArrow(),
-                              const _PipelineStage(icon: Icons.auto_awesome_rounded, label: 'AI'),
-                              _PipelineArrow(),
-                              const _PipelineStage(icon: Icons.event_available_rounded, label: 'Schedule'),
-                              _PipelineArrow(),
-                              const _PipelineStage(icon: Icons.send_rounded, label: 'Publish'),
-                            ],
-                          ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            const _PipelineStage(icon: Icons.movie_filter_rounded, label: 'Content'),
+                            _PipelineArrow(),
+                            const _PipelineStage(icon: Icons.auto_awesome_rounded, label: 'AI'),
+                            _PipelineArrow(),
+                            const _PipelineStage(icon: Icons.event_available_rounded, label: 'Schedule'),
+                            _PipelineArrow(),
+                            const _PipelineStage(icon: Icons.send_rounded, label: 'Publish'),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -642,7 +642,7 @@ class _FeatureRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          IconTile(icon: feature.icon, color: c.accent, size: 38, radius: 12),
+          IconTile(icon: feature.icon, color: c.goldInk, size: 38, radius: 12),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -653,7 +653,7 @@ class _FeatureRow extends StatelessWidget {
                     Text(
                       feature.n,
                       style: TextStyle(
-                        color: c.accent,
+                        color: c.goldInk,
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
                         fontFamily: 'Manrope',
@@ -707,7 +707,7 @@ class _StepRow extends StatelessWidget {
                   gradient: c.ctaLinear,
                   boxShadow: [
                     BoxShadow(
-                      color: c.accent.withValues(alpha: 0.3),
+                      color: c.gold.withValues(alpha: 0.35),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -716,7 +716,7 @@ class _StepRow extends StatelessWidget {
                 child: Text(
                   '${index + 1}',
                   style: TextStyle(
-                    color: c.onAccent,
+                    color: c.onGold,
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                     fontFamily: 'Manrope',

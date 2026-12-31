@@ -44,223 +44,321 @@
  * Switch via [data-theme="lunar|solar"] on <html>
  * ------------------------------------------------------------------------- */
 
+/* Graphite & Gold palette — mirrors the Flutter app (lib/theme/app_theme.dart):
+ * graphite surfaces, golden orange highlights, espresso ink on gold fills. */
+
 :root,
 [data-theme="lunar"] {
-  /* Base surfaces */
-  --bg: #0b1413;
-  --bg-elevated: #12201e;
-  --bg-overlay: #192b28;
+  /* Graphite & Gold — midnight palette (lib/theme/app_theme.dart) */
+  --bg: #0a0a0b;
+  --bg-elevated: #18181b;
+  --bg-overlay: #1f1f23;
 
   /* Surface layers */
-  --surface: #12201e;
-  --surface-elevated: #192b28;
-  --surface-hover: #203630;
-  --surface-pressed: #263d38;
+  --surface: #18181b;
+  --surface-2: #1f1f23;
+  --surface-3: #26262b;
+  --surface-elevated: #1f1f23;
+  --surface-hover: #26262b;
+  --surface-pressed: #2e2e34;
 
   /* Borders */
-  --border: #263d38;
-  --border-hover: #35534c;
-  --border-focus: #5ed8c4;
+  --divider: #222226;
+  --border: #29292e;
+  --border-hover: #3a3a41;
+  --border-focus: #ffb020;
 
   /* Text */
-  --text: #f1f8f6;
-  --text-muted: #9cb5ae;
-  --text-subtle: #7c958f;
-  --text-inverse: #08231e;
+  --text: #fafafa;
+  --text-muted: #a1a1aa;
+  --text-muted-strong: #c6c6ce;
+  --text-subtle: #71717a;
+  --text-inverse: #1a1205;
+  --muted-strong: var(--text-muted-strong);
+  --faint: var(--text-subtle);
 
-  /* Brand colors */
-  --primary: #5ed8c4;
-  --primary-hover: #99e6d7;
-  --primary-light: #99e6d7;
-  --primary-muted: rgba(94, 216, 196, 0.14);
+  /* Brand colors — golden orange */
+  --gold: #ffb020;
+  --gold-2: #f59e0b;
+  --gold-ink: #ffc24b;
+  --gold-soft: #33260f;
+  --on-gold: #1a1205;
+  --cta-start: #ffc233;
+  --cta-end: #f59e0b;
 
-  --secondary: #7faeec;
-  --secondary-hover: #a4c7f4;
-  --secondary-muted: rgba(127, 174, 236, 0.14);
+  --primary: #ffb020;
+  --primary-hover: #ffc24b;
+  --primary-light: #ffc24b;
+  --primary-muted: rgba(255, 176, 32, 0.14);
 
-  --accent: #99e6d7;
-  --accent-hover: #b4f0e4;
-  --accent-muted: rgba(153, 230, 215, 0.14);
+  --secondary: #d4d4d8;
+  --secondary-hover: #fafafa;
+  --secondary-muted: rgba(212, 212, 216, 0.12);
 
-  --success: #4ecb98;
-  --success-muted: rgba(52, 211, 153, 0.15);
+  --accent: #ffc24b;
+  --accent-hover: #ffb020;
+  --accent-muted: rgba(255, 194, 75, 0.16);
+  --accent-2: #d4d4d8;
+  --accent-violet: #62626b;
+  --accent-blue: #7faeec;
+  --accent-cyan: #3f3f46;
+  --on-accent: #09090b;
 
-  --error: #f2737f;
+  /* Status */
+  --ok: #4ecb98;
+  --warn: #e2a94e;
+  --err: #f2737f;
+  --success: var(--ok);
+  --success-muted: rgba(78, 203, 152, 0.15);
+  --error: var(--err);
   --error-muted: rgba(242, 115, 127, 0.15);
 
+  /* Graphite accents */
+  --navy: #26262b;
+  --navy-2: #303036;
+  --hero-start: #18181b;
+  --hero-mid: #131316;
+  --hero-end: #0a0a0b;
+  --chart-track: #232328;
+
   /* Glassmorphism */
-  --glass-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015));
-  --glass-strong-bg: rgba(18, 32, 30, 0.94);
+  --glass-bg: linear-gradient(180deg, rgba(31, 31, 35, 0.86), rgba(24, 24, 27, 0.9));
+  --glass-strong-bg: rgba(24, 24, 27, 0.94);
   --glass-border: rgba(255, 255, 255, 0.08);
   --glass-strong-border: rgba(255, 255, 255, 0.1);
-  --glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
-  --glass-strong-shadow: 0 14px 38px rgba(0, 0, 0, 0.28);
-  --glass-hover-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+  --glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+  --glass-strong-shadow: 0 14px 38px rgba(0, 0, 0, 0.36);
+  --glass-hover-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
   --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 
   /* Inputs */
-  --input-bg: #0b1413;
-  --input-hover-bg: #12201e;
-  --input-focus-bg: #12201e;
+  --input-bg: #0a0a0b;
+  --input-hover-bg: #18181b;
+  --input-focus-bg: #18181b;
 
   /* Buttons */
-  --btn-primary-bg: #5ed8c4;
-  --btn-primary-hover: #99e6d7;
-  --btn-primary-shadow: 0 5px 16px rgba(94, 216, 196, 0.14);
-  --btn-primary-hover-shadow: 0 7px 20px rgba(94, 216, 196, 0.2);
-  --btn-secondary-bg: rgba(255, 255, 255, 0.04);
-  --btn-secondary-hover: rgba(255, 255, 255, 0.08);
+  --btn-primary-bg: linear-gradient(180deg, #ffc233, #f59e0b);
+  --btn-primary-hover: #ffc24b;
+  --btn-primary-shadow: 0 5px 16px rgba(255, 176, 32, 0.22);
+  --btn-primary-hover-shadow: 0 7px 20px rgba(255, 176, 32, 0.3);
+  --btn-secondary-bg: rgba(255, 255, 255, 0.05);
+  --btn-secondary-hover: rgba(255, 255, 255, 0.09);
   --btn-ghost-hover: rgba(255, 255, 255, 0.06);
+  --btn-danger-bg: linear-gradient(180deg, #e35b68, #c43d4b);
+  --btn-danger-border: rgba(242, 115, 127, 0.5);
+  --btn-danger-shadow: 0 6px 20px rgba(242, 115, 127, 0.22);
+  --btn-danger-hover-shadow: 0 8px 26px rgba(242, 115, 127, 0.32);
 
-  /* Status */
-  --online: #34d399;
-  --offline: #94a3b8;
-  --busy: #e2a94e;
+  /* Status dots */
+  --online: #4ecb98;
+  --offline: #71717a;
+  --busy: #ffb020;
   --away: #f2737f;
 
   /* Charts */
-  --chart-grid: rgba(255, 255, 255, 0.03);
-  --chart-axis: rgba(255, 255, 255, 0.15);
-  --chart-tooltip: #12201e;
+  --chart-grid: rgba(255, 255, 255, 0.04);
+  --chart-axis: rgba(255, 255, 255, 0.16);
+  --chart-tooltip: #18181b;
 
   /* Scrollbar */
-  --scrollbar-thumb: rgba(255, 255, 255, 0.15);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.16);
   --scrollbar-track: transparent;
 
   /* Selection & Focus */
-  --selection: rgba(94, 216, 196, 0.22);
-  --focus-ring: rgba(94, 216, 196, 0.28);
+  --selection: rgba(255, 176, 32, 0.28);
+  --focus-ring: rgba(255, 176, 32, 0.3);
 
   /* Gradients */
-  --grad-primary: linear-gradient(135deg, #5ed8c4, #3fb09c);
-  --grad-secondary: linear-gradient(135deg, #7faeec, #5d8fd0);
-  --grad-accent: linear-gradient(135deg, #99e6d7, #5ed8c4);
-  --grad-text: linear-gradient(100deg, #f1f8f6, #99e6d7 70%, #5ed8c4);
-  --grad-progress: linear-gradient(90deg, #5ed8c4, #99e6d7);
-  --grad-hero: linear-gradient(135deg, rgba(94, 216, 196, 0.12), rgba(127, 174, 236, 0.06));
-  --sheen-color: rgba(94, 216, 196, 0.35);
+  --grad-primary: linear-gradient(135deg, #ffc233, #f59e0b);
+  --grad-secondary: linear-gradient(135deg, #d4d4d8, #a1a1aa);
+  --grad-accent: linear-gradient(135deg, #ffb020, #f59e0b);
+  --grad-text: linear-gradient(100deg, #fafafa, #ffc24b 60%, #f59e0b);
+  --grad-progress: linear-gradient(90deg, #ffb020, #f59e0b);
+  --grad-hero: linear-gradient(135deg, rgba(255, 176, 32, 0.14), rgba(245, 158, 11, 0.05));
+  --sheen-color: rgba(255, 176, 32, 0.4);
 
   /* Animation */
-  --aurora-opacity: 0.08;
-  --aurora-blob-opacity: 0.06;
+  --aurora-opacity: 0.1;
+  --aurora-blob-opacity: 0.07;
   --noise-opacity: 0.015;
-  --ring-c1: rgba(94, 216, 196, 0.42);
-  --ring-c2: rgba(153, 230, 215, 0.32);
+  --ring-c1: rgba(255, 176, 32, 0.42);
+  --ring-c2: rgba(255, 194, 75, 0.32);
 }
 
-/* Solar (Light) Theme */
+/* Solar (Light) Theme — porcelain palette (lib/theme/app_theme.dart) */
 [data-theme="solar"] {
-  --bg: #f5f8f7;
+  --bg: #f5f5f7;
   --bg-elevated: #ffffff;
-  --bg-overlay: #edf2f0;
+  --bg-overlay: #efeff1;
 
   --surface: #ffffff;
+  --surface-2: #efeff1;
+  --surface-3: #e9e9ec;
   --surface-elevated: #ffffff;
-  --surface-hover: #f5f8f7;
-  --surface-pressed: #e5f5f1;
+  --surface-hover: #f5f5f7;
+  --surface-pressed: #e9e9ec;
 
-  --border: #dfe8e5;
-  --border-hover: #bfd2cd;
-  --border-focus: #007f73;
+  --divider: #ececee;
+  --border: #e4e4e7;
+  --border-hover: #d4d4d8;
+  --border-focus: #b45309;
 
-  --text: #102a2a;
-  --text-muted: #687d79;
-  --text-subtle: #536b66;
-  --text-inverse: #ffffff;
+  --text: #09090b;
+  --text-muted: #62626b;
+  --text-muted-strong: #52525b;
+  --text-subtle: #8e8e96;
+  --text-inverse: #1c1204;
+  --muted-strong: var(--text-muted-strong);
+  --faint: var(--text-subtle);
 
-  --primary: #007f73;
-  --primary-hover: #00695f;
-  --primary-light: #99e6d7;
-  --primary-muted: rgba(0, 127, 115, 0.1);
+  --gold: #f59e0b;
+  --gold-2: #d97706;
+  --gold-ink: #b45309;
+  --gold-soft: #fdf1dc;
+  --on-gold: #1c1204;
+  --cta-start: #f7a81b;
+  --cta-end: #e37d06;
 
-  --secondary: #2864b0;
-  --secondary-hover: #1f518f;
-  --secondary-muted: rgba(40, 100, 176, 0.1);
+  --primary: #f59e0b;
+  --primary-hover: #d97706;
+  --primary-light: #f7a81b;
+  --primary-muted: rgba(245, 158, 11, 0.14);
 
-  --accent: #16805c;
-  --accent-hover: #116d4e;
-  --accent-muted: rgba(22, 128, 92, 0.1);
+  --secondary: #3f3f46;
+  --secondary-hover: #18181b;
+  --secondary-muted: rgba(63, 63, 70, 0.1);
 
-  --success: #16a34a;
-  --success-muted: rgba(22, 163, 74, 0.1);
+  --accent: #b45309;
+  --accent-hover: #92400e;
+  --accent-muted: rgba(180, 83, 9, 0.12);
+  --accent-2: #3f3f46;
+  --accent-violet: #71717a;
+  --accent-blue: #2864b0;
+  --accent-cyan: #d4d4d8;
+  --on-accent: #ffffff;
 
-  --error: #c43d4b;
-  --error-muted: rgba(196, 61, 75, 0.1);
+  --ok: #16805c;
+  --warn: #a16207;
+  --err: #c43d4b;
+  --success: var(--ok);
+  --success-muted: rgba(22, 128, 92, 0.12);
+  --error: var(--err);
+  --error-muted: rgba(196, 61, 75, 0.12);
 
-  --glass-bg: linear-gradient(180deg, #ffffff 0%, #fefefe 100%);
+  --navy: #18181b;
+  --navy-2: #27272a;
+  --hero-start: #ffffff;
+  --hero-mid: #fafafb;
+  --hero-end: #f5f5f7;
+  --chart-track: #ececee;
+
+  --glass-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(254, 254, 255, 0.92));
   --glass-strong-bg: #ffffff;
-  --glass-border: rgba(148, 163, 184, 0.2);
-  --glass-strong-border: rgba(148, 163, 184, 0.3);
-  --glass-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.08);
-  --glass-strong-shadow: 0 8px 28px rgba(15, 23, 42, 0.1);
-  --glass-hover-shadow: 0 4px 16px rgba(15, 23, 42, 0.12);
+  --glass-border: rgba(24, 24, 27, 0.08);
+  --glass-strong-border: rgba(24, 24, 27, 0.1);
+  --glass-shadow: 0 1px 3px rgba(9, 9, 11, 0.06), 0 4px 12px rgba(9, 9, 11, 0.07);
+  --glass-strong-shadow: 0 8px 28px rgba(9, 9, 11, 0.1);
+  --glass-hover-shadow: 0 4px 16px rgba(9, 9, 11, 0.1);
   --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 
   --input-bg: #ffffff;
-  --input-hover-bg: #f8fafc;
+  --input-hover-bg: #f5f5f7;
   --input-focus-bg: #ffffff;
 
-  --btn-primary-bg: #007f73;
-  --btn-primary-hover: #00695f;
-  --btn-primary-shadow: 0 5px 16px rgba(0, 127, 115, 0.14);
-  --btn-primary-hover-shadow: 0 7px 20px rgba(0, 127, 115, 0.2);
-  --btn-secondary-bg: #e5f5f1;
-  --btn-secondary-hover: #ddf7f0;
-  --btn-ghost-hover: #edf2f0;
+  --btn-primary-bg: linear-gradient(180deg, #f7a81b, #e37d06);
+  --btn-primary-hover: #d97706;
+  --btn-primary-shadow: 0 5px 16px rgba(227, 125, 6, 0.22);
+  --btn-primary-hover-shadow: 0 7px 20px rgba(227, 125, 6, 0.3);
+  --btn-secondary-bg: #efeff1;
+  --btn-secondary-hover: #e9e9ec;
+  --btn-ghost-hover: #efeff1;
+  --btn-danger-bg: linear-gradient(180deg, #d14a57, #b3313e);
+  --btn-danger-border: rgba(196, 61, 75, 0.5);
+  --btn-danger-shadow: 0 6px 20px rgba(196, 61, 75, 0.2);
+  --btn-danger-hover-shadow: 0 8px 26px rgba(196, 61, 75, 0.28);
 
-  --online: #16a34a;
-  --offline: #94a3b8;
+  --online: #16805c;
+  --offline: #8e8e96;
   --busy: #a16207;
   --away: #c43d4b;
 
-  --chart-grid: rgba(148, 163, 184, 0.15);
-  --chart-axis: rgba(148, 163, 184, 0.3);
+  --chart-grid: rgba(9, 9, 11, 0.05);
+  --chart-axis: rgba(9, 9, 11, 0.12);
   --chart-tooltip: #ffffff;
 
-  --scrollbar-thumb: rgba(148, 163, 184, 0.4);
+  --scrollbar-thumb: rgba(9, 9, 11, 0.18);
   --scrollbar-track: transparent;
 
-  --selection: rgba(0, 127, 115, 0.16);
-  --focus-ring: rgba(0, 127, 115, 0.24);
+  --selection: rgba(245, 158, 11, 0.28);
+  --focus-ring: rgba(245, 158, 11, 0.35);
 
-  --grad-primary: linear-gradient(135deg, #007f73, #00695f);
-  --grad-secondary: linear-gradient(135deg, #2864b0, #1f518f);
-  --grad-accent: linear-gradient(135deg, #99e6d7, #5ed8c4);
-  --grad-text: linear-gradient(100deg, #102a2a, #007f73 70%, #00695f);
-  --grad-progress: linear-gradient(90deg, #007f73, #99e6d7);
-  --grad-hero: linear-gradient(135deg, rgba(0, 127, 115, 0.08), rgba(153, 230, 215, 0.12));
-  --sheen-color: rgba(0, 127, 115, 0.28);
+  --grad-primary: linear-gradient(135deg, #f7a81b, #e37d06);
+  --grad-secondary: linear-gradient(135deg, #3f3f46, #18181b);
+  --grad-accent: linear-gradient(135deg, #f59e0b, #d97706);
+  --grad-text: linear-gradient(100deg, #09090b, #b45309 65%, #d97706);
+  --grad-progress: linear-gradient(90deg, #f59e0b, #f7a81b);
+  --grad-hero: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(217, 119, 6, 0.06));
+  --sheen-color: rgba(245, 158, 11, 0.35);
 
-  --aurora-opacity: 0.05;
-  --aurora-blob-opacity: 0.04;
+  --aurora-opacity: 0.07;
+  --aurora-blob-opacity: 0.05;
   --noise-opacity: 0.01;
-  --ring-c1: rgba(0, 127, 115, 0.35);
-  --ring-c2: rgba(153, 230, 215, 0.35);
+  --ring-c1: rgba(245, 158, 11, 0.4);
+  --ring-c2: rgba(247, 168, 27, 0.32);
 }
 
 /* ---------------------------------------------------------------------------
  * Tailwind v4 Theme Mapping
  * ------------------------------------------------------------------------- */
 @theme inline {
-  /* Colors */
+  /* Colors — semantic aliases used across the app */
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--text);
+  --color-ring: var(--border-focus);
+  --color-input: var(--input-bg);
   --color-bg: var(--bg);
   --color-bg-elevated: var(--bg-elevated);
   --color-bg-overlay: var(--bg-overlay);
   --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
   --color-surface-elevated: var(--surface-elevated);
   --color-surface-hover: var(--surface-hover);
+  --color-surface-pressed: var(--surface-pressed);
+  --color-divider: var(--divider);
   --color-border: var(--border);
   --color-border-hover: var(--border-hover);
+  --color-border-focus: var(--border-focus);
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
+  --color-text-muted-strong: var(--text-muted-strong);
   --color-text-subtle: var(--text-subtle);
+  --color-muted: var(--text-muted);
+  --color-muted-strong: var(--text-muted-strong);
+  --color-faint: var(--text-subtle);
+  --color-inverse: var(--text-inverse);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
+  --color-primary-light: var(--primary-light);
   --color-primary-muted: var(--primary-muted);
   --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
   --color-secondary-muted: var(--secondary-muted);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
   --color-accent-muted: var(--accent-muted);
+  --color-accent-2: var(--accent-2);
+  --color-accent-violet: var(--accent-violet);
+  --color-accent-blue: var(--accent-blue);
+  --color-accent-cyan: var(--accent-cyan);
+  --color-on-accent: var(--on-accent);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-err: var(--err);
   --color-success: var(--success);
   --color-success-muted: var(--success-muted);
   --color-error: var(--error);
@@ -269,6 +367,16 @@
   --color-offline: var(--offline);
   --color-busy: var(--busy);
   --color-away: var(--away);
+  --color-gold: var(--gold);
+  --color-gold-2: var(--gold-2);
+  --color-gold-ink: var(--gold-ink);
+  --color-gold-soft: var(--gold-soft);
+  --color-on-gold: var(--on-gold);
+  --color-cta-start: var(--cta-start);
+  --color-cta-end: var(--cta-end);
+  --color-navy: var(--navy);
+  --color-navy-2: var(--navy-2);
+  --color-chart-track: var(--chart-track);
 
   /* Glass */
   --color-glass-bg: var(--glass-bg);
@@ -317,6 +425,15 @@
 /* ---------------------------------------------------------------------------
  * Base Styles
  * ------------------------------------------------------------------------- */
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+
+[data-theme="solar"] {
+  color-scheme: light;
+}
+
 html,
 body {
   background: var(--bg);
@@ -402,7 +519,7 @@ textarea {
   height: 40rem;
   left: -12rem;
   top: -16rem;
-  background: radial-gradient(circle, rgba(94, 216, 196, 0.28), transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--gold) 30%, transparent), transparent 70%);
   animation: drift-a 30s ease-in-out infinite;
 }
 
@@ -411,7 +528,7 @@ textarea {
   height: 36rem;
   right: -14rem;
   top: 10rem;
-  background: radial-gradient(circle, rgba(153, 230, 215, 0.32), transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--gold-ink) 32%, transparent), transparent 70%);
   animation: drift-b 36s ease-in-out infinite;
 }
 
@@ -424,7 +541,7 @@ textarea {
   border-radius: 9999px;
   filter: blur(130px);
   opacity: var(--aurora-blob-opacity);
-  background: radial-gradient(circle, rgba(94, 216, 196, 0.18), transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--gold-2) 22%, transparent), transparent 70%);
   animation: drift-c 40s ease-in-out infinite;
 }
 
@@ -436,6 +553,17 @@ textarea {
     linear-gradient(90deg, var(--chart-grid) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: radial-gradient(ellipse 90% 60% at 50% 0%, black 30%, transparent 100%);
+}
+
+/* Graphite hero wash used behind landing + auth surfaces */
+.hero-surface {
+  background: linear-gradient(180deg, var(--hero-start) 0%, var(--hero-mid) 52%, var(--hero-end) 100%);
+}
+
+.hero-glow {
+  background:
+    radial-gradient(60% 50% at 18% 0%, color-mix(in srgb, var(--gold) 18%, transparent), transparent 70%),
+    radial-gradient(45% 45% at 88% 22%, color-mix(in srgb, var(--gold-ink) 12%, transparent), transparent 72%);
 }
 
 @keyframes drift-a {
@@ -460,6 +588,8 @@ textarea {
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-inset), var(--glass-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  backdrop-filter: blur(18px) saturate(1.25);
   position: relative;
 }
 
@@ -467,13 +597,15 @@ textarea {
   background: var(--glass-strong-bg);
   border: 1px solid var(--glass-strong-border);
   box-shadow: var(--glass-inset), var(--glass-strong-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  backdrop-filter: blur(20px) saturate(1.3);
   position: relative;
 }
 
 .glass-elevated {
   background: var(--surface);
   border: 1px solid var(--border);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--glass-inset), var(--glass-strong-shadow);
   position: relative;
 }
 
@@ -482,7 +614,7 @@ textarea {
 }
 
 .glass-hover:hover {
-  border-color: var(--primary);
+  border-color: color-mix(in srgb, var(--gold) 55%, var(--border));
   box-shadow: var(--glass-inset), var(--glass-hover-shadow);
   transform: translateY(-2px);
 }
@@ -597,8 +729,8 @@ textarea {
 .btn-glass {
   position: relative;
   background: var(--btn-primary-bg);
-  color: var(--text-inverse);
-  border: 1px solid color-mix(in srgb, var(--primary) 50%, transparent);
+  color: var(--on-gold);
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
   box-shadow: var(--btn-primary-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   border-radius: var(--radius-lg);
   font-weight: 600;
@@ -649,7 +781,7 @@ textarea {
 
 .btn-glass-soft:hover:not(:disabled) {
   background: var(--btn-secondary-hover);
-  border-color: var(--primary);
+  border-color: color-mix(in srgb, var(--gold) 55%, var(--border));
   transform: translateY(-1px);
 }
 
@@ -690,16 +822,16 @@ textarea {
 
 .btn-outline:hover:not(:disabled) {
   background: var(--btn-ghost-hover);
-  border-color: var(--primary);
+  border-color: color-mix(in srgb, var(--gold) 55%, var(--border));
 }
 
 /* Danger button */
 .btn-danger {
   position: relative;
-  background: linear-gradient(135deg, #ef4444, #dc2626);
+  background: var(--btn-danger-bg);
   color: #ffffff;
-  border: 1px solid rgba(239, 68, 68, 0.5);
-  box-shadow: 0 6px 20px rgba(220, 38, 38, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  border: 1px solid var(--btn-danger-border);
+  box-shadow: var(--btn-danger-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   border-radius: var(--radius-lg);
   font-weight: 600;
   overflow: hidden;
@@ -708,7 +840,7 @@ textarea {
 
 .btn-danger:hover:not(:disabled) {
   filter: brightness(1.06);
-  box-shadow: 0 8px 26px rgba(220, 38, 38, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  box-shadow: var(--btn-danger-hover-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   transform: translateY(-1px);
 }
 
@@ -733,9 +865,9 @@ textarea {
 .kicker {
   font-family: var(--font-mono);
   font-size: 0.6875rem;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--primary);
+  color: var(--gold-ink);
   font-weight: 600;
 }
 

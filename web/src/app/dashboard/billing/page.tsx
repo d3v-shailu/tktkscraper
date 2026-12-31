@@ -35,7 +35,7 @@ function UsageBar({ label, value, max }: { label: string; value: number; max: nu
       </div>
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted/15">
         <div
-          className={`h-full rounded-full ${pctValue >= 100 ? "bg-error" : "bg-gradient-to-r from-accent to-accent-2"}`}
+          className={`h-full rounded-full ${pctValue >= 100 ? "bg-error" : "bg-gradient-to-r from-gold to-gold-2"}`}
           style={{ width: `${pctValue}%` }}
         />
       </div>

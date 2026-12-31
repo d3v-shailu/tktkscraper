@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../app/routing.dart';
 import '../config/env.dart';
+import '../data/analytics_service.dart';
+import '../data/caption_studio.dart';
 import '../data/models.dart';
 import '../state/app_scope.dart';
 import '../theme/app_theme.dart';
@@ -12,6 +15,7 @@ import '../widgets/forms.dart';
 import '../widgets/headers.dart';
 import '../widgets/sheets.dart';
 import '../widgets/surfaces.dart';
+import 'caption_studio_screen.dart';
 
 class VideoDetailScreen extends StatefulWidget {
   const VideoDetailScreen({super.key, required this.videoId});
@@ -35,6 +39,11 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
   String _captionError = '';
   String _captionNote = '';
 
+  List<VideoMetric> _metrics = const [];
+  String _metricsError = '';
+  bool _retrying = false;
+  String _retryError = '';
+
   @override
   void initState() {
     super.initState();
@@ -47,12 +56,17 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
       _loadError = '';
     });
     try {
-      final video = await context.app.queue.getVideo(widget.videoId);
+      final videoFuture = context.app.queue.getVideo(widget.videoId);
+      final metricsFuture = _loadMetrics();
+      final video = await videoFuture;
+      final metrics = await metricsFuture;
       if (!mounted) return;
       setState(() {
         _video = video;
         _title = video.title ?? '';
         _description = video.description ?? '';
+        _metrics = metrics.$1;
+        _metricsError = metrics.$2;
         _loading = false;
       });
     } catch (error) {
@@ -62,6 +76,56 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
         _loading = false;
       });
     }
+  }
+
+  Future<(List<VideoMetric>, String)> _loadMetrics() async {
+    try {
+      final rows = await context.app.analytics.metricsForVideo(widget.videoId);
+      return (rows, '');
+    } catch (error) {
+      return (const <VideoMetric>[], friendlyError(error, 'Could not load metrics.'));
+    }
+  }
+
+  Future<void> _retryFailed() async {
+    if (_retrying) return;
+    setState(() {
+      _retrying = true;
+      _retryError = '';
+    });
+    try {
+      final count = await context.app.queue.retryVideo(widget.videoId);
+      if (!mounted) return;
+      AppToast.show(
+        context,
+        count > 0
+            ? '$count platform upload${count == 1 ? '' : 's'} queued for retry.'
+            : 'Nothing to retry for this video.',
+        tone: ToastTone.success,
+      );
+      await _load();
+    } catch (error) {
+      if (!mounted) return;
+      final message = friendlyError(error, 'Could not retry failed uploads.');
+      setState(() => _retryError = message);
+      AppToast.show(context, message, tone: ToastTone.error);
+    } finally {
+      if (mounted) setState(() => _retrying = false);
+    }
+  }
+
+  Future<void> _openCaptionStudio() async {
+    final draft = await pushScreen<CaptionDraft>(
+      context,
+      (_) => CaptionStudioScreen(title: _title, description: _description),
+    );
+    if (draft == null || !mounted) return;
+    setState(() {
+      _title = draft.title;
+      _description = draft.description;
+      _captionNote = 'Caption studio variant applied — review and press Save caption.';
+      _captionError = '';
+    });
   }
 
   Future<void> _saveCaption() async {
@@ -176,7 +240,7 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
   Widget _body(BuildContext context, VideoDetail? v, bool isLive) {
     final c = context.c;
     if (_loading && v == null) {
-      return Center(child: CircularProgressIndicator(color: c.accent));
+      return Center(child: CircularProgressIndicator(color: c.goldInk));
     }
     if (v == null) {
       return Center(
@@ -209,6 +273,14 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
               ],
             ),
           ),
+          if (v.hasRetryablePlatforms) ...[
+            const SizedBox(height: Sp.s),
+            _RetryCard(
+              busy: _retrying,
+              error: _retryError,
+              onRetry: _retryFailed,
+            ),
+          ],
           // Caption.
           const SectionTitle('Caption', top: Sp.l, bottom: Sp.s),
           AppCard(
@@ -258,6 +330,28 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
                     fontFamily: 'Manrope',
                   ),
                 ),
+                const SizedBox(height: Sp.s),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Draft hooks, CTAs and hashtags from this caption.',
+                        style: context.support.copyWith(
+                          color: c.muted,
+                          fontSize: 11.5,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    GhostButton(
+                      label: 'Studio',
+                      icon: Icons.auto_awesome_rounded,
+                      dense: true,
+                      onPressed: _openCaptionStudio,
+                    ),
+                  ],
+                ),
                 const SizedBox(height: Sp.m),
                 AnimatedSize(
                   duration: const Duration(milliseconds: 220),
@@ -281,12 +375,48 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
                   icon: Icon(
                     _savedFlash ? Icons.check_rounded : Icons.save_rounded,
                     size: 17,
-                    color: c.onAccent,
+                    color: c.onGold,
                   ),
                 ),
               ],
             ),
           ),
+          // Performance (worker-synced metrics).
+          if (isLive) ...[
+            const SectionTitle('Performance', top: Sp.l, bottom: Sp.s),
+            if (_metricsError.isNotEmpty)
+              AppCard(child: InlineBanner(message: _metricsError, error: true))
+            else if (_metrics.isEmpty)
+              AppCard(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'No synced metrics yet',
+                      style: context.cardTitle.copyWith(fontSize: 14),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'The worker refreshes views, likes, comments and shares on its metrics schedule after uploads publish.',
+                      style: context.support.copyWith(color: c.muted, height: 1.45),
+                    ),
+                  ],
+                ),
+              )
+            else
+              AppCard(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < _metrics.length; i++) ...[
+                      if (i > 0) const Hairline(indent: 8, endIndent: 8),
+                      _MetricRow(metric: _metrics[i]),
+                    ],
+                  ],
+                ),
+              ),
+          ],
           // Source video.
           const SectionTitle('Source video', top: Sp.l, bottom: Sp.s),
           AppCard(
@@ -310,7 +440,7 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
                       children: [
                         IconTile(
                           icon: Icons.movie_creation_rounded,
-                          color: c.accent,
+                          color: c.goldInk,
                           size: 34,
                           radius: 10,
                         ),
@@ -422,10 +552,10 @@ class _VideoVisual extends StatelessWidget {
           children: [
             DecoratedBox(decoration: BoxDecoration(gradient: c.navyLinear)),
             if (video.thumbnailUrl != null && video.thumbnailUrl!.isNotEmpty)
-              Image.network(
-                video.thumbnailUrl!,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              AppThumb(
+                url: video.thumbnailUrl,
+                radius: 0,
+                placeholder: const SizedBox.shrink(),
               ),
             DecoratedBox(
               decoration: BoxDecoration(
@@ -591,12 +721,12 @@ class _PlatformRow extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.open_in_new_rounded, size: 12, color: c.accent),
+                              Icon(Icons.open_in_new_rounded, size: 12, color: c.goldInk),
                               const SizedBox(width: 4),
                               Text(
                                 'View post',
                                 style: TextStyle(
-                                  color: c.accent,
+                                  color: c.goldInk,
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w800,
                                   fontFamily: 'Manrope',
@@ -608,6 +738,132 @@ class _PlatformRow extends StatelessWidget {
                     ],
                   ),
                 ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RetryCard extends StatelessWidget {
+  const _RetryCard({
+    required this.busy,
+    required this.error,
+    required this.onRetry,
+  });
+
+  final bool busy;
+  final String error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return AppCard(
+      padding: const EdgeInsets.all(12),
+      color: c.warn.withValues(alpha: 0.07),
+      borderColor: c.warn.withValues(alpha: 0.3),
+      shadow: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.replay_circle_filled_rounded, size: 18, color: c.warn),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Retry failed uploads',
+                  style: context.cardTitle.copyWith(fontSize: 13.5),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Revives failed and skipped platforms for this video on the next worker run.',
+            style: context.support.copyWith(color: c.muted, height: 1.4),
+          ),
+          if (error.isNotEmpty) ...[
+            const SizedBox(height: Sp.s),
+            InlineBanner(message: error, error: true),
+          ],
+          const SizedBox(height: Sp.s),
+          PrimaryButton(
+            label: busy ? 'Queuing retry…' : 'Retry uploads',
+            busy: busy,
+            onPressed: onRetry,
+            height: 44,
+            icon: Icon(Icons.replay_rounded, size: 16, color: c.onGold),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MetricRow extends StatelessWidget {
+  const _MetricRow({required this.metric});
+  final VideoMetric metric;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final label = kPlatformLabel[metric.platform] ?? metric.platform;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PlatformDot(platform: metric.platform, size: 32),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          color: c.text,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Manrope',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${formatCompactCount(metric.views)} views',
+                      style: TextStyle(
+                        color: c.goldInk,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        fontFamily: 'Manrope',
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${formatCompactCount(metric.likes)} likes · '
+                  '${formatCompactCount(metric.comments)} comments · '
+                  '${formatCompactCount(metric.shares)} shares',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: c.faint,
+                    fontSize: 11,
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'Manrope',
+                  ),
+                ),
               ],
             ),
           ),

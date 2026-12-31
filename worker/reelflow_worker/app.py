@@ -35,7 +35,7 @@ def check_schema(db: SupabaseRest) -> int:
 # pass's in-flight yt-dlp .part file ("Unable to rename file ..."). Serialize
 # every pipeline cycle in-process so a pass finishes before the next starts.
 _CYCLE_LOCK = threading.Lock()
-_PIPELINE_KINDS = frozenset({"scrape", "describe", "upload", "runnow"})
+_PIPELINE_KINDS = frozenset({"scrape", "describe", "upload", "clips", "runnow"})
 # How long a skipped-over pass waits for the running one before giving up; the
 # next poll tick retries anyway (a skipped runnow request is not consumed).
 _CYCLE_LOCK_WAIT_SECONDS = 2.0
@@ -75,6 +75,10 @@ def _run_job(settings: Settings, kind: str) -> None:
             summary = connections_cycle(settings, db)
         elif kind == "metrics":
             summary = metrics_cycle(settings, db)
+        elif kind == "clips":
+            from .clips import clips_cycle
+
+            summary = clips_cycle(settings, db)
         elif kind == "hygiene":
             from .hygiene import storage_cleanup_cycle
 
@@ -115,6 +119,11 @@ def build_scheduler(settings: Settings) -> Any:
     scheduler.add_job(
         lambda: _run_job(settings, "upload"),
         "interval", seconds=settings.upload_poll_seconds, id="upload",
+        max_instances=1, coalesce=True, misfire_grace_time=60,
+    )
+    scheduler.add_job(
+        lambda: _run_job(settings, "clips"),
+        "interval", seconds=settings.clips_poll_seconds, id="clips",
         max_instances=1, coalesce=True, misfire_grace_time=60,
     )
     scheduler.add_job(

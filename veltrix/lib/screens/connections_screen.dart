@@ -104,7 +104,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
             child: PageWidth(
               child: RefreshIndicator(
                 onRefresh: _reload,
-                color: c.accent,
+                color: c.goldInk,
                 backgroundColor: c.surface,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),

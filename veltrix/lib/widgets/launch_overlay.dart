@@ -201,9 +201,9 @@ class _LaunchOverlayState extends State<LaunchOverlay>
                               shape: BoxShape.circle,
                               gradient: RadialGradient(
                                 colors: [
-                                  (c.dark ? c.accent : c.accentCyan).withValues(alpha: 0.42),
-                                  c.accentBlue.withValues(alpha: 0.16),
-                                  (c.dark ? c.accent : c.accentCyan).withValues(alpha: 0),
+                                  c.gold.withValues(alpha: 0.42),
+                                  c.gold2.withValues(alpha: 0.18),
+                                  c.gold.withValues(alpha: 0),
                                 ],
                                 stops: const [0, 0.45, 1],
                               ),
@@ -237,9 +237,9 @@ class _LaunchOverlayState extends State<LaunchOverlay>
                                         painter: _TraceRingPainter(
                                           progress: _ring.value,
                                           track: c.border.withValues(alpha: 0.9),
-                                          start: c.accent,
-                                          end: c.accentViolet,
-                                          dot: c.accent,
+                                          start: c.gold,
+                                          end: c.gold2,
+                                          dot: c.goldInk,
                                           dark: c.dark,
                                         ),
                                       ),
@@ -363,11 +363,11 @@ class _BootBar extends StatelessWidget {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(Rd.pill),
                         gradient: LinearGradient(
-                          colors: [colors.accent, colors.accentViolet],
+                          colors: [colors.gold, colors.gold2],
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: colors.accent.withValues(alpha: 0.45),
+                            color: colors.gold.withValues(alpha: 0.5),
                             blurRadius: 8,
                             spreadRadius: 0.5,
                           ),

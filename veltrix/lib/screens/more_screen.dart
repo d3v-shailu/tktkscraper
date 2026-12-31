@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app/routing.dart';
 import '../config/env.dart';
+import '../config/performance.dart';
 import '../state/app_scope.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animations.dart';
@@ -14,13 +15,26 @@ import '../widgets/surfaces.dart';
 import 'about_screen.dart';
 import 'account_screen.dart';
 import 'activity_screen.dart';
+import 'alerts_screen.dart';
+import 'clips_screen.dart';
 import 'connections_screen.dart';
+import 'insights_screen.dart';
 import 'settings_screen.dart';
 
-class MoreScreen extends StatelessWidget {
+class MoreScreen extends StatefulWidget {
   const MoreScreen({super.key, required this.active});
 
   final bool active;
+
+  @override
+  State<MoreScreen> createState() => _MoreScreenState();
+}
+
+class _MoreScreenState extends State<MoreScreen> {
+  Future<void> _setPerformance(String mode) async {
+    await PerformancePolicy.setMode(context.app.store, mode);
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +49,10 @@ class MoreScreen extends StatelessWidget {
         builder: (context, _) {
           final isLive = services.isLive;
           final dark = services.theme.isDark;
+          final followsSystem = services.theme.followsSystem;
+          final selectedMode = followsSystem ? 'system' : dark ? 'dark' : 'light';
+          final perfMode = PerformancePolicy.mode;
+          final lowEnd = PerformancePolicy.lowEnd;
           return Column(
             children: [
               PageWidth(
@@ -119,7 +137,7 @@ class MoreScreen extends StatelessWidget {
                           children: [
                             _MoreRow(
                               icon: Icons.tune_rounded,
-                              color: c.accent,
+                              color: c.goldInk,
                               title: 'Automation control',
                               subtitle: 'Run now, scrape interval, worker health',
                               onTap: () => pushScreen<void>(
@@ -140,6 +158,28 @@ class MoreScreen extends StatelessWidget {
                             ),
                             const Hairline(indent: 12, endIndent: 12),
                             _MoreRow(
+                              icon: Icons.content_cut_rounded,
+                              color: c.goldInk,
+                              title: 'Clip Studio',
+                              subtitle: 'Turn long videos into 9:16 highlights',
+                              onTap: () => pushScreen<void>(
+                                context,
+                                (_) => const ClipsScreen(),
+                              ),
+                            ),
+                            const Hairline(indent: 12, endIndent: 12),
+                            _MoreRow(
+                              icon: Icons.insights_rounded,
+                              color: c.goldInk,
+                              title: 'Insights & analytics',
+                              subtitle: 'Views, likes and engagement by platform',
+                              onTap: () => pushScreen<void>(
+                                context,
+                                (_) => const InsightsScreen(),
+                              ),
+                            ),
+                            const Hairline(indent: 12, endIndent: 12),
+                            _MoreRow(
                               icon: Icons.link_rounded,
                               color: c.accentBlue,
                               title: 'Platform connections',
@@ -147,6 +187,17 @@ class MoreScreen extends StatelessWidget {
                               onTap: () => pushScreen<void>(
                                 context,
                                 (_) => const ConnectionsScreen(),
+                              ),
+                            ),
+                            const Hairline(indent: 12, endIndent: 12),
+                            _MoreRow(
+                              icon: Icons.notifications_active_rounded,
+                              color: c.warn,
+                              title: 'Alerts',
+                              subtitle: 'Failures, warnings and connection health',
+                              onTap: () => pushScreen<void>(
+                                context,
+                                (_) => const AlertsScreen(),
                               ),
                             ),
                             const Hairline(indent: 12, endIndent: 12),
@@ -179,7 +230,11 @@ class MoreScreen extends StatelessWidget {
                                   ),
                                 ),
                                 Text(
-                                  dark ? 'Dark theme' : 'Light theme',
+                                  followsSystem
+                                      ? 'System theme'
+                                      : dark
+                                          ? 'Dark theme'
+                                          : 'Light theme',
                                   style: TextStyle(
                                     color: c.muted,
                                     fontSize: 11.5,
@@ -191,7 +246,7 @@ class MoreScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 10),
                             Segmented<String>(
-                              value: dark ? 'dark' : 'light',
+                              value: selectedMode,
                               onChanged: services.theme.setMode,
                               options: [
                                 SegmentOption(
@@ -200,7 +255,7 @@ class MoreScreen extends StatelessWidget {
                                   icon: Icon(
                                     Icons.light_mode_rounded,
                                     size: 16,
-                                    color: dark ? c.muted : c.text,
+                                    color: selectedMode == 'light' ? c.text : c.muted,
                                   ),
                                 ),
                                 SegmentOption(
@@ -209,14 +264,84 @@ class MoreScreen extends StatelessWidget {
                                   icon: Icon(
                                     Icons.dark_mode_rounded,
                                     size: 16,
-                                    color: dark ? c.text : c.muted,
+                                    color: selectedMode == 'dark' ? c.text : c.muted,
+                                  ),
+                                ),
+                                SegmentOption(
+                                  id: 'system',
+                                  label: 'System',
+                                  icon: Icon(
+                                    Icons.brightness_auto_rounded,
+                                    size: 16,
+                                    color: selectedMode == 'system' ? c.text : c.muted,
                                   ),
                                 ),
                               ],
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'Light is the bright default palette; dark is built for low-light publishing sessions.',
+                              'Light is the bright default palette; dark is built for low-light publishing sessions; System follows your device setting.',
+                              style: context.support.copyWith(color: c.muted, height: 1.4),
+                            ),
+                            const SizedBox(height: Sp.l),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Performance mode',
+                                    style: context.cardTitle.copyWith(fontSize: 14),
+                                  ),
+                                ),
+                                Text(
+                                  lowEnd ? 'Lite effects' : 'Full effects',
+                                  style: TextStyle(
+                                    color: c.muted,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    fontFamily: 'Manrope',
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Segmented<String>(
+                              value: perfMode,
+                              onChanged: _setPerformance,
+                              options: [
+                                SegmentOption(
+                                  id: 'auto',
+                                  label: 'Auto',
+                                  icon: Icon(
+                                    Icons.auto_awesome_rounded,
+                                    size: 16,
+                                    color: perfMode == 'auto' ? c.text : c.muted,
+                                  ),
+                                ),
+                                SegmentOption(
+                                  id: 'low',
+                                  label: 'Lite',
+                                  icon: Icon(
+                                    Icons.battery_saver_rounded,
+                                    size: 16,
+                                    color: perfMode == 'low' ? c.text : c.muted,
+                                  ),
+                                ),
+                                SegmentOption(
+                                  id: 'high',
+                                  label: 'Full',
+                                  icon: Icon(
+                                    Icons.speed_rounded,
+                                    size: 16,
+                                    color: perfMode == 'high' ? c.text : c.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              lowEnd
+                                  ? 'Lite mode skips live blur, soft shadows and motion, decodes images at screen size and caps the image cache — tuned for 4 GB RAM and 64 GB storage phones. Auto detects your device.'
+                                  : 'Full effects use live blur, soft shadows and animations, with a 64 MiB image cache. Auto picks Lite automatically on 4 GB RAM / 64 GB devices.',
                               style: context.support.copyWith(color: c.muted, height: 1.4),
                             ),
                           ],
@@ -230,7 +355,7 @@ class MoreScreen extends StatelessWidget {
                           children: [
                             _MoreRow(
                               icon: Icons.person_rounded,
-                              color: c.accent,
+                              color: c.goldInk,
                               title: 'My profile',
                               subtitle: 'Email, password reset, security',
                               onTap: () => pushScreen<void>(
@@ -359,7 +484,7 @@ class MoreScreen extends StatelessWidget {
         children: [
           _SecurityPoint(
             icon: Icons.storage_rounded,
-            color: c.accent,
+            color: c.goldInk,
             title: 'Your own Supabase project',
             body: 'Data and credentials live in the project you configured — not on shared servers.',
           ),

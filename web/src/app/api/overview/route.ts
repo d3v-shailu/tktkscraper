@@ -90,7 +90,7 @@ export async function GET(request: Request) {
 
   const [accountsRes, videosRes, runsRes, logsRes, aiErrRes, connectionsRes, scrapedRes] =
     await Promise.all([
-      auth.db.from("accounts").select("id,name,paused,timezone,videos_per_day,enabled_platforms,posting_times,queue_mode"),
+      auth.db.from("accounts").select("id,name,paused,timezone,videos_per_day,enabled_platforms,posting_times,queue_mode,logo_url,brand_image_url"),
       auth.db
         .from("videos")
         .select("account_id,video_platform_status(platform,status,uploaded_at)")
@@ -221,6 +221,8 @@ export async function GET(request: Request) {
       paused: Boolean(a.paused),
       videos_per_day: a.videos_per_day,
       enabled_platforms: a.enabled_platforms,
+      logo_url: (a.logo_url as string | null) ?? "",
+      brand_image_url: (a.brand_image_url as string | null) ?? "",
       uploaded: rows.filter((r) => r.status === "uploaded").length,
       queued: rows.filter((r) => r.status === "pending").length,
       failed: rows.filter((r) => r.status === "failed").length,

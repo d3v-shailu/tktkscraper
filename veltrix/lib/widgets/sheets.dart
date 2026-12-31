@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../config/performance.dart';
 import '../theme/app_theme.dart';
 
 /// Frosted-glass bottom sheet with a grabber, title, optional subtitle, a
@@ -86,8 +87,7 @@ class _GlassSheetBody extends StatelessWidget {
                 position: slide,
                 child: ClipRRect(
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-                  child: BackdropFilter(
-                    filter: ui.ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+                  child: _maybeBlur(
                     child: Container(
                       decoration: BoxDecoration(
                         color: c.dark
@@ -203,6 +203,15 @@ class _GlassSheetBody extends StatelessWidget {
   }
 }
 
+/// Skips the live backdrop blur on low-end devices.
+Widget _maybeBlur({required Widget child}) {
+  if (PerformancePolicy.lowEnd) return child;
+  return BackdropFilter(
+    filter: ui.ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+    child: child,
+  );
+}
+
 /// Destructive (or neutral) confirmation dialog. Resolves to `true` when the
 /// confirm button is pressed.
 Future<bool> showConfirmDialog({
@@ -259,7 +268,7 @@ class _ConfirmBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final accent = destructive ? c.err : c.accent;
+    final accent = destructive ? c.err : c.gold;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -375,7 +384,7 @@ class _ConfirmBody extends StatelessWidget {
                             child: Text(
                               confirmLabel,
                               style: TextStyle(
-                                color: accent == c.accent ? c.onAccent : Colors.white,
+                                color: accent == c.gold ? c.onGold : Colors.white,
                                 fontWeight: FontWeight.w700,
                                 fontFamily: 'Manrope',
                                 fontSize: 14,

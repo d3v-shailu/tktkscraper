@@ -21,9 +21,23 @@ from typing import Any, Protocol
 import httpx
 
 from .errors import ReelflowError
-from .models import GeneratedMeta
+from .models import ClipSuggestion, GeneratedMeta
 
 log = logging.getLogger(__name__)
+
+_CLIP_SYSTEM_PROMPT = (
+    "You are a short-form video editor turning one long video into 9:16 clips for "
+    "TikTok, Reels, Shorts and Facebook. You get a transcript with timestamps and the "
+    "total duration. Pick the most engaging, self-contained moments (a strong hook, a "
+    "complete thought, a payoff). Reply with ONLY a JSON object of the form "
+    '{"clips": [{"start": 12.5, "end": 47.0, "title": "...", "description": "...", '
+    '"hook": "...", "score": 87}]} . '
+    "Rules: start/end in seconds inside the video, each clip 15-60 seconds, no "
+    "overlapping clips, start and end on natural sentence boundaries; title <= 80 "
+    "characters; description 1-2 short sentences ending with 2-4 relevant hashtags; "
+    "hook is the first 3-8 spoken words; score 0-100 reflects retention potential; "
+    "keep the transcript's language."
+)
 
 _SYSTEM_PROMPT = (
     "You rewrite TikTok videos for cross-posting to YouTube, Instagram and Facebook. "
@@ -160,23 +174,15 @@ class OpenAICompatibleProvider:
     def close(self) -> None:
         self._client.close()
 
-    def generate(
-        self, caption: str, *, theme: str | None, transcript: str | None = None
-    ) -> GeneratedMeta:
-        user_prompt = "Caption from TikTok:\n"
-        user_prompt += f"{caption.strip()[:2000]}\n"
-        if transcript:
-            user_prompt += f"\nSpoken transcript:\n{transcript.strip()[:4000]}\n"
-        if theme:
-            user_prompt += f"\nAccount theme: {theme.strip()}\n"
+    def _complete(self, system: str, user: str, *, max_tokens: int, temperature: float) -> str:
         payload = {
             "model": self._model,
             "messages": [
-                {"role": "system", "content": _SYSTEM_PROMPT},
-                {"role": "user", "content": user_prompt},
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
             ],
-            "max_tokens": 1200,
-            "temperature": 0.7,
+            "max_tokens": max_tokens,
+            "temperature": temperature,
         }
         try:
             response = self._client.post("/chat/completions", json=payload)
@@ -212,4 +218,115 @@ class OpenAICompatibleProvider:
                     "and returned no text - pick a non-reasoning model"
                 )
             raise AIError(f"{self.name}: model returned no text")
-        return parse_model_output(_THINK.sub("", content))
+        return _THINK.sub("", content)
+
+    def generate(
+        self, caption: str, *, theme: str | None, transcript: str | None = None
+    ) -> GeneratedMeta:
+        user_prompt = "Caption from TikTok:\n"
+        user_prompt += f"{caption.strip()[:2000]}\n"
+        if transcript:
+            user_prompt += f"\nSpoken transcript:\n{transcript.strip()[:4000]}\n"
+        if theme:
+            user_prompt += f"\nAccount theme: {theme.strip()}\n"
+        content = self._complete(_SYSTEM_PROMPT, user_prompt, max_tokens=1200, temperature=0.7)
+        return parse_model_output(content)
+
+    def generate_clips(
+        self,
+        transcript: str,
+        *,
+        caption: str = "",
+        duration_seconds: float,
+        max_clips: int = 3,
+        target_seconds: int = 35,
+    ) -> list[ClipSuggestion]:
+        """Pick highlight moments from a timed transcript (Clip Studio)."""
+        user_prompt = f"Video duration: {duration_seconds:.1f} seconds.\n"
+        if caption.strip():
+            user_prompt += f"Source title/caption: {caption.strip()[:500]}\n"
+        user_prompt += (
+            f"\nTranscript with timestamps (seconds):\n{transcript.strip()[:12000]}\n"
+        )
+        user_prompt += (
+            f"\nReturn at most {max_clips} clips, each about {target_seconds} seconds long."
+        )
+        content = self._complete(
+            _CLIP_SYSTEM_PROMPT, user_prompt, max_tokens=1600, temperature=0.4
+        )
+        return parse_clip_suggestions(
+            content, duration_seconds=duration_seconds, max_clips=max_clips
+        )
+
+
+def parse_clip_suggestions(
+    text: str, *, duration_seconds: float, max_clips: int = 3
+) -> list[ClipSuggestion]:
+    """Parse the model's clip JSON; clamps times and drops overlapping clips."""
+    cleaned = _FENCE.sub("", text.strip()).strip()
+    parsed: Any = None
+    try:
+        parsed = json.loads(cleaned)
+    except ValueError:
+        match = re.search(r"\{.*\}", cleaned, re.DOTALL)
+        if match:
+            try:
+                parsed = json.loads(match.group(0))
+            except ValueError:
+                parsed = None
+    raw_items: Any = None
+    if isinstance(parsed, dict):
+        raw_items = parsed.get("clips")
+    elif isinstance(parsed, list):
+        raw_items = parsed
+    if not isinstance(raw_items, list):
+        return []
+
+    duration = max(0.0, float(duration_seconds))
+    candidates: list[ClipSuggestion] = []
+    for item in raw_items:
+        if not isinstance(item, dict):
+            continue
+        try:
+            start = float(item.get("start"))
+            end = float(item.get("end"))
+        except (TypeError, ValueError):
+            continue
+        start = max(0.0, min(start, duration))
+        end = max(0.0, min(end, duration))
+        if end - start < 5.0:
+            continue
+        if end - start > 90.0:
+            end = start + 90.0
+        try:
+            score = int(round(float(item.get("score", 50))))
+        except (TypeError, ValueError):
+            score = 50
+        title = str(item.get("title") or "").strip()[:95]
+        description = str(item.get("description") or "").strip()[:2000]
+        hook = str(item.get("hook") or "").strip()[:300]
+        if not title:
+            title = hook[:95] or "Highlight"
+        candidates.append(
+            ClipSuggestion(
+                start=round(start, 2),
+                end=round(min(end, duration), 2),
+                title=title,
+                description=description,
+                hook=hook,
+                score=max(0, min(100, score)),
+            )
+        )
+
+    candidates.sort(key=lambda c: (-c.score, c.start))
+    chosen: list[ClipSuggestion] = []
+    for candidate in candidates:
+        if len(chosen) >= max_clips:
+            break
+        if any(
+            candidate.start < other.end and candidate.end > other.start for other in chosen
+        ):
+            continue
+        chosen.append(candidate)
+    chosen.sort(key=lambda c: c.start)
+    return chosen

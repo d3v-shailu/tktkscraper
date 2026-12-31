@@ -114,20 +114,20 @@ class _AccountScreenState extends State<AccountScreen> {
                                 shape: BoxShape.circle,
                                 gradient: LinearGradient(
                                   colors: [
-                                    c.accent.withValues(alpha: 0.24),
-                                    c.accentViolet.withValues(alpha: 0.2),
+                                    c.gold.withValues(alpha: 0.28),
+                                    c.gold2.withValues(alpha: 0.2),
                                   ],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
                                 ),
                                 border: Border.all(
-                                  color: c.accent.withValues(alpha: 0.36),
+                                  color: c.gold.withValues(alpha: 0.42),
                                 ),
                               ),
                               child: Text(
                                 initial,
                                 style: TextStyle(
-                                  color: c.accent,
+                                  color: c.goldInk,
                                   fontSize: 20,
                                   fontWeight: FontWeight.w800,
                                   fontFamily: 'Manrope',
@@ -305,14 +305,14 @@ class _AccountScreenState extends State<AccountScreen> {
                                       Text(
                                         'About',
                                         style: TextStyle(
-                                          color: c.accent,
+                                          color: c.goldInk,
                                           fontSize: 12,
                                           fontWeight: FontWeight.w800,
                                           fontFamily: 'Manrope',
                                         ),
                                       ),
                                       const SizedBox(width: 2),
-                                      Icon(Icons.chevron_right_rounded, size: 16, color: c.accent),
+                                      Icon(Icons.chevron_right_rounded, size: 16, color: c.goldInk),
                                     ],
                                   ),
                                 ),
@@ -361,7 +361,7 @@ class _Bullet extends StatelessWidget {
             width: 5,
             height: 5,
             decoration: BoxDecoration(
-              color: c.accent,
+              color: c.gold,
               borderRadius: BorderRadius.circular(2),
             ),
           ),

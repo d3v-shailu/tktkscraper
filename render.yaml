@@ -37,6 +37,15 @@ services:
         generateValue: true # generated once, kept across deploys
       - key: ENCRYPTION_KEY_PREVIOUS
         sync: false # only if you rotate keys
+      # Cloudinary (optional): thumbnails, brand logos, profile avatars, clips.
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_FOLDER
+        value: veltrix
 
   # ---------------------------------------------------------------------------
   # Worker — Python scheduler, deployed as a FREE web service (no card needed)
@@ -61,6 +70,19 @@ services:
         sync: false # same value as the web service — set it in the dashboard
       - key: ENCRYPTION_KEY_PREVIOUS
         sync: false
+      # Cloudinary (optional): stores rendered clips + thumbnails.
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_FOLDER
+        value: veltrix
+      - key: CLIPS_POLL_SECONDS
+        value: "30"
+      - key: THUMBNAIL_REHOST_BATCH
+        value: "25"
       - key: SCHEDULER_ENABLED
         value: "true"
       - key: WORKER_ID

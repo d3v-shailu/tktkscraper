@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../config/performance.dart';
+import '../data/cloudinary_url.dart';
 import '../data/models.dart';
 import '../theme/app_theme.dart';
 
@@ -68,7 +70,90 @@ class PlatformDot extends StatelessWidget {
   }
 }
 
-/// Letter tile used for brands in lists.
+/// Memory-safe remote image with Cloudinary resizing, graceful fallback and a
+/// bounded decode size.
+///
+/// * `cacheWidth/cacheHeight` cap the decoded bitmap (the killer on 4 GB
+///   phones — a full-size 4K cover costs ~33 MB of RAM; a 240 px thumb ~0.2 MB).
+/// * Cloudinary URLs are rewritten to request the exact size + WebP/AVIF, so
+///   the download itself shrinks too.
+/// * Decoding scale follows [PerformancePolicy.imageScale] (1x on low-end).
+class AppThumb extends StatelessWidget {
+  const AppThumb({
+    super.key,
+    required this.url,
+    this.width,
+    this.height,
+    this.fit = BoxFit.cover,
+    this.radius = 12,
+    this.placeholder,
+    this.fallbackIcon = Icons.movie_outlined,
+  });
+
+  final String? url;
+  final double? width;
+  final double? height;
+  final BoxFit fit;
+  final double radius;
+  final Widget? placeholder;
+  final IconData fallbackIcon;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final scale = PerformancePolicy.imageScale;
+    final cw = width == null || !width!.isFinite
+        ? null
+        : (width! * scale).round().clamp(16, 1080);
+    final ch = height == null || !height!.isFinite
+        ? null
+        : (height! * scale).round().clamp(16, 1920);
+    final src = transformCloudinaryUrl(url, width: cw, height: ch);
+
+    Widget fallback() =>
+        placeholder ??
+        Container(
+          width: width,
+          height: height,
+          color: c.surface2,
+          alignment: Alignment.center,
+          child: Icon(fallbackIcon, size: 18, color: c.faint),
+        );
+
+    final Widget image;
+    if (src.isEmpty) {
+      image = fallback();
+    } else {
+      image = Image.network(
+        src,
+        width: width,
+        height: height,
+        fit: fit,
+        cacheWidth: cw,
+        cacheHeight: ch,
+        gaplessPlayback: true,
+        filterQuality: FilterQuality.low,
+        errorBuilder: (_, __, ___) => fallback(),
+        frameBuilder: (context, child, frame, wasSync) {
+          if (PerformancePolicy.lowEnd || wasSync) return child;
+          final opacity = frame == null ? 0.0 : 1.0;
+          return AnimatedOpacity(
+            opacity: opacity,
+            duration: const Duration(milliseconds: 180),
+            child: child,
+          );
+        },
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: SizedBox(width: width, height: height, child: image),
+    );
+  }
+}
+
+/// Letter tile used for brands in lists — now shows the brand logo or a
+/// profile avatar when one is set, with the letter as fallback.
 class LetterTile extends StatelessWidget {
   const LetterTile({
     super.key,
@@ -77,6 +162,8 @@ class LetterTile extends StatelessWidget {
     this.gradient,
     this.radius,
     this.fontSize,
+    this.imageUrl,
+    this.circle = false,
   });
 
   final String name;
@@ -84,6 +171,10 @@ class LetterTile extends StatelessWidget {
   final Gradient? gradient;
   final double? radius;
   final double? fontSize;
+
+  /// Optional logo/avatar URL; wins over the letter when set.
+  final String? imageUrl;
+  final bool circle;
 
   @override
   Widget build(BuildContext context) {
@@ -93,30 +184,49 @@ class LetterTile extends StatelessWidget {
     final g = gradient ??
         LinearGradient(
           colors: [
-            c.accent.withValues(alpha: 0.18),
-            c.accentViolet.withValues(alpha: 0.16),
+            c.gold.withValues(alpha: 0.22),
+            c.gold2.withValues(alpha: 0.16),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         );
+    final hasImage = (imageUrl ?? '').trim().isNotEmpty;
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         gradient: g,
-        borderRadius: BorderRadius.circular(r),
-        border: Border.all(color: c.accent.withValues(alpha: 0.22)),
+        borderRadius:
+            circle ? BorderRadius.circular(size / 2) : BorderRadius.circular(r),
+        border: Border.all(color: c.gold.withValues(alpha: 0.3)),
       ),
-      child: Text(
-        letter,
-        style: TextStyle(
-          color: gradient == null ? c.accent : Colors.white,
-          fontSize: fontSize ?? size * 0.4,
-          fontWeight: FontWeight.w800,
-          fontFamily: 'Manrope',
-        ),
-      ),
+      clipBehavior: hasImage ? Clip.antiAlias : Clip.none,
+      child: hasImage
+          ? AppThumb(
+              url: imageUrl,
+              width: size,
+              height: size,
+              radius: 0,
+              placeholder: Text(
+                letter,
+                style: TextStyle(
+                  color: gradient == null ? c.goldInk : Colors.white,
+                  fontSize: fontSize ?? size * 0.4,
+                  fontWeight: FontWeight.w800,
+                  fontFamily: 'Manrope',
+                ),
+              ),
+            )
+          : Text(
+              letter,
+              style: TextStyle(
+                color: gradient == null ? c.goldInk : Colors.white,
+                fontSize: fontSize ?? size * 0.4,
+                fontWeight: FontWeight.w800,
+                fontFamily: 'Manrope',
+              ),
+            ),
     );
   }
 }
@@ -251,7 +361,7 @@ class GradientRule extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
         gradient: LinearGradient(
-          colors: [c.accent, c.accentViolet, c.accentCyan],
+          colors: [c.gold, c.gold2, c.accentViolet],
         ),
       ),
     );

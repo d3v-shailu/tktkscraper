@@ -6,12 +6,12 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const tabsVariants = cva(
-  "inline-flex h-10 items-center justify-center rounded-md bg-muted px-3 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm",
+  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-transparent px-3 text-sm font-medium text-muted transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] disabled:pointer-events-none disabled:opacity-50 data-[state=active]:border-[var(--gold)]/30 data-[state=active]:bg-[var(--gold)]/10 data-[state=active]:text-[var(--gold-ink)]",
   {
     variants: {
       variant: {
         default: "",
-        ghost: "bg-transparent data-[state=active]:bg-accent/10 data-[state=active]:text-accent",
+        ghost: "border-transparent data-[state=active]:border-transparent data-[state=active]:bg-[var(--gold)]/10 data-[state=active]:text-[var(--gold-ink)]",
       },
     },
     defaultVariants: {
@@ -43,7 +43,7 @@ const TabsContent = React.forwardRef<
   <TabsPrimitive.Content
     ref={ref}
     className={cn(
-      "mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+      "mt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]",
       className
     )}
     {...props}

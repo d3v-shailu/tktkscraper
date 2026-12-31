@@ -56,6 +56,11 @@ const schema = z.object({
   STRIPE_PRICE_BUSINESS: optionalToken,
   // Public storage bucket used for self-uploaded videos (defaults to 'videos').
   STORAGE_BUCKET: optionalToken,
+  // --- Cloudinary (optional): thumbnails, brand visuals and rendered clips ---
+  CLOUDINARY_CLOUD_NAME: optionalToken,
+  CLOUDINARY_API_KEY: optionalToken,
+  CLOUDINARY_API_SECRET: optionalToken,
+  CLOUDINARY_FOLDER: optionalToken,
 });
 
 export type ServerEnv = z.infer<typeof schema>;
